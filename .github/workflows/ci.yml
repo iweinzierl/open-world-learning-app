@@ -9,7 +9,11 @@ jobs:
   pruefen:
     runs-on: ubuntu-latest
     steps:
+      # Das Repo nutzt SHA-256-Objekt-IDs; ein Checkout über die Commit-ID schlägt fehl.
+      # Deshalb wird der Branch über seinen Namen ausgecheckt.
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22

@@ -1,0 +1,40 @@
+TTP...ZZZZGGZZZZ~~.P.TTT
+T.........==....~~....TT
+.SSS......==....~~..,,.T
+.SSS......==....~~.....T
+.SSS......==....~~MMMMM.
+.SSS......==....~~MMMMM.
+..==......==....~~MMMMM.
+..==============##=====.
+RLLL......==....~~..,,..
+RLLL......==....~~......
+R.==========....~~....T.
+,,........==....~~..P...
+,.........==HHH.~~......
+..KKK.....==HHH.~~...,,.
+..KKK.....==HHH.~~......
+,,.===========.,~~..TTTT
+---
+Karte von Welt 1 (Blumental): 24 Zeichen breit, 16 Zeilen hoch, ein Zeichen pro Kachel.
+Nach einer Änderung im Repo-Ordner ausführen:  python3 tools/karte/erzeuge-karte.py
+
+Legende
+  .  Wiese
+  ,  Blumen
+  =  Sandweg
+  ~  Bach
+  #  Brücke über den Bach
+  T  Laubbaum
+  P  Tanne
+  R  Felsen
+  Z  Zaun
+
+Orte (Blöcke aus Großbuchstaben, Größe muss genau passen; die Tür ist unten in der Mitte):
+  H  Lias Haus, Start (3 breit, 3 hoch)
+  K  Kiosk (3 breit, 2 hoch)
+  L  Lese-Höhle (3 breit, 2 hoch)
+  S  Schreib-Turm (3 breit, 4 hoch)
+  M  Rechen-Mühle mit Mühlrad links am Bach (5 breit, 3 hoch)
+  G  Tor zu Welt 2 im Zaun (2 breit, 1 hoch, Eingang darunter)
+
+Vor jeder Tür muss ein begehbares Feld liegen (Wiese, Blumen, Weg oder Brücke).

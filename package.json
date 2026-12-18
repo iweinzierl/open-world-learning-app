@@ -8,7 +8,7 @@
     "dev": "vite --host",
     "build": "vite build",
     "preview": "vite preview --host",
-    "test": "node tools/aufgaben/pruefe-aufgaben.mjs"
+    "test": "node tools/aufgaben/pruefe-aufgaben.mjs && node tools/karte/pruefe-wegsuche.mjs"
   },
   "dependencies": {
     "phaser": "^4.3.0"

@@ -35,7 +35,7 @@ Ein Sandweg führt vom Start zu jedem Ort. Bis zum Kiosk sind es 10 Felder, bis 
 | `objekte` | Bäume, Felsen, Zaun, Gebäude |
 | `details` | Türen und Fenster |
 | `kollision` | Unsichtbar: alle Felder, auf die Lia nicht laufen darf (für Issue #6) |
-| `orte` | Ein Punkt je Ort vor der Tür, mit Id, Titel und Lage der Tür |
+| `orte` | Ein Punkt je Ort vor der Tür, mit Id, Titel, Lage der Tür und Bereich des Gebäudes (`links_x`, `oben_y`, `breite`, `hoehe`) |
 
 ## Karte ändern
 
@@ -44,3 +44,16 @@ Ein Sandweg führt vom Start zu jedem Ort. Bis zum Kiosk sind es 10 Felder, bis 
 3. Vorschau ansehen: `python3 -m http.server 8000` und `http://localhost:8000/tools/karte-vorschau.html` öffnen. Mit `?kollision` hinter der Adresse sind die gesperrten Felder gleich rot markiert.
 
 Gebäude stehen als Blöcke aus Großbuchstaben in der Skizze und müssen ihre feste Größe haben (zum Beispiel `H` 3 × 3). Verschieben geht, indem der ganze Block an eine andere Stelle kommt.
+
+## Laufen per Antippen (Issue #6)
+
+| Angetippt | Was Lia tut |
+| --- | --- |
+| Wiese, Blumen, Weg, Brücke | läuft auf dem kürzesten Weg dorthin |
+| Gebäude oder Tor | läuft zum Feld vor der Tür, dann erscheint der Name des Ortes |
+| Bach, Baum, Felsen, Zaun | läuft zum nächsten erreichbaren Feld |
+| neues Ziel unterwegs | plant ab dem nächsten Feld sofort neu |
+
+- Lia läuft nur waagerecht und senkrecht, 4 Felder pro Sekunde, mit kleinem Hüpfer. Eine blinkende Marke zeigt das Ziel.
+- Die Wegsuche (`src/karte/wegsuche.js`) und die Zielwahl (`src/karte/ziel.js`) brauchen kein Phaser. `npm test` tippt mit `tools/karte/pruefe-wegsuche.mjs` jedes Feld der Karte einmal an und prüft, dass jeder Weg lückenlos, begehbar und der kürzeste ist.
+- Tempo, Hüpfhöhe und Anzeigedauer des Namensschilds stehen oben in `src/szenen/KartenSzene.js`.

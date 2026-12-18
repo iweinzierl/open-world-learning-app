@@ -1,116 +1,190 @@
-# open-world-learning-app
+# Roadmap: Lernspiel-Abenteuer
 
-Roadmap: Lernspiel-Abenteuer
-18. Dez. 2026 · @Ingo
-Vision und Ziele
+_Stand: 18.12.2026_
+
+## Vision und Ziele
+
 Ein Abenteuerspiel für eine Erstklässlerin: Sie läuft mit ihrer eigenen Figur durch eine Welt, löst in Dungeons Lese-, Schreib- und Rechenaufgaben und gibt die verdienten Münzen im Kiosk aus. Später schaltet sie eine zweite Welt mit Aufgaben auf Niveau der 2. Klasse frei.
-Ziele
-• Lesen, Schreiben und Rechnen (Plus und Minus bis 20) spielerisch üben, ohne dass es sich wie ein Arbeitsblatt anfühlt
-• Sie wählt selbst, was und wie schwer sie spielt (Schwierigkeit als 1 bis 3 Sterne)
-• Fehler kosten nichts: Wiederholen und Hinweise statt Strafe
-• Das Spiel wächst mit ihr: neue Welten und Aufgaben lassen sich ohne Umbau ergänzen
-Erfolgskriterium: Sie spielt freiwillig mehrmals pro Woche 10 bis 15 Minuten und schafft die Level der 1. Welt überwiegend ohne Hilfe.
-Rahmenbedingungen und Technik
-Das Spiel läuft als Web-App im Browser des Tablets.  Das Spiel selbst (Phaser) läuft im Browser. Der Server, der die Spieldateien ausliefert und Spielstände über eine API speichert, wird in einem Kubernetes Cluster betrieben. Die Datenhaltung findet in einer Datenbank auf dem Host statt. Nutzer + Passwort Authentifizierung ist für den Login zum Spiel notwendig. Damit die Tochter nicht jedes Mal tippen muss, bleibt ihr Tablet dauerhaft angemeldet (alternativ ein Bild-Passwort).
-Thema	Entscheidung
-Plattform	Browser auf Tablet (Touch-Bedienung zuerst), als Web-App auf den Startbildschirm legbar
-Engine	JavaScript mit Phaser 3; alternativ plain Canvas für den ersten Prototyp
-Perspektive	Weltkarte von oben (wie Pokémon oder die Mario-World-Karte), keine Sprungpassagen in Version 1
-Steuerung	Antippen eines Ziels auf der Karte, die Figur läuft hin; optional Steuerkreuz
-Speichern	Der Spielfortschritt wird automatisch auf dem Server gespeichert.
-Sprachausgabe	Web Speech API auf Deutsch für Vorlese-Knöpfe
-Aufgabeninhalte	In JSON-Dateien getrennt vom Code, damit neue Aufgaben ohne Programmieren dazukommen; sie werden mit jedem Deployment ausgeliefert. Für einen Aufgaben-Editor wandern sie später in die Datenbank
-Grafik	Freie Pixel-Art-Pakete (z. B. Kenney, CC0) oder eigene Zeichnungen; keine geschützten Figuren
-Hosting	In einem Kubernetes Cluster auf einem Virtual Private Server eines Betreibers.
-Betrieb und Sicherheit	HTTPS, Passwörter nur gehasht speichern, tägliches Datenbank-Backup außerhalb des VPS
-Phasen im Überblick
+
+**Ziele**
+
+- Lesen, Schreiben und Rechnen (Plus und Minus bis 20) spielerisch üben, ohne dass es sich wie ein Arbeitsblatt anfühlt
+- Sie wählt selbst, was und wie schwer sie spielt (Schwierigkeit als 1 bis 3 Sterne)
+- Fehler kosten nichts: Wiederholen und Hinweise statt Strafe
+- Das Spiel wächst mit ihr: neue Welten und Aufgaben lassen sich ohne Umbau ergänzen
+
+**Erfolgskriterium:** Sie spielt freiwillig mehrmals pro Woche 10 bis 15 Minuten und schafft die Level der 1. Welt überwiegend ohne Hilfe.
+
+## Rahmenbedingungen und Technik
+
+Das Spiel läuft als Web-App im Browser des Tablets. Das Spiel selbst (Phaser) läuft im Browser. Der Server, der die Spieldateien ausliefert und Spielstände über eine API speichert, wird in einem Kubernetes Cluster betrieben. Die Datenhaltung findet in einer Datenbank auf dem Host statt. Nutzer + Passwort Authentifizierung ist für den Login zum Spiel notwendig. Damit die Tochter nicht jedes Mal tippen muss, bleibt ihr Tablet dauerhaft angemeldet (alternativ ein Bild-Passwort).
+
+| Thema | Entscheidung |
+| --- | --- |
+| Plattform | Browser auf Tablet (Touch-Bedienung zuerst), als Web-App auf den Startbildschirm legbar |
+| Engine | JavaScript mit Phaser 3; alternativ plain Canvas für den ersten Prototyp |
+| Perspektive | Weltkarte von oben (wie Pokémon oder die Mario-World-Karte), keine Sprungpassagen in Version 1 |
+| Steuerung | Antippen eines Ziels auf der Karte, die Figur läuft hin; optional Steuerkreuz |
+| Speichern | Der Spielfortschritt wird automatisch auf dem Server gespeichert. |
+| Sprachausgabe | Web Speech API auf Deutsch für Vorlese-Knöpfe |
+| Aufgabeninhalte | In JSON-Dateien getrennt vom Code, damit neue Aufgaben ohne Programmieren dazukommen; sie werden mit jedem Deployment ausgeliefert. Für einen Aufgaben-Editor wandern sie später in die Datenbank |
+| Grafik | Freie Pixel-Art-Pakete (z. B. Kenney, CC0) oder eigene Zeichnungen; keine geschützten Figuren |
+| Hosting | In einem Kubernetes Cluster auf einem Virtual Private Server eines Betreibers. |
+| Betrieb und Sicherheit | HTTPS, Passwörter nur gehasht speichern, tägliches Datenbank-Backup außerhalb des VPS |
+
+## Phasen im Überblick
+
 Das Projekt läuft in sieben Phasen, dazu kommt Phase 1b für Server, Login und Speichern. Jede endet mit etwas, das die Tochter spielen kann, und eine Bedingung sagt, wann es weitergeht.
-[widget]
+
+```mermaid
+flowchart TD
+    P0["Phase 0 · Konzept und Vorbereitung<br/>Figur, Karte und Aufgaben festlegen, Projekt aufsetzen"]
+    P1["Phase 1 · Spielbarer Prototyp<br/>Lokal, ohne Server: Figur läuft, ein Rechen-Dungeon, erste Münzen"]
+    P1b["Phase 1b · Server, Login und Speichern<br/>Backend-API, Datenbank, Deployment im Cluster, Backup"]
+    P2["Phase 2 · Welt 1 vollständig<br/>Lesen, Schreiben, Rechnen mit Sternen"]
+    P3["Phase 3 · Kiosk und Belohnungen<br/>Hüte, Kleidung, Haustier kaufen und an der Figur zeigen"]
+    P4["Phase 4 · Testen und Feinschliff<br/>Zwei Wochen gemeinsam testen, danach Version 1.0"]
+    P5["Phase 5 · Welt 2<br/>Aufgaben für die 2. Klasse, neue Karte und Kiosk-Artikel"]
+    P6["Phase 6 · Ausbau (optional)<br/>Weitere Welten, Aufgaben-Editor für Eltern"]
+
+    P0 -->|"Karte und Aufgabenliste stehen"| P1
+    P1 -->|"sie spielt den Prototyp freiwillig"| P1b
+    P1b -->|"Prototyp läuft über den Server, Spielstand bleibt erhalten"| P2
+    P2 -->|"Welt 1 komplett durchspielbar"| P3
+    P3 -->|"sie spart gezielt auf Kiosk-Artikel"| P4
+    P4 -->|"Welt 1 wird ihr zu leicht"| P5
+    P5 -->|"beide Welten laufen stabil"| P6
+
+    classDef main stroke-width:3px;
+    classDef optional stroke-dasharray: 5 4;
+    class P2 main;
+    class P6 optional;
+```
+
 Phase 2 ist der wichtigste Meilenstein: Danach ist Welt 1 komplett spielbar. Feste Termine gibt es bewusst nicht, das Tempo richtet sich nach der verfügbaren Freizeit.
-Phasen im Detail
-Phase 0: Konzept und Vorbereitung
+
+## Phasen im Detail
+
+### Phase 0: Konzept und Vorbereitung
+
 Ziel: Klarheit über Figur, Welt und Aufgabentypen, bevor Code entsteht.
-[ ] Mit der Tochter Figur und Namen der Welt aussuchen (sie zeichnet oder wählt aus)
-[ ] Karte von Welt 1 skizzieren: Start, 3 Dungeons, Kiosk, Tor zu Welt 2
-[ ] Aufgabenkatalog Welt 1 festlegen: 50 bis 100 Lesewörter, Rechenaufgaben bis 20, Schreibwörter
-[ ] Grafikpaket wählen und Projektordner mit Phaser aufsetzen
-[ ] Technik skizzieren: Frontend (Phaser), Backend-API, Datenbank, Deployment im Cluster
+
+- [ ] Mit der Tochter Figur und Namen der Welt aussuchen (sie zeichnet oder wählt aus)
+- [ ] Karte von Welt 1 skizzieren: Start, 3 Dungeons, Kiosk, Tor zu Welt 2
+- [ ] Aufgabenkatalog Welt 1 festlegen: 50 bis 100 Lesewörter, Rechenaufgaben bis 20, Schreibwörter
+- [ ] Grafikpaket wählen und Projektordner mit Phaser aufsetzen
+- [ ] Technik skizzieren: Frontend (Phaser), Backend-API, Datenbank, Deployment im Cluster
+
 Ergebnis: Skizze der Karte, Aufgabenliste, lauffähiges leeres Projekt.
-Phase 1: Spielbarer Prototyp
+
+### Phase 1: Spielbarer Prototyp
+
 Ziel: Der Kern fühlt sich gut an, bevor Breite dazukommt.
-[ ] Weltkarte mit Figur, die per Antippen läuft
-[ ] Ein Dungeon „Rechnen“ mit 5 Aufgaben pro Level und Auswahl aus 3 Antworten
-[ ] Feedback: Lob und Animation bei richtig, Hinweis bei falsch
-[ ] Erste Münzen als Belohnung, Anzeige oben im Bild
-[ ] Prototyp läuft lokal im Browser, noch ohne Server und Login, damit der Spaß-Test schnell geht
+
+- [ ] Weltkarte mit Figur, die per Antippen läuft
+- [ ] Ein Dungeon „Rechnen“ mit 5 Aufgaben pro Level und Auswahl aus 3 Antworten
+- [ ] Feedback: Lob und Animation bei richtig, Hinweis bei falsch
+- [ ] Erste Münzen als Belohnung, Anzeige oben im Bild
+- [ ] Prototyp läuft lokal im Browser, noch ohne Server und Login, damit der Spaß-Test schnell geht
+
 Ergebnis: Sie kann von der Karte in ein Level gehen, es lösen und mit Münzen zurückkehren.
-Phase 1b: Server, Login und Speichern
+
+### Phase 1b: Server, Login und Speichern
+
 Ziel: Die Infrastruktur steht, bevor Welt 1 in die Breite wächst.
-[ ] Backend mit API für Login, Spielstand und Münzen
-[ ] Datenbank auf dem Host anbinden, Tabellen für Benutzer und Fortschritt
-[ ] Login mit Benutzer und Passwort, Tablet der Tochter bleibt angemeldet
-[ ] Deployment im Kubernetes Cluster auf dem VPS, mit HTTPS
-[ ] Tägliches Datenbank-Backup außerhalb des VPS
+
+- [ ] Backend mit API für Login, Spielstand und Münzen
+- [ ] Datenbank auf dem Host anbinden, Tabellen für Benutzer und Fortschritt
+- [ ] Login mit Benutzer und Passwort, Tablet der Tochter bleibt angemeldet
+- [ ] Deployment im Kubernetes Cluster auf dem VPS, mit HTTPS
+- [ ] Tägliches Datenbank-Backup außerhalb des VPS
+
 Ergebnis: Der Prototyp läuft über den Server, sie meldet sich einmal an und ihre Münzen bleiben erhalten.
-Phase 2: Welt 1 vollständig (erste richtige Version)
+
+### Phase 2: Welt 1 vollständig (erste richtige Version)
+
 Ziel: Alle drei Lernbereiche mit Schwierigkeitsstufen.
-[ ] Dungeon „Lesen“: Wort lesen und passendes Bild antippen; bei 3 Sternen kurze Sätze
-[ ] Dungeon „Schreiben“: Lücken füllen (H_nd) und Wörter aus Buchstaben-Kacheln legen
-[ ] Dungeon „Rechnen“ ausbauen: 1 Stern bis 10, 2 Sterne bis 20 ohne Zehnerübergang, 3 Sterne mit Übergang
-[ ] Sternesymbole an jedem Level-Eingang, erreichte Sterne werden angezeigt
-[ ] Vorlese-Knopf für Anweisungen und Wörter
-[ ] Fortschritt und Münzen aller Dungeons über die API aus Phase 1b speichern
+
+- [ ] Dungeon „Lesen“: Wort lesen und passendes Bild antippen; bei 3 Sternen kurze Sätze
+- [ ] Dungeon „Schreiben“: Lücken füllen (H_nd) und Wörter aus Buchstaben-Kacheln legen
+- [ ] Dungeon „Rechnen“ ausbauen: 1 Stern bis 10, 2 Sterne bis 20 ohne Zehnerübergang, 3 Sterne mit Übergang
+- [ ] Sternesymbole an jedem Level-Eingang, erreichte Sterne werden angezeigt
+- [ ] Vorlese-Knopf für Anweisungen und Wörter
+- [ ] Fortschritt und Münzen aller Dungeons über die API aus Phase 1b speichern
+
 Ergebnis: Welt 1 ist komplett durchspielbar und ist auf dem Server gespeichert.
-Phase 3: Kiosk und Belohnungen
+
+### Phase 3: Kiosk und Belohnungen
+
 Ziel: Münzen bekommen einen sichtbaren Sinn.
-[ ] Kiosk-Gebäude auf der Karte mit Verkaufsfenster
-[ ] 10 bis 15 Artikel: Hüte, Kleidung, ein Haustier, das der Figur folgt
-[ ] Gekaufte Dinge an der Figur sichtbar, Inventar zum Wechseln
-[ ] Preise so wählen, dass ein Artikel nach 2 bis 4 Leveln erreichbar ist
+
+- [ ] Kiosk-Gebäude auf der Karte mit Verkaufsfenster
+- [ ] 10 bis 15 Artikel: Hüte, Kleidung, ein Haustier, das der Figur folgt
+- [ ] Gekaufte Dinge an der Figur sichtbar, Inventar zum Wechseln
+- [ ] Preise so wählen, dass ein Artikel nach 2 bis 4 Leveln erreichbar ist
+
 Ergebnis: Sie spart gezielt auf Dinge und zeigt ihre Figur gern her.
-Phase 4: Testen und Feinschliff
+
+### Phase 4: Testen und Feinschliff
+
 Ziel: Das Spiel passt zu ihr, nicht zur Vorstellung der Erwachsenen.
-[ ] Zwei Wochen gemeinsam spielen und beobachten: Wo hängt sie, was überspringt sie?
-[ ] Aufgaben, Schwierigkeit und Preise anpassen
-[ ] Geräusche, Musik und Lob-Animationen ergänzen
-[ ] Elternbereich (eigenes Eltern-Konto): Fortschritt je Lernbereich ansehen
+
+- [ ] Zwei Wochen gemeinsam spielen und beobachten: Wo hängt sie, was überspringt sie?
+- [ ] Aufgaben, Schwierigkeit und Preise anpassen
+- [ ] Geräusche, Musik und Lob-Animationen ergänzen
+- [ ] Elternbereich (eigenes Eltern-Konto): Fortschritt je Lernbereich ansehen
+
 Ergebnis: Stabile Version 1.0 von Welt 1.
-Phase 5: Welt 2 (Niveau 2. Klasse)
+
+### Phase 5: Welt 2 (Niveau 2. Klasse)
+
 Ziel: Neue Herausforderung, wenn Welt 1 zu leicht wird.
-[ ] Tor zu Welt 2 öffnet sich bei 80 % der Sterne in Welt 1
-[ ] Neue Karte mit eigenem Thema (z. B. Wald, Strand, Weltraum)
-[ ] Rechnen bis 100, Einmaleins-Einstieg; längere Sätze lesen; Wörter frei schreiben
-[ ] Neue Kiosk-Artikel
+
+- [ ] Tor zu Welt 2 öffnet sich bei 80 % der Sterne in Welt 1
+- [ ] Neue Karte mit eigenem Thema (z. B. Wald, Strand, Weltraum)
+- [ ] Rechnen bis 100, Einmaleins-Einstieg; längere Sätze lesen; Wörter frei schreiben
+- [ ] Neue Kiosk-Artikel
+
 Ergebnis: Zwei Welten, Fortschritt zwischen ihnen bleibt erhalten.
-Phase 6: Ausbau (optional)
+
+### Phase 6: Ausbau (optional)
+
 Ziel: Das Spiel lebendig halten, wenn sie es lange nutzt.
-[ ] Weitere Welten für spätere Klassenstufen
-[ ] Aufgaben-Editor für Eltern (eigene Wörter aus der Schule eintragen), Aufgaben dafür in die Datenbank verlagern
-[ ] Ideen aus dem Abschnitt „Ideen für später“
-Risiken und Gegenmaßnahmen
-Risiko	Gegenmaßnahme
-Projekt wird zu groß, Motivation sinkt	Jede Phase endet mit etwas Spielbarem; Phase 1 bewusst klein halten
-Aufgaben zu schwer, sie gibt frustriert auf	Hinweise nach 2 Fehlversuchen, freie Wahl der Sterne, nie Münzen abziehen
-Aufgaben zu leicht, Langeweile	Sterne-Stufen, Zufallsaufgaben statt fester Listen, Welt 2
-Belohnungen verdrängen das Lernen	Münzen nur für gelöste Level, nicht für Herumlaufen; Kiosk-Preise bewusst wählen
-Lesen am Bildschirm ist mühsam	Große Druckschrift, Silben farbig, Vorlese-Knopf
-Schreiben per Handschrift ist technisch schwierig	Buchstaben-Kacheln und Lücken statt Handschrifterkennung
-Spielstand geht verloren (Ausfall von Server oder Datenbank)	Tägliches Datenbank-Backup außerhalb des VPS, Wiederherstellung einmal ausprobieren
-Zu viel Bildschirmzeit	Kurze Runden, Pausenhinweis nach z. B. 15 Minuten
-Server oder Internet nicht erreichbar, sie kann nicht spielen	Einfaches Monitoring; später optional ein Offline-Modus, der den Spielstand nachträglich abgleicht
-Betrieb des Clusters frisst Freizeit, die dem Spiel fehlt	Prototyp ohne Server; Infrastruktur erst in Phase 1b und so schlicht wie möglich
-Login ist für ein Kind zu mühsam	Tablet bleibt angemeldet oder Bild-Passwort statt Tippen
-Zugangsdaten oder Daten des Kindes gelangen nach außen	HTTPS, gehashte Passwörter, nur nötige Daten speichern
-Ideen für später
-• Eigenes Haus auf der Karte, das mit Kiosk-Dingen eingerichtet wird
-• Tägliche Mini-Aufgabe mit Bonusmünze
-• Uhrzeit lesen, Geld zählen und Formen als weitere Dungeon-Typen
-• Kleine Geschichte, die sich durch die Welten zieht
-• Gelegentliche Sprung-Passagen zur Abwechslung zwischen Karte und Dungeon
-• Mehrere Spielstände, z. B. für Geschwister (mit Benutzerkonten fast ohne Mehraufwand)
-Nächste Schritte
-[ ] Figur und Welt-Thema mit der Tochter aussuchen
-[ ] Karte von Welt 1 auf Papier skizzieren
-[ ] Erste Liste mit 30 Lesewörtern und passenden Bildern sammeln
-[ ] Projekt mit Phaser aufsetzen und Figur auf der Karte laufen lassen
-[ ] Festlegen, wie Backend und Datenbank im Cluster auf dem VPS laufen
+
+- [ ] Weitere Welten für spätere Klassenstufen
+- [ ] Aufgaben-Editor für Eltern (eigene Wörter aus der Schule eintragen), Aufgaben dafür in die Datenbank verlagern
+- [ ] Ideen aus dem Abschnitt [Ideen für später](#ideen-für-später)
+
+## Risiken und Gegenmaßnahmen
+
+| Risiko | Gegenmaßnahme |
+| --- | --- |
+| Projekt wird zu groß, Motivation sinkt | Jede Phase endet mit etwas Spielbarem; Phase 1 bewusst klein halten |
+| Aufgaben zu schwer, sie gibt frustriert auf | Hinweise nach 2 Fehlversuchen, freie Wahl der Sterne, nie Münzen abziehen |
+| Aufgaben zu leicht, Langeweile | Sterne-Stufen, Zufallsaufgaben statt fester Listen, Welt 2 |
+| Belohnungen verdrängen das Lernen | Münzen nur für gelöste Level, nicht für Herumlaufen; Kiosk-Preise bewusst wählen |
+| Lesen am Bildschirm ist mühsam | Große Druckschrift, Silben farbig, Vorlese-Knopf |
+| Schreiben per Handschrift ist technisch schwierig | Buchstaben-Kacheln und Lücken statt Handschrifterkennung |
+| Spielstand geht verloren (Ausfall von Server oder Datenbank) | Tägliches Datenbank-Backup außerhalb des VPS, Wiederherstellung einmal ausprobieren |
+| Zu viel Bildschirmzeit | Kurze Runden, Pausenhinweis nach z. B. 15 Minuten |
+| Server oder Internet nicht erreichbar, sie kann nicht spielen | Einfaches Monitoring; später optional ein Offline-Modus, der den Spielstand nachträglich abgleicht |
+| Betrieb des Clusters frisst Freizeit, die dem Spiel fehlt | Prototyp ohne Server; Infrastruktur erst in Phase 1b und so schlicht wie möglich |
+| Login ist für ein Kind zu mühsam | Tablet bleibt angemeldet oder Bild-Passwort statt Tippen |
+| Zugangsdaten oder Daten des Kindes gelangen nach außen | HTTPS, gehashte Passwörter, nur nötige Daten speichern |
+
+## Ideen für später
+
+- Eigenes Haus auf der Karte, das mit Kiosk-Dingen eingerichtet wird
+- Tägliche Mini-Aufgabe mit Bonusmünze
+- Uhrzeit lesen, Geld zählen und Formen als weitere Dungeon-Typen
+- Kleine Geschichte, die sich durch die Welten zieht
+- Gelegentliche Sprung-Passagen zur Abwechslung zwischen Karte und Dungeon
+- Mehrere Spielstände, z. B. für Geschwister (mit Benutzerkonten fast ohne Mehraufwand)
+
+## Nächste Schritte
+
+- [ ] Figur und Welt-Thema mit der Tochter aussuchen
+- [ ] Karte von Welt 1 auf Papier skizzieren
+- [ ] Erste Liste mit 30 Lesewörtern und passenden Bildern sammeln
+- [ ] Projekt mit Phaser aufsetzen und Figur auf der Karte laufen lassen
+- [ ] Festlegen, wie Backend und Datenbank im Cluster auf dem VPS laufen

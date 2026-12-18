@@ -229,7 +229,9 @@ def eingaenge(karte, gebaeude):
         ex, ey = tx, ty + 1
         if not ist(karte, ex, ey, BEGEHBAR, False):
             fehler(f"Vor der Tür von '{buchstabe}' ({info['ort']}) liegt kein begehbares Feld.")
-        ergebnis[info["ort"]] = {"tuer": (tx, ty), "eingang": (ex, ey), "oben": y0}
+        ergebnis[info["ort"]] = {
+            "tuer": (tx, ty), "eingang": (ex, ey), "oben": y0, "links": x0, "groesse": (b, h),
+        }
     return ergebnis
 
 
@@ -280,6 +282,10 @@ def main():
                 {"name": "tuer_x", "type": "int", "value": tx},
                 {"name": "tuer_y", "type": "int", "value": ty},
                 {"name": "oben_y", "type": "int", "value": daten["oben"]},
+                # Bereich des Gebäudes in Kacheln: Antippen dort führt zur Tür
+                {"name": "links_x", "type": "int", "value": daten["links"]},
+                {"name": "breite", "type": "int", "value": daten["groesse"][0]},
+                {"name": "hoehe", "type": "int", "value": daten["groesse"][1]},
             ],
         })
 

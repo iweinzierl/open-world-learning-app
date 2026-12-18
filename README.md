@@ -22,7 +22,7 @@ Das Spiel läuft als Web-App im Browser des Tablets. Das Spiel selbst (Phaser) l
 | Thema | Entscheidung |
 | --- | --- |
 | Plattform | Browser auf Tablet (Touch-Bedienung zuerst), als Web-App auf den Startbildschirm legbar |
-| Engine | JavaScript mit Phaser 3; alternativ plain Canvas für den ersten Prototyp |
+| Engine | JavaScript mit Phaser 4, gebaut mit Vite (Entscheidung in Issue #4) |
 | Perspektive | Weltkarte von oben (wie Pokémon oder die Mario-World-Karte), keine Sprungpassagen in Version 1 |
 | Steuerung | Antippen eines Ziels auf der Karte, die Figur läuft hin; optional Steuerkreuz |
 | Speichern | Der Spielfortschritt wird automatisch auf dem Server gespeichert. |
@@ -188,3 +188,36 @@ Ziel: Das Spiel lebendig halten, wenn sie es lange nutzt.
 - [ ] Erste Liste mit 30 Lesewörtern und passenden Bildern sammeln
 - [ ] Projekt mit Phaser aufsetzen und Figur auf der Karte laufen lassen
 - [ ] Festlegen, wie Backend und Datenbank im Cluster auf dem VPS laufen
+
+## Entwicklung
+
+Voraussetzungen: Node.js 22 oder neuer, Python 3 (für die Karte).
+
+```
+npm install
+npm run dev
+```
+
+`npm run dev` zeigt zwei Adressen. Die Adresse mit der IP des Rechners funktioniert auch auf dem Tablet im selben WLAN. Dort lässt sich das Spiel über „Zum Home-Bildschirm“ als Web-App ablegen.
+
+| Befehl | Zweck |
+| --- | --- |
+| `npm run dev` | Spiel mit automatischem Neuladen starten |
+| `npm run build` | Spiel für den Server nach `dist/` bauen |
+| `npm run preview` | Gebautes Spiel aus `dist/` ansehen |
+| `npm test` | Aufgabenkatalog prüfen |
+| `python3 tools/karte/erzeuge-karte.py` | Karte aus der Textskizze neu erzeugen |
+
+**Ordner**
+
+| Ordner | Inhalt |
+| --- | --- |
+| `src/` | Spielcode (Phaser-Szenen, Figur, Aufgaben-Generator) |
+| `content/` | Inhalte als JSON: Figur, Welten, Karten, Aufgaben |
+| `assets/` | Grafiken mit Lizenzdateien |
+| `tools/` | Vorschau-Seiten und Scripts zum Prüfen und Erzeugen |
+| `docs/konzept/` | Steckbriefe zu Figur, Karte und Aufgaben |
+
+Die Vorschau-Seiten unter `tools/` funktionieren mit `npm run dev` unter `/tools/figur-vorschau.html`, `/tools/karte-vorschau.html` und `/tools/aufgaben-vorschau.html`.
+
+Herkunft der Grafiken und Software: [CREDITS.md](CREDITS.md).

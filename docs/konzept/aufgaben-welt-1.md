@@ -22,7 +22,7 @@ Jedes Level hat 5 Aufgaben ohne Wiederholung, Auswahl-Aufgaben haben 3 Antworten
 | [`content/aufgaben/saetze.json`](../../content/aufgaben/saetze.json) | Sätze für die Lese-Höhle mit 3 Sternen |
 | [`content/aufgaben/schreiben.json`](../../content/aufgaben/schreiben.json) | Regeln für den Schreib-Turm und erlaubte Buchstaben |
 | [`content/aufgaben/rechnen.json`](../../content/aufgaben/rechnen.json) | Regeln für die Rechen-Mühle je Sternestufe |
-| [`tools/aufgaben/aufgaben.js`](../../tools/aufgaben/aufgaben.js) | Erzeugt die Level; das Spiel nutzt später dieselbe Datei |
+| [`src/aufgaben/aufgaben.js`](../../src/aufgaben/aufgaben.js) | Erzeugt die Level; Spiel, Vorschau und Prüf-Script nutzen dieselbe Datei |
 | [`tools/aufgaben/pruefe-aufgaben.mjs`](../../tools/aufgaben/pruefe-aufgaben.mjs) | Prüft Inhalte und 1000 erzeugte Level je Dungeon und Stufe |
 | [`tools/aufgaben-vorschau.html`](../../tools/aufgaben-vorschau.html) | Zeigt je Dungeon und Stufe ein Beispiel-Level |
 

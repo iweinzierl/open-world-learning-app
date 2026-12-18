@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  pruefen:
+    runs-on: ubuntu-latest
+    steps:
+      # Das Repo nutzt SHA-256-Objekt-IDs. actions/checkout legt ein SHA-1-Repo an und
+      # scheitert daran ("mismatched algorithms"); git clone erkennt das Format selbst.
+      - name: Code holen
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+          REPO: ${{ github.repository }}
+          TOKEN: ${{ github.token }}
+        run: |
+          AUTH=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
+          git -c http.extraheader="AUTHORIZATION: basic $AUTH" \
+            clone --depth 1 --branch "$BRANCH" "https://github.com/$REPO.git" .
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Aufgaben prüfen
+        run: npm test
+      - name: Karte neu erzeugen und vergleichen
+        run: |
+          python3 tools/karte/erzeuge-karte.py
+          git diff --exit-code content/welten/welt-1-karte.json
+      - name: Spiel bauen
+        run: npm run build

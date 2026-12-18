@@ -1,0 +1,26 @@
+# Dungeon „Rechnen“: die Rechen-Mühle (Issue #7)
+
+## Ablauf
+
+1. Auf der Karte die Mühle antippen. Lia läuft zur Tür, das Namensschild bekommt einen Knopf ▶.
+2. ▶ öffnet die Mühle. Dort wählt sie frei 1, 2 oder 3 Sterne. Jeder Knopf zeigt eine Beispielaufgabe.
+3. 5 Aufgaben, je 3 Antwortknöpfe. Die Punkte oben zeigen, wie viele schon gelöst sind.
+   - Richtig: Der Knopf wird grün, kurz danach kommt die nächste Aufgabe.
+   - Falsch: Der Knopf wackelt und wird grau, sie probiert eine andere Antwort. Kein Abzug.
+4. Nach der 5. Aufgabe: „Geschafft!“ mit den Sternen und „Zur Karte“. Lia steht dann vor der Mühlentür.
+5. ⌂ oben links führt jederzeit ohne Folgen zur Karte zurück.
+
+Die Aufgaben kommen aus `erzeugeLevel('rechnen', sterne, …)` (siehe `aufgaben-welt-1.md`).
+
+## Code
+
+| Datei | Aufgabe |
+| --- | --- |
+| `src/dungeon/level.js` | Ablauf eines Levels ohne Phaser: aktuelle Aufgabe, `antworte(index)`, Ergebnis |
+| `src/szenen/DungeonSzene.js` | Sternwahl, Aufgaben und „Geschafft!“; `SPIELBARE_DUNGEONS` sagt, welche Dungeons schon gehen |
+| `src/ui/knopf.js` | Großer Knopf zum Antippen mit den Farben normal, richtig, falsch und aktion |
+| `tools/dungeon/pruefe-level.mjs` | Spielt in `npm test` 1500 Level mit richtigen und falschen Antworten durch |
+
+Das Ergebnis eines Levels (`{ dungeon, sterne, aufgaben, ersterVersuch }`) liegt danach in der Phaser-Registry unter `letztesErgebnis`. Münzen (#9) und Speichern (Phase 1b) bauen darauf auf.
+
+Lese-Höhle und Schreib-Turm nutzen später dieselbe Szene: Sie kommen in `SPIELBARE_DUNGEONS` und bekommen eine eigene Anzeige der Aufgabe.

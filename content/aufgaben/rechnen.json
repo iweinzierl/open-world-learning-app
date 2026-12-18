@@ -1,0 +1,10 @@
+{
+  "_hinweis": "Regeln für die Rechen-Mühle. Die Aufgaben entstehen zufällig. zehneruebergang: true = immer, false = nie, null = egal. erster_mindestens: kleinste erste Zahl (bei 2 Sternen 11, damit die Zahlen über 10 geübt werden).",
+  "aufgaben_pro_level": 5,
+  "antworten": 3,
+  "stufen": {
+    "1": { "zahlenraum": 10, "rechenarten": ["+", "-"], "zehneruebergang": null, "erster_mindestens": 1 },
+    "2": { "zahlenraum": 20, "rechenarten": ["+", "-"], "zehneruebergang": false, "erster_mindestens": 11 },
+    "3": { "zahlenraum": 20, "rechenarten": ["+", "-"], "zehneruebergang": true, "erster_mindestens": 2 }
+  }
+}

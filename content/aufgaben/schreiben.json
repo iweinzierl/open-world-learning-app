@@ -1,0 +1,12 @@
+{
+  "_hinweis": "Regeln für den Schreib-Turm. Die Wörter kommen aus woerter.json; Lücken bekommen nur lautgetreue Wörter. Buchstaben X und Y kommen nie vor.",
+  "aufgaben_pro_level": 5,
+  "antworten": 3,
+  "stufen": {
+    "1": { "art": "luecke-selbstlaut", "sterne_woerter": [1] },
+    "2": { "art": "luecke-anfang-ende", "sterne_woerter": [1, 2] },
+    "3": { "art": "kacheln", "sterne_woerter": [1, 2], "laenge_min": 3, "laenge_max": 6, "falsche_kacheln": 2 }
+  },
+  "selbstlaute": ["a", "e", "i", "o", "u"],
+  "mitlaute": ["b", "d", "f", "g", "h", "k", "l", "m", "n", "p", "r", "s", "t", "w", "z"]
+}

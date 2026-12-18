@@ -1,0 +1,77 @@
+{
+  "_hinweis": "Kurze Sätze für die Lese-Höhle mit 3 Sternen. bild zeigt, worum es im Satz geht; die beiden falschen Bilder kommen aus anderen Sätzen.",
+  "saetze": [
+    {
+      "satz": "Die Maus ist klein.",
+      "bild": "🐭"
+    },
+    {
+      "satz": "Der Fisch kann schwimmen.",
+      "bild": "🐟"
+    },
+    {
+      "satz": "Die Sonne scheint.",
+      "bild": "☀️"
+    },
+    {
+      "satz": "Der Igel hat Stacheln.",
+      "bild": "🦔"
+    },
+    {
+      "satz": "Das Auto ist rot.",
+      "bild": "🚗"
+    },
+    {
+      "satz": "Die Ente schwimmt im Teich.",
+      "bild": "🦆"
+    },
+    {
+      "satz": "Der Mond scheint in der Nacht.",
+      "bild": "🌙"
+    },
+    {
+      "satz": "Die Biene mag Blumen.",
+      "bild": "🐝"
+    },
+    {
+      "satz": "Das Eis ist kalt.",
+      "bild": "🍦"
+    },
+    {
+      "satz": "Der Elefant ist groß.",
+      "bild": "🐘"
+    },
+    {
+      "satz": "Die Banane ist gelb.",
+      "bild": "🍌"
+    },
+    {
+      "satz": "Der Frosch springt.",
+      "bild": "🐸"
+    },
+    {
+      "satz": "Die Rakete fliegt hoch.",
+      "bild": "🚀"
+    },
+    {
+      "satz": "Das Schaf ist weich.",
+      "bild": "🐑"
+    },
+    {
+      "satz": "Der Tiger hat Streifen.",
+      "bild": "🐅"
+    },
+    {
+      "satz": "Die Schnecke ist langsam.",
+      "bild": "🐌"
+    },
+    {
+      "satz": "Oma backt einen Kuchen.",
+      "bild": "🍰"
+    },
+    {
+      "satz": "Der Hund rennt im Park.",
+      "bild": "🐕"
+    }
+  ]
+}

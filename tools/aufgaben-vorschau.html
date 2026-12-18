@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aufgaben-Vorschau</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #f4f1e8; color: #222; }
+  main { max-width: 1200px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 20px; margin: 24px 0 8px; }
+  .kopf { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  button.wuerfeln { font-size: 18px; padding: 10px 16px; border-radius: 8px; border: 0; background: #2c6fbb; color: #fff; cursor: pointer; }
+  .stufen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  @media (max-width: 900px) { .stufen { grid-template-columns: 1fr; } }
+  .stufe { background: #fff; border-radius: 12px; padding: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.1); }
+  .stufe h3 { margin: 0 0 8px; font-size: 16px; color: #8a6d00; }
+  .aufgabe { border-top: 1px solid #eee; padding: 10px 0; }
+  .text { font-size: 30px; font-weight: 600; margin-bottom: 8px; }
+  .text.satz { font-size: 24px; }
+  .silbe:nth-child(odd) { color: #c0392b; }
+  .silbe:nth-child(even) { color: #2c6fbb; }
+  .bild { font-size: 40px; margin-right: 8px; vertical-align: middle; }
+  .antworten { display: flex; gap: 8px; flex-wrap: wrap; }
+  .antworten button, .kachel { font-size: 28px; min-width: 56px; min-height: 56px; border-radius: 10px; border: 2px solid #ccc; background: #fafafa; cursor: pointer; }
+  .antworten button.richtig { border-color: #27ae60; background: #e3f7ea; }
+  .antworten button.falsch { border-color: #c0392b; background: #fde2e1; }
+  .kachel { display: inline-flex; align-items: center; justify-content: center; cursor: default; background: #fff7dc; border-color: #e0c060; font-weight: 600; }
+  .loesung { font-size: 14px; color: #666; margin-top: 4px; }
+  .fehler { background: #fde2e1; border: 1px solid #c0392b; padding: 12px; border-radius: 8px; }
+  .hinweis { font-size: 14px; color: #555; }
+</style>
+</head>
+<body>
+<main>
+  <div class="kopf">
+    <h1>Aufgaben-Vorschau Welt 1</h1>
+    <button class="wuerfeln" id="wuerfeln" type="button">Neue Aufgaben würfeln</button>
+  </div>
+  <p class="hinweis">Je Dungeon und Sternestufe ein Level mit 5 Aufgaben. Antworten lassen sich antippen: grün ist richtig, rot falsch.</p>
+  <div id="fehler" class="fehler" hidden></div>
+  <div id="inhalt"></div>
+</main>
+<script type="module">
+  import { erzeugeLevel, DUNGEONS } from './aufgaben/aufgaben.js';
+
+  const BASIS = '../content/aufgaben/';
+  const TITEL = { lesen: 'Lese-Höhle', schreiben: 'Schreib-Turm', rechnen: 'Rechen-Mühle' };
+
+  async function lade(datei) {
+    const antwort = await fetch(BASIS + datei);
+    if (!antwort.ok) throw new Error(datei + ' konnte nicht geladen werden (' + antwort.status + ')');
+    return antwort.json();
+  }
+
+  function el(tag, klasse, text) {
+    const e = document.createElement(tag);
+    if (klasse) e.className = klasse;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  function zeigeAuswahl(aufgabe) {
+    const box = el('div', 'antworten');
+    aufgabe.antworten.forEach((antwort, i) => {
+      const knopf = el('button', '', String(antwort));
+      knopf.type = 'button';
+      knopf.addEventListener('click', () => knopf.classList.add(i === aufgabe.richtig ? 'richtig' : 'falsch'));
+      box.appendChild(knopf);
+    });
+    return box;
+  }
+
+  function zeigeAufgabe(a) {
+    const box = el('div', 'aufgabe');
+    if (a.art === 'wort-bild') {
+      const text = el('div', 'text');
+      a.silben.forEach((s) => text.appendChild(el('span', 'silbe', s)));
+      box.append(text, zeigeAuswahl(a));
+    } else if (a.art === 'satz-bild') {
+      box.append(el('div', 'text satz', a.text), zeigeAuswahl(a));
+    } else if (a.art === 'luecke') {
+      const text = el('div', 'text');
+      text.append(el('span', 'bild', a.bild), a.anzeige);
+      box.append(text, zeigeAuswahl(a));
+    } else if (a.art === 'kacheln') {
+      const text = el('div', 'text');
+      text.append(el('span', 'bild', a.bild));
+      const kacheln = el('div', 'antworten');
+      a.kacheln.forEach((k) => kacheln.appendChild(el('span', 'kachel', k)));
+      box.append(text, kacheln, el('div', 'loesung', 'Lösung: ' + a.loesung));
+    } else if (a.art === 'rechnen') {
+      box.append(el('div', 'text', a.text + ' = ?'), zeigeAuswahl(a));
+    }
+    return box;
+  }
+
+  function zeichne(daten) {
+    const inhalt = document.getElementById('inhalt');
+    inhalt.replaceChildren();
+    for (const dungeon of DUNGEONS) {
+      inhalt.appendChild(el('h2', '', TITEL[dungeon]));
+      const stufen = el('div', 'stufen');
+      for (const sterne of [1, 2, 3]) {
+        const stufe = el('div', 'stufe');
+        stufe.appendChild(el('h3', '', '★'.repeat(sterne) + '☆'.repeat(3 - sterne)));
+        erzeugeLevel(dungeon, sterne, daten).forEach((a) => stufe.appendChild(zeigeAufgabe(a)));
+        stufen.appendChild(stufe);
+      }
+      inhalt.appendChild(stufen);
+    }
+  }
+
+  try {
+    const [woerter, saetze, schreiben, rechnen] = await Promise.all(
+      ['woerter.json', 'saetze.json', 'schreiben.json', 'rechnen.json'].map(lade));
+    const daten = { woerter, saetze, schreiben, rechnen };
+    zeichne(daten);
+    document.getElementById('wuerfeln').addEventListener('click', () => zeichne(daten));
+  } catch (e) {
+    const box = document.getElementById('fehler');
+    box.hidden = false;
+    box.textContent = e.message + '. Die Seite muss über einen kleinen Webserver geöffnet werden, ' +
+      'zum Beispiel im Repo-Ordner mit "python3 -m http.server 8000" und dann ' +
+      'http://localhost:8000/tools/aufgaben-vorschau.html';
+  }
+</script>
+</body>
+</html>

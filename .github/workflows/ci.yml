@@ -9,11 +9,17 @@ jobs:
   pruefen:
     runs-on: ubuntu-latest
     steps:
-      # Das Repo nutzt SHA-256-Objekt-IDs; ein Checkout über die Commit-ID schlägt fehl.
-      # Deshalb wird der Branch über seinen Namen ausgecheckt.
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.head_ref || github.ref_name }}
+      # Das Repo nutzt SHA-256-Objekt-IDs. actions/checkout legt ein SHA-1-Repo an und
+      # scheitert daran ("mismatched algorithms"); git clone erkennt das Format selbst.
+      - name: Code holen
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+          REPO: ${{ github.repository }}
+          TOKEN: ${{ github.token }}
+        run: |
+          AUTH=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
+          git -c http.extraheader="AUTHORIZATION: basic $AUTH" \
+            clone --depth 1 --branch "$BRANCH" "https://github.com/$REPO.git" .
       - uses: actions/setup-node@v4
         with:
           node-version: 22

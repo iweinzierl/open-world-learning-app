@@ -1,0 +1,33 @@
+# Die Pipeline für POST /api/v1/pipelines/import. Agenten stehen hier mit
+# Namen; factory/up.sh legt sie vorher an und ersetzt checks.image durch das
+# gebaute Checks-Image.
+name: open-world-learning-app
+repository: iweinzierl/open-world-learning-app
+trigger_label: factory
+base_branch: main
+concurrency: 1
+max_rounds: 3
+merge_method: merge
+monthly_budget_usd: 50
+checks:
+  image: owl-checks:dev
+  command: bash factory/checks.sh
+stages:
+  - type: intake
+    agents:
+      - owl-intake
+  - type: spec
+    agents:
+      - owl-spec
+  - type: build
+    agents:
+      - owl-build
+  - type: checks
+    agents: []
+  - type: review
+    agents:
+      - owl-review-code
+      - owl-review-security
+  - type: approve
+    agents:
+      - owl-approve

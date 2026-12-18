@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Figur-Vorschau</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #bfe8ff; color: #222; }
+  main { max-width: 900px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 20px; margin: 0 0 12px; }
+  .welt { font-size: 56px; font-weight: 700; letter-spacing: 2px; text-align: center; margin: 8px 0; }
+  .silben span { padding: 0 2px; }
+  .silben span:nth-child(odd) { color: #c0392b; }
+  .silben span:nth-child(even) { color: #2c6fbb; }
+  .figurname { font-size: 40px; font-weight: 700; text-align: center; margin: 4px 0 12px; }
+  .buehne { display: flex; justify-content: center; }
+  canvas { image-rendering: pixelated; image-rendering: crisp-edges; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.2); }
+  .auswahl { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin: 20px 0; }
+  label { display: flex; flex-direction: column; font-size: 15px; font-weight: 600; gap: 4px; }
+  select, input { font-size: 18px; padding: 8px; border-radius: 8px; border: 1px solid #888; }
+  button { font-size: 18px; padding: 10px 16px; border-radius: 8px; border: 0; background: #2c6fbb; color: #fff; cursor: pointer; }
+  textarea { width: 100%; min-height: 220px; font-family: ui-monospace, monospace; font-size: 13px; margin-top: 8px; box-sizing: border-box; }
+  .fehler { background: #fde2e1; border: 1px solid #c0392b; padding: 12px; border-radius: 8px; }
+  .hinweis { font-size: 14px; color: #555; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Figur-Vorschau</h1>
+  <div id="fehler" class="fehler" hidden></div>
+  <div class="welt silben" id="welt"></div>
+  <div class="figurname" id="figurname"></div>
+  <div class="buehne"><canvas id="buehne" width="80" height="48"></canvas></div>
+  <div class="auswahl" id="auswahl"></div>
+  <button id="zeigeJson" type="button">JSON für figur.json anzeigen</button>
+  <p class="hinweis">Den Text unten in <code>content/figur.json</code> einfügen und speichern. Ein Hut ist hier nur zum Ausprobieren, im Spiel kommt er aus dem Kiosk.</p>
+  <textarea id="json" readonly hidden></textarea>
+</main>
+<script>
+  // Die Seite liegt in tools/, Pfade in den JSON-Dateien gelten ab dem Repo-Ordner.
+  const BASIS = '../';
+  const SKALIERUNG = 4;
+  const BESCHRIFTUNG = { koerper: 'Körper', hose: 'Hose', schuhe: 'Schuhe', oberteil: 'Oberteil', haare: 'Haare', hut: 'Hut' };
+
+  const fehlerBox = document.getElementById('fehler');
+  function zeigeFehler(text) {
+    fehlerBox.hidden = false;
+    fehlerBox.textContent = text;
+  }
+
+  async function ladeJson(pfad) {
+    const antwort = await fetch(BASIS + pfad);
+    if (!antwort.ok) throw new Error(pfad + ' konnte nicht geladen werden (' + antwort.status + ')');
+    return antwort.json();
+  }
+
+  function ladeBild(pfad) {
+    return new Promise((ok, fehler) => {
+      const bild = new Image();
+      bild.onload = () => ok(bild);
+      bild.onerror = () => fehler(new Error(pfad + ' konnte nicht geladen werden'));
+      bild.src = BASIS + pfad;
+    });
+  }
+
+  function kachel(ctx, bild, blatt, teil, x, y) {
+    const schritt = blatt.kachel + blatt.abstand;
+    ctx.drawImage(bild, teil.spalte * schritt, teil.zeile * schritt, blatt.kachel, blatt.kachel,
+      x, y, blatt.kachel, blatt.kachel);
+  }
+
+  async function start() {
+    const [figur, teile, welt] = await Promise.all([
+      ladeJson('content/figur.json'),
+      ladeJson('content/figur-teile.json'),
+      ladeJson('content/welten/welt-1.json'),
+    ]);
+    const [figurBild, weltBild] = await Promise.all([
+      ladeBild(figur.spritesheet.datei),
+      ladeBild(welt.grafik.spritesheet),
+    ]);
+
+    // Weltname in Silben, abwechselnd farbig wie in der Schule
+    const weltEl = document.getElementById('welt');
+    (welt.silben || [welt.name]).forEach((silbe) => {
+      const span = document.createElement('span');
+      span.textContent = silbe;
+      weltEl.appendChild(span);
+    });
+
+    const auswahl = document.getElementById('auswahl');
+    const nameFeld = document.createElement('input');
+    nameFeld.value = figur.name;
+    const nameLabel = document.createElement('label');
+    nameLabel.append('Name', nameFeld);
+    auswahl.appendChild(nameLabel);
+
+    const felder = {};
+    figur.reihenfolge.forEach((ebene) => {
+      const optionen = teile[ebene];
+      if (!optionen) return;
+      const select = document.createElement('select');
+      const keine = document.createElement('option');
+      keine.value = '';
+      keine.textContent = '(keins)';
+      select.appendChild(keine);
+      optionen.forEach((teil, i) => {
+        const opt = document.createElement('option');
+        opt.value = String(i);
+        opt.textContent = teil.name;
+        select.appendChild(opt);
+      });
+      const aktuell = figur.ebenen[ebene];
+      if (aktuell) {
+        let i = optionen.findIndex((t) => t.spalte === aktuell.spalte && t.zeile === aktuell.zeile);
+        if (i < 0) {
+          // Teil steht in figur.json, aber nicht im Katalog: trotzdem anbieten
+          optionen.push({ name: 'aus figur.json', spalte: aktuell.spalte, zeile: aktuell.zeile });
+          const opt = document.createElement('option');
+          i = optionen.length - 1;
+          opt.value = String(i);
+          opt.textContent = 'aus figur.json';
+          select.appendChild(opt);
+        }
+        select.value = String(i);
+      }
+      const label = document.createElement('label');
+      label.append(BESCHRIFTUNG[ebene] || ebene, select);
+      auswahl.appendChild(label);
+      felder[ebene] = select;
+    });
+
+    const canvas = document.getElementById('buehne');
+    const ctx = canvas.getContext('2d');
+    canvas.style.width = canvas.width * SKALIERUNG + 'px';
+    canvas.style.height = canvas.height * SKALIERUNG + 'px';
+
+    function aktuelleFigur() {
+      const ebenen = {};
+      figur.reihenfolge.forEach((ebene) => {
+        const select = felder[ebene];
+        if (!select || select.value === '') { ebenen[ebene] = null; return; }
+        const teil = teile[ebene][Number(select.value)];
+        ebenen[ebene] = { spalte: teil.spalte, zeile: teil.zeile };
+      });
+      return Object.assign({}, figur, { name: nameFeld.value.trim() || figur.name, ebenen });
+    }
+
+    function zeichne() {
+      const f = aktuelleFigur();
+      document.getElementById('figurname').textContent = f.name;
+      ctx.imageSmoothingEnabled = false;
+      const g = welt.grafik;
+      // Wiese mit Blumen und Baum als Hintergrund
+      for (let y = 0; y < canvas.height; y += g.kachel) {
+        for (let x = 0; x < canvas.width; x += g.kachel) kachel(ctx, weltBild, g, g.boden, x, y);
+      }
+      kachel(ctx, weltBild, g, g.blumen[0], 0, 32);
+      kachel(ctx, weltBild, g, g.blumen[1], 64, 32);
+      kachel(ctx, weltBild, g, g.baum, 0, 0);
+      kachel(ctx, weltBild, g, g.baum, 64, 0);
+      f.reihenfolge.forEach((ebene) => {
+        const teil = f.ebenen[ebene];
+        if (teil) kachel(ctx, figurBild, f.spritesheet, teil, 32, 16);
+      });
+      const textarea = document.getElementById('json');
+      if (!textarea.hidden) textarea.value = JSON.stringify(f, null, 2) + '\n';
+    }
+
+    nameFeld.addEventListener('input', zeichne);
+    Object.values(felder).forEach((s) => s.addEventListener('change', zeichne));
+    document.getElementById('zeigeJson').addEventListener('click', () => {
+      const textarea = document.getElementById('json');
+      textarea.hidden = false;
+      zeichne();
+      textarea.select();
+    });
+    zeichne();
+  }
+
+  start().catch((e) => {
+    zeigeFehler(e.message + '. Die Seite muss über einen kleinen Webserver geöffnet werden, ' +
+      'zum Beispiel im Repo-Ordner mit "python3 -m http.server 8000" und dann ' +
+      'http://localhost:8000/tools/figur-vorschau.html');
+  });
+</script>
+</body>
+</html>

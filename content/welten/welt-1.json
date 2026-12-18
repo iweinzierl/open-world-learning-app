@@ -1,0 +1,75 @@
+{
+  "id": "welt-1",
+  "name": "Blumental",
+  "silben": [
+    "Blu",
+    "men",
+    "tal"
+  ],
+  "thema": "Blumenwiese mit Bach, Bäumen und Bauernhof am Rand",
+  "klassenstufe": 1,
+  "grafik": {
+    "spritesheet": "assets/grafik/kenney-roguelike-base/roguelikeSheet_transparent.png",
+    "kachel": 16,
+    "abstand": 1,
+    "boden": {
+      "spalte": 5,
+      "zeile": 0
+    },
+    "blumen": [
+      {
+        "spalte": 3,
+        "zeile": 7
+      },
+      {
+        "spalte": 3,
+        "zeile": 10
+      }
+    ],
+    "baum": {
+      "spalte": 13,
+      "zeile": 9
+    }
+  },
+  "farben": {
+    "wiese": "#7cc242",
+    "himmel": "#bfe8ff",
+    "bach": "#5ec7e6"
+  },
+  "orte": [
+    {
+      "id": "start",
+      "name": "Start",
+      "art": "start"
+    },
+    {
+      "id": "dungeon-lesen",
+      "name": "Lese-Höhle",
+      "art": "dungeon",
+      "lernbereich": "lesen"
+    },
+    {
+      "id": "dungeon-schreiben",
+      "name": "Schreib-Turm",
+      "art": "dungeon",
+      "lernbereich": "schreiben"
+    },
+    {
+      "id": "dungeon-rechnen",
+      "name": "Rechen-Mühle",
+      "art": "dungeon",
+      "lernbereich": "rechnen"
+    },
+    {
+      "id": "kiosk",
+      "name": "Kiosk",
+      "art": "kiosk"
+    },
+    {
+      "id": "tor-welt-2",
+      "name": "Tor zu Welt 2",
+      "art": "tor",
+      "ziel": "welt-2"
+    }
+  ]
+}

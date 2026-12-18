@@ -30,7 +30,8 @@ Das Spiel läuft als Web-App im Browser des Tablets. Das Spiel selbst (Phaser) l
 | Aufgabeninhalte | In JSON-Dateien getrennt vom Code, damit neue Aufgaben ohne Programmieren dazukommen; sie werden mit jedem Deployment ausgeliefert. Für einen Aufgaben-Editor wandern sie später in die Datenbank |
 | Grafik | Freie Pixel-Art-Pakete (z. B. Kenney, CC0) oder eigene Zeichnungen; keine geschützten Figuren |
 | Hosting | In einem Kubernetes Cluster auf einem Virtual Private Server eines Betreibers. |
-| Betrieb und Sicherheit | HTTPS, Passwörter nur gehasht speichern, tägliches Datenbank-Backup außerhalb des VPS |
+| Betrieb und Sicherheit | HTTPS, Passwörter nur gehasht speichern; Datenbank-Backup vorerst zurückgestellt (Issue #15) |
+| Architektur | Ein Node.js-Container (Fastify) für Spiel und API in k3s, PostgreSQL auf dem Host, Domain learning.dev4fun.cloud. Details in [docs/technik](docs/technik/architektur.md) |
 
 ## Phasen im Überblick
 

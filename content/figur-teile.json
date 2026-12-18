@@ -1,0 +1,270 @@
+{
+  "_hinweis": "Auswahl für die Vorschau-Seite (tools/figur-vorschau.html). Spalte und Zeile zählen ab 0 im Spritesheet aus figur.json.",
+  "koerper": [
+    {
+      "name": "hell",
+      "spalte": 0,
+      "zeile": 0
+    },
+    {
+      "name": "mittel",
+      "spalte": 0,
+      "zeile": 1
+    },
+    {
+      "name": "dunkel",
+      "spalte": 0,
+      "zeile": 2
+    }
+  ],
+  "hose": [
+    {
+      "name": "türkis",
+      "spalte": 3,
+      "zeile": 6
+    },
+    {
+      "name": "braun",
+      "spalte": 3,
+      "zeile": 1
+    },
+    {
+      "name": "grau",
+      "spalte": 3,
+      "zeile": 0
+    },
+    {
+      "name": "weiß",
+      "spalte": 3,
+      "zeile": 2
+    },
+    {
+      "name": "creme",
+      "spalte": 3,
+      "zeile": 3
+    },
+    {
+      "name": "orange",
+      "spalte": 3,
+      "zeile": 5
+    },
+    {
+      "name": "lila",
+      "spalte": 3,
+      "zeile": 7
+    },
+    {
+      "name": "grün",
+      "spalte": 3,
+      "zeile": 8
+    }
+  ],
+  "schuhe": [
+    {
+      "name": "braun",
+      "spalte": 3,
+      "zeile": 9
+    },
+    {
+      "name": "lila",
+      "spalte": 4,
+      "zeile": 9
+    },
+    {
+      "name": "türkis",
+      "spalte": 3,
+      "zeile": 4
+    },
+    {
+      "name": "orange",
+      "spalte": 4,
+      "zeile": 4
+    }
+  ],
+  "oberteil": [
+    {
+      "name": "lila",
+      "spalte": 14,
+      "zeile": 0
+    },
+    {
+      "name": "orange",
+      "spalte": 6,
+      "zeile": 0
+    },
+    {
+      "name": "türkis",
+      "spalte": 10,
+      "zeile": 0
+    },
+    {
+      "name": "hellgrün",
+      "spalte": 6,
+      "zeile": 5
+    },
+    {
+      "name": "beige",
+      "spalte": 10,
+      "zeile": 5
+    },
+    {
+      "name": "schwarz",
+      "spalte": 14,
+      "zeile": 5
+    },
+    {
+      "name": "rot mit Gürtel",
+      "spalte": 7,
+      "zeile": 0
+    },
+    {
+      "name": "grün mit Gürtel",
+      "spalte": 7,
+      "zeile": 5
+    }
+  ],
+  "haare": [
+    {
+      "name": "kurz braun",
+      "spalte": 19,
+      "zeile": 0
+    },
+    {
+      "name": "lang braun",
+      "spalte": 20,
+      "zeile": 0
+    },
+    {
+      "name": "Zöpfe braun",
+      "spalte": 20,
+      "zeile": 1
+    },
+    {
+      "name": "Seitenzopf braun",
+      "spalte": 21,
+      "zeile": 1
+    },
+    {
+      "name": "lange Zöpfe braun",
+      "spalte": 22,
+      "zeile": 1
+    },
+    {
+      "name": "kurz rot",
+      "spalte": 23,
+      "zeile": 0
+    },
+    {
+      "name": "lang rot",
+      "spalte": 24,
+      "zeile": 0
+    },
+    {
+      "name": "Zöpfe rot",
+      "spalte": 24,
+      "zeile": 1
+    },
+    {
+      "name": "Seitenzopf rot",
+      "spalte": 25,
+      "zeile": 1
+    },
+    {
+      "name": "lange Zöpfe rot",
+      "spalte": 26,
+      "zeile": 1
+    },
+    {
+      "name": "kurz blond",
+      "spalte": 19,
+      "zeile": 4
+    },
+    {
+      "name": "lang blond",
+      "spalte": 20,
+      "zeile": 4
+    },
+    {
+      "name": "Zöpfe blond",
+      "spalte": 20,
+      "zeile": 5
+    },
+    {
+      "name": "Seitenzopf blond",
+      "spalte": 21,
+      "zeile": 5
+    },
+    {
+      "name": "lange Zöpfe blond",
+      "spalte": 22,
+      "zeile": 5
+    },
+    {
+      "name": "kurz schwarz",
+      "spalte": 23,
+      "zeile": 4
+    },
+    {
+      "name": "lang schwarz",
+      "spalte": 24,
+      "zeile": 4
+    },
+    {
+      "name": "Zöpfe schwarz",
+      "spalte": 24,
+      "zeile": 5
+    },
+    {
+      "name": "Seitenzopf schwarz",
+      "spalte": 25,
+      "zeile": 5
+    },
+    {
+      "name": "lange Zöpfe schwarz",
+      "spalte": 26,
+      "zeile": 5
+    }
+  ],
+  "hut": [
+    {
+      "name": "Hut orange",
+      "spalte": 28,
+      "zeile": 8
+    },
+    {
+      "name": "Hut türkis",
+      "spalte": 29,
+      "zeile": 8
+    },
+    {
+      "name": "Hut lila",
+      "spalte": 30,
+      "zeile": 8
+    },
+    {
+      "name": "Hut grün",
+      "spalte": 31,
+      "zeile": 8
+    },
+    {
+      "name": "Stirnband orange",
+      "spalte": 28,
+      "zeile": 2
+    },
+    {
+      "name": "Stirnband türkis",
+      "spalte": 28,
+      "zeile": 3
+    },
+    {
+      "name": "Stirnband lila",
+      "spalte": 28,
+      "zeile": 4
+    },
+    {
+      "name": "Stirnband grün",
+      "spalte": 28,
+      "zeile": 5
+    }
+  ]
+}

@@ -3,6 +3,8 @@ import { INHALTE } from '../inhalte.js';
 import { erzeugeFigur } from '../figur.js';
 import { rasterAusTiled } from '../karte/wegsuche.js';
 import { orteAusTiled, bestimmeZiel } from '../karte/ziel.js';
+import { SPIELBARE_DUNGEONS } from './DungeonSzene.js';
+import { erzeugeKnopf, FARBEN } from '../ui/knopf.js';
 
 // So schnell läuft Lia: Millisekunden pro Feld (4 Felder pro Sekunde).
 const SCHRITT_MS = 250;
@@ -12,12 +14,14 @@ const HUEPFER = 2;
 const SCHILD_MS = 2500;
 
 // Zeigt die Weltkarte. Antippen (oder Klicken) lässt Lia dorthin laufen (Issue #6).
+// An der Tür eines spielbaren Dungeons öffnet der Knopf ▶ den Dungeon (Issue #7).
 export class KartenSzene extends Phaser.Scene {
   constructor() {
     super('KartenSzene');
   }
 
-  create({ weltId }) {
+  create({ weltId, ortId = 'start' }) {
+    this.weltId = weltId;
     const daten = INHALTE.welten[weltId];
     const karte = this.make.tilemap({ key: 'karte-' + weltId });
     const tilesetDaten = karte.tilesets[0];
@@ -36,7 +40,8 @@ export class KartenSzene extends Phaser.Scene {
     this.raster = rasterAusTiled(daten.karte);
     this.orte = orteAusTiled(daten.karte);
 
-    const start = this.orte.find((o) => o.id === 'start').eingang;
+    // Lia steht vor ihrem Haus oder vor dem Ort, aus dem sie gerade kommt
+    const start = (this.orte.find((o) => o.id === ortId) ?? this.orte.find((o) => o.id === 'start')).eingang;
     this.feld = { ...start }; // Feld, auf dem Lia steht oder zu dem sie gerade läuft
     this.weg = [];
     this.laeuft = false;
@@ -49,7 +54,9 @@ export class KartenSzene extends Phaser.Scene {
     this.zielMarke = this.erzeugeZielMarke();
     this.schild = null;
 
-    this.input.on('pointerdown', (zeiger) => this.angetippt(zeiger));
+    this.input.on('pointerdown', (zeiger, getroffen) => {
+      if (getroffen.length === 0) this.angetippt(zeiger); // Knöpfe haben Vorrang
+    });
     this.cameras.main.setBounds(0, 0, karte.widthInPixels, karte.heightInPixels);
   }
 
@@ -141,6 +148,18 @@ export class KartenSzene extends Phaser.Scene {
     this.schild = this.add.container(Math.round(x), Math.round(y), [kasten, text]).setDepth(20);
     this.schild.setScale(0.6);
     this.tweens.add({ targets: this.schild, scale: 1, duration: 180, ease: 'Back.easeOut' });
+
+    const lernbereich = this.welt.orte.find((o) => o.id === ort.id)?.lernbereich;
+    if (SPIELBARE_DUNGEONS.has(lernbereich)) {
+      // Knopf ▶ neben dem Schild; das Schild bleibt stehen, bis sie woanders hintippt
+      const knopf = erzeugeKnopf(this, kasten.width / 2 + 16, 0, 26, 26, '▶', () => {
+        this.scene.start('DungeonSzene', { weltId: this.weltId, ortId: ort.id });
+      }, { schrift: 13, farben: FARBEN.aktion, radius: 13 });
+      this.schild.add(knopf);
+      if (this.schild.x + kasten.width / 2 + 32 > breite) this.schild.x = breite - kasten.width / 2 - 32;
+      this.tweens.add({ targets: knopf, scale: 1.15, duration: 400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      return;
+    }
     const schild = this.schild;
     this.time.delayedCall(SCHILD_MS, () => { if (this.schild === schild) this.versteckeSchild(); });
   }

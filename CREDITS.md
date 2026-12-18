@@ -1,0 +1,12 @@
+# Credits
+
+## Grafik
+
+- **Roguelike Characters** und **Roguelike Base Pack** von [Kenney](https://www.kenney.nl), Lizenz [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Die Lizenzdateien liegen unter `assets/grafik/`.
+
+## Software
+
+- [Phaser](https://phaser.io) (MIT-Lizenz)
+- [Vite](https://vite.dev) (MIT-Lizenz)
+
+Bilder in den Aufgaben sind Emojis und werden von der Schrift des jeweiligen Geräts dargestellt.

@@ -1,5 +1,5 @@
 // Erzeugt die Aufgaben für die Dungeons von Welt 1 aus den JSON-Dateien in content/aufgaben/.
-// Läuft im Browser und in Node, ohne Abhängigkeiten. Das Spiel (ab Issue #4) nutzt dieselbe Datei.
+// Läuft im Browser und in Node, ohne Abhängigkeiten. Spiel, Vorschau und Prüf-Script nutzen dieselbe Datei.
 //
 // daten = { woerter, saetze, schreiben, rechnen }  (Inhalt der vier JSON-Dateien)
 // erzeugeLevel('lesen' | 'schreiben' | 'rechnen', sterne 1..3, daten, zufall?) -> Liste von Aufgaben

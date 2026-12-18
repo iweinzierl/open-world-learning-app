@@ -8,7 +8,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { erzeugeLevel, hatZehneruebergang, DUNGEONS } from './aufgaben.js';
+import { erzeugeLevel, hatZehneruebergang, DUNGEONS } from '../../src/aufgaben/aufgaben.js';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const lade = (datei) => JSON.parse(readFileSync(join(REPO, 'content/aufgaben', datei), 'utf8'));

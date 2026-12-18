@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  pruefen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Aufgaben prüfen
+        run: npm test
+      - name: Karte neu erzeugen und vergleichen
+        run: |
+          python3 tools/karte/erzeuge-karte.py
+          git diff --exit-code content/welten/welt-1-karte.json
+      - name: Spiel bauen
+        run: npm run build

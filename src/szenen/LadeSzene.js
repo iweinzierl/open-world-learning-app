@@ -1,0 +1,31 @@
+import Phaser from 'phaser';
+import { INHALTE, BILDER } from '../inhalte.js';
+import { FIGUREN_TEXTUR } from '../figur.js';
+
+// Lädt Grafiken und Karte und zeigt dabei einen Ladebalken.
+export class LadeSzene extends Phaser.Scene {
+  constructor() {
+    super('LadeSzene');
+  }
+
+  preload() {
+    const { width, height } = this.scale;
+    const rahmen = this.add.rectangle(width / 2, height / 2, 202, 14).setStrokeStyle(2, 0xffffff);
+    const balken = this.add.rectangle(width / 2 - 99, height / 2, 0, 10, 0x7cc242).setOrigin(0, 0.5);
+    this.load.on('progress', (anteil) => { balken.width = 198 * anteil; });
+    this.load.once('complete', () => { rahmen.destroy(); balken.destroy(); });
+
+    const figur = INHALTE.figur.spritesheet;
+    this.load.spritesheet(FIGUREN_TEXTUR, BILDER.figuren, {
+      frameWidth: figur.kachel, frameHeight: figur.kachel, spacing: figur.abstand,
+    });
+    this.load.image('welt-kacheln', BILDER.welt);
+    for (const [id, { karte }] of Object.entries(INHALTE.welten)) {
+      this.load.tilemapTiledJSON('karte-' + id, karte);
+    }
+  }
+
+  create() {
+    this.scene.start('KartenSzene', { weltId: 'welt-1' });
+  }
+}

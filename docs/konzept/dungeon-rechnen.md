@@ -10,6 +10,19 @@
 4. Nach der 5. Aufgabe: „Geschafft!“ mit den Sternen und „Zur Karte“. Lia steht dann vor der Mühlentür.
 5. ⌂ oben links führt jederzeit ohne Folgen zur Karte zurück.
 
+## Lob und Hinweise (Issue #8)
+
+Lia steht unten links in der Mühle und reagiert mit.
+
+| Was passiert | Anzeige |
+| --- | --- |
+| Richtige Antwort | Lob (z. B. „Super!“), Sternenfunken aus dem Knopf, Lia hüpft |
+| 1. Fehler | Knopf wird grau, freundlicher Satz in Orange, Lia legt den Kopf schief |
+| 2. Fehler | Zwanzigerfeld zur Aufgabe (Plus: blau + orange, Minus: abgezogene Punkte durchgestrichen), die richtige Antwort leuchtet gelb |
+| „Geschafft!“ | Sternenregen, Lia hüpft |
+
+Lobwörter und Sätze stehen in `content/feedback.json`. `npm test` prüft, dass sie kein X und kein Y enthalten.
+
 Die Aufgaben kommen aus `erzeugeLevel('rechnen', sterne, …)` (siehe `aufgaben-welt-1.md`).
 
 ## Code
@@ -18,9 +31,10 @@ Die Aufgaben kommen aus `erzeugeLevel('rechnen', sterne, …)` (siehe `aufgaben-
 | --- | --- |
 | `src/dungeon/level.js` | Ablauf eines Levels ohne Phaser: aktuelle Aufgabe, `antworte(index)`, Ergebnis |
 | `src/szenen/DungeonSzene.js` | Sternwahl, Aufgaben und „Geschafft!“; `SPIELBARE_DUNGEONS` sagt, welche Dungeons schon gehen |
+| `src/dungeon/zwanzigerfeld.js` | Welcher der 20 Punkte blau, orange, durchgestrichen oder leer ist |
 | `src/ui/knopf.js` | Großer Knopf zum Antippen mit den Farben normal, richtig, falsch und aktion |
 | `tools/dungeon/pruefe-level.mjs` | Spielt in `npm test` 1500 Level mit richtigen und falschen Antworten durch |
 
-Das Ergebnis eines Levels (`{ dungeon, sterne, aufgaben, ersterVersuch }`) liegt danach in der Phaser-Registry unter `letztesErgebnis`. Münzen (#9) und Speichern (Phase 1b) bauen darauf auf.
+Das Ergebnis eines Levels (`{ dungeon, sterne, aufgaben, ersterVersuch, mitHinweis }`) liegt danach in der Phaser-Registry unter `letztesErgebnis`. Münzen (#9) und Speichern (Phase 1b) bauen darauf auf.
 
 Lese-Höhle und Schreib-Turm nutzen später dieselbe Szene: Sie kommen in `SPIELBARE_DUNGEONS` und bekommen eine eigene Anzeige der Aufgabe.

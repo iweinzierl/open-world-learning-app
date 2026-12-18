@@ -3,6 +3,8 @@ import { INHALTE } from '../inhalte.js';
 import { erzeugeLevel } from '../aufgaben/aufgaben.js';
 import { Level } from '../dungeon/level.js';
 import { erzeugeKnopf, FARBEN } from '../ui/knopf.js';
+import { erzeugeFigur } from '../figur.js';
+import { zwanzigerfeld } from '../dungeon/zwanzigerfeld.js';
 
 // Dungeons, die schon spielbar sind (Lese-Höhle und Schreib-Turm folgen in Phase 2).
 export const SPIELBARE_DUNGEONS = new Set(['rechnen']);
@@ -21,9 +23,13 @@ const HOLZWAND = kachel(34, 17);
 const MUEHLRAD = [[kachel(41, 18), kachel(42, 18)], [kachel(41, 19), kachel(42, 19)]];
 
 const STERN = '★';
+const GOLD = '#e0a000';
+const ORANGE = '#d9730d';
+const zufaellig = (liste) => liste[Math.floor(Math.random() * liste.length)];
 const SCHRIFT = 'Verdana, sans-serif';
 
 // Ein Dungeon: Sterne wählen, 5 Aufgaben lösen, "Geschafft!", zurück zur Karte (Issue #7).
+// Lob, Lia als Begleiterin und Hinweis mit Zwanzigerfeld nach 2 Fehlern (Issue #8).
 export class DungeonSzene extends Phaser.Scene {
   constructor() {
     super('DungeonSzene');
@@ -43,7 +49,64 @@ export class DungeonSzene extends Phaser.Scene {
       fontFamily: SCHRIFT, fontSize: '16px', fontStyle: 'bold', color: '#3b2a1a',
     }).setOrigin(0.5);
 
+    // Lia steht unten links und freut sich mit
+    this.lia = erzeugeFigur(this, 18, 222, INHALTE.figur).setScale(2).setDepth(5);
+
     this.zeigeSternwahl();
+  }
+
+  // ---------- Lia ----------
+
+  liaHuepft() {
+    this.tweens.killTweensOf(this.lia);
+    this.lia.setY(222).setAngle(0);
+    this.tweens.add({ targets: this.lia, y: 212, duration: 130, yoyo: true, repeat: 1, ease: 'Quad.easeOut' });
+  }
+
+  liaKopfSchief() {
+    this.tweens.killTweensOf(this.lia);
+    this.lia.setY(222).setAngle(0);
+    this.tweens.add({ targets: this.lia, angle: -12, duration: 220, yoyo: true, hold: 300, ease: 'Sine.easeInOut' });
+  }
+
+  // ---------- Effekte ----------
+
+  // Lob steigt über dem Knopf auf und verblasst
+  zeigeLob(x, y) {
+    const lob = this.add.text(x, y, zufaellig(INHALTE.feedback.lob), {
+      fontFamily: SCHRIFT, fontSize: '22px', fontStyle: 'bold', color: '#3e7d2a',
+    }).setOrigin(0.5).setDepth(10).setScale(0.5);
+    this.tweens.add({ targets: lob, scale: 1, duration: 200, ease: 'Back.easeOut' });
+    this.tweens.add({
+      targets: lob, y: y - 26, alpha: 0, delay: 350, duration: 450, onComplete: () => lob.destroy(),
+    });
+  }
+
+  // Kleine Sterne sprühen aus dem Knopf
+  sternenFunken(x, y) {
+    for (let i = 0; i < 8; i++) {
+      const winkel = (i / 8) * Math.PI * 2;
+      const stern = this.add.text(x, y, STERN, { fontFamily: SCHRIFT, fontSize: '14px', color: GOLD })
+        .setOrigin(0.5).setDepth(9);
+      this.tweens.add({
+        targets: stern, x: x + Math.cos(winkel) * 58, y: y + Math.sin(winkel) * 38, alpha: 0, angle: 90,
+        duration: 550, ease: 'Quad.easeOut', onComplete: () => stern.destroy(),
+      });
+    }
+  }
+
+  // Sterne regnen über den ganzen Bildschirm
+  sternenRegen() {
+    const { width, height } = this.scale;
+    for (let i = 0; i < 36; i++) {
+      const stern = this.merke(this.add.text(Phaser.Math.Between(8, width - 8), -12, STERN, {
+        fontFamily: SCHRIFT, fontSize: Phaser.Math.Between(10, 20) + 'px', color: GOLD,
+      }).setOrigin(0.5).setDepth(8));
+      this.tweens.add({
+        targets: stern, y: height + 12, angle: Phaser.Math.Between(-180, 180),
+        delay: Phaser.Math.Between(0, 1400), duration: Phaser.Math.Between(1400, 2200), ease: 'Sine.easeIn',
+      });
+    }
   }
 
   zeichneHintergrund() {
@@ -114,7 +177,8 @@ export class DungeonSzene extends Phaser.Scene {
     }
 
     const aufgabe = level.aufgabe;
-    this.text(mitte, 100, `${aufgabe.text} = ?`, 40);
+    this.ermutigung = null;
+    this.aufgabenText = this.text(mitte, 100, `${aufgabe.text} = ?`, 40);
 
     this.antwortKnoepfe = aufgabe.antworten.map((zahl, index) => this.merke(erzeugeKnopf(
       this, mitte + (index - 1) * 112, 182, 96, 60, String(zahl), (knopf) => this.antworte(index, knopf), { schrift: 30 },
@@ -124,20 +188,75 @@ export class DungeonSzene extends Phaser.Scene {
   antworte(index, knopf) {
     const ergebnis = this.level.antworte(index);
     if (ergebnis === 'schon-gewaehlt') return;
-    if (ergebnis === 'falsch') {
+    if (ergebnis === 'falsch' || ergebnis === 'hinweis') {
       knopf.sperre();
       this.tweens.add({
         targets: knopf, x: knopf.x + 4, duration: 50, yoyo: true, repeat: 3,
         onComplete: () => knopf.setFarben(FARBEN.falsch),
       });
+      this.liaKopfSchief();
+      if (ergebnis === 'falsch') this.zeigeErmutigung();
+      else this.zeigeHinweis();
       return;
     }
     // richtig oder fertig
     for (const k of this.antwortKnoepfe) k.sperre();
+    this.tweens.killTweensOf(knopf);
+    knopf.setScale(1);
     knopf.setFarben(FARBEN.richtig);
+    this.ermutigung?.destroy();
+    this.zeigeLob(knopf.x, knopf.y - 42);
+    this.sternenFunken(knopf.x, knopf.y);
+    this.liaHuepft();
     this.aktuellerPunkt.setFillStyle(0xf5b800);
     this.tweens.add({ targets: this.aktuellerPunkt, scale: 1.5, duration: 150, yoyo: true });
     this.time.delayedCall(PAUSE_RICHTIG_MS, () => (ergebnis === 'fertig' ? this.zeigeGeschafft() : this.zeigeAufgabe()));
+  }
+
+  // Erster Fehler: freundlicher Satz in Orange
+  zeigeErmutigung() {
+    this.ermutigung?.destroy();
+    this.ermutigung = this.text(this.scale.width / 2, 136, zufaellig(INHALTE.feedback.erster_fehler), 13, ORANGE);
+  }
+
+  // Zweiter Fehler: Zwanzigerfeld zur Aufgabe, die richtige Antwort leuchtet
+  zeigeHinweis() {
+    this.ermutigung?.destroy();
+    this.ermutigung = null;
+    const aufgabe = this.level.aufgabe;
+    const mitte = this.scale.width / 2;
+    this.tweens.add({ targets: this.aufgabenText, y: 80, scale: 0.8, duration: 250 });
+
+    const feld = zwanzigerfeld(aufgabe.a, aufgabe.b, aufgabe.op);
+    const abstand = 11;
+    const luecke = 4; // zwischen dem 5. und 6. Punkt, wie im Heft
+    const breite = 9 * abstand + luecke;
+    const links = mitte - breite / 2;
+    const oben = 120;
+    const rahmen = this.merke(this.add.rectangle(mitte, oben + abstand / 2, breite + 14, 2 * abstand + 10, 0xffffff)
+      .setStrokeStyle(1.5, 0x6b4a2b));
+    const punkte = feld.map((art, i) => {
+      const spalte = i % 10;
+      const x = links + spalte * abstand + (spalte >= 5 ? luecke : 0);
+      const y = oben + Math.floor(i / 10) * abstand;
+      const farbe = { erste: 0x3d7dd8, zweite: 0xf08a24, weg: 0x3d7dd8, leer: 0xffffff }[art];
+      const punkt = this.merke(this.add.circle(x, y, 4, farbe).setStrokeStyle(1, 0x6b4a2b));
+      if (art === 'weg') {
+        punkt.setAlpha(0.45);
+        this.merke(this.add.line(0, 0, x - 4, y + 4, x + 4, y - 4, 0xc0392b).setOrigin(0).setLineWidth(1.5));
+      }
+      return punkt;
+    });
+    // sanft einblenden
+    for (const teil of [rahmen, ...punkte]) {
+      const ziel = teil.alpha;
+      teil.setAlpha(0);
+      this.tweens.add({ targets: teil, alpha: ziel, duration: 250 });
+    }
+
+    const richtig = this.antwortKnoepfe[aufgabe.richtig];
+    richtig.setFarben(FARBEN.aktion);
+    this.tweens.add({ targets: richtig, scale: 1.08, duration: 450, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
   }
 
   // ---------- Geschafft ----------
@@ -148,6 +267,8 @@ export class DungeonSzene extends Phaser.Scene {
     const titel = this.text(mitte, 80, 'Geschafft!', 40, '#3e7d2a');
     titel.setScale(0.3);
     this.tweens.add({ targets: titel, scale: 1, duration: 400, ease: 'Back.easeOut' });
+    this.sternenRegen();
+    this.liaHuepft();
     this.text(mitte, 130, STERN.repeat(this.level.sterne), 28, '#e0a000');
     this.merke(erzeugeKnopf(this, mitte, 190, 150, 44, 'Zur Karte', () => this.zurKarte(), {
       schrift: 18, farben: FARBEN.aktion,

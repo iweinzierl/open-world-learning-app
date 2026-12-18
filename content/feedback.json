@@ -1,0 +1,6 @@
+{
+  "_hinweis": "Texte für Lob und Hilfe in den Dungeons. Kurz halten, sie liest noch langsam. Kein X und kein Y (kennt sie noch nicht).",
+  "lob": ["Super!", "Toll!", "Klasse!", "Prima!", "Spitze!", "Richtig!", "Stark!"],
+  "erster_fehler": ["Fast! Probier es nochmal.", "Nochmal! Du schaffst das.", "Nicht ganz. Probier noch eine."],
+  "hinweis": "Zähl die Punkte!"
+}

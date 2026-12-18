@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karten-Vorschau</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #2d3b2d; color: #fff; }
+  main { max-width: 1180px; margin: 0 auto; padding: 12px; }
+  h1 { font-size: 20px; margin: 0 0 8px; }
+  .leiste { display: flex; gap: 20px; align-items: center; margin-bottom: 10px; font-size: 16px; flex-wrap: wrap; }
+  canvas { width: 100%; max-width: 1152px; height: auto; image-rendering: pixelated; border-radius: 8px; display: block; }
+  .fehler { background: #fde2e1; color: #222; border: 1px solid #c0392b; padding: 12px; border-radius: 8px; }
+  .hinweis { font-size: 14px; color: #cfd8cf; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="titel">Karten-Vorschau</h1>
+  <div id="fehler" class="fehler" hidden></div>
+  <div class="leiste">
+    <label><input type="checkbox" id="namen" checked> Namen der Orte</label>
+    <label><input type="checkbox" id="kollision"> Gesperrte Felder rot zeigen</label>
+  </div>
+  <canvas id="karte"></canvas>
+  <p class="hinweis">Die Karte entsteht aus <code>content/welten/welt-1-karte.txt</code>. Nach einer Änderung <code>python3 tools/karte/erzeuge-karte.py</code> ausführen und diese Seite neu laden.</p>
+</main>
+<script>
+  // Die Seite liegt in tools/, Pfade in den JSON-Dateien gelten ab dem Repo-Ordner.
+  const BASIS = '../';
+  const KARTE = 'content/welten/welt-1-karte.json';
+  const SKALIERUNG = 3;
+
+  async function ladeJson(pfad) {
+    const antwort = await fetch(BASIS + pfad);
+    if (!antwort.ok) throw new Error(pfad + ' konnte nicht geladen werden (' + antwort.status + ')');
+    return antwort.json();
+  }
+
+  function ladeBild(url) {
+    return new Promise((ok, fehler) => {
+      const bild = new Image();
+      bild.onload = () => ok(bild);
+      bild.onerror = () => fehler(new Error(url + ' konnte nicht geladen werden'));
+      bild.src = url;
+    });
+  }
+
+  async function start() {
+    const [karte, figur, welt] = await Promise.all([
+      ladeJson(KARTE),
+      ladeJson('content/figur.json'),
+      ladeJson('content/welten/welt-1.json'),
+    ]);
+    const tileset = karte.tilesets[0];
+    // Das Tileset-Bild ist relativ zur Kartendatei angegeben
+    const kartenOrdner = new URL(BASIS + KARTE, location.href);
+    const [tilesetBild, figurBild] = await Promise.all([
+      ladeBild(new URL(tileset.image, kartenOrdner).href),
+      ladeBild(BASIS + figur.spritesheet.datei),
+    ]);
+
+    document.getElementById('titel').textContent = 'Karten-Vorschau: ' + welt.name;
+    const k = karte.tilewidth * SKALIERUNG;
+    const canvas = document.getElementById('karte');
+    canvas.width = karte.width * k;
+    canvas.height = karte.height * k;
+    const ctx = canvas.getContext('2d');
+
+    function zeichneKachel(bild, spalte, zeile, abstand, kachel, x, y) {
+      const schritt = kachel + abstand;
+      ctx.drawImage(bild, spalte * schritt, zeile * schritt, kachel, kachel, x, y, k, k);
+    }
+
+    function ebene(name) {
+      return karte.layers.find((l) => l.name === name);
+    }
+
+    function zeichne() {
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      karte.layers.forEach((l) => {
+        if (l.type !== 'tilelayer' || !l.visible) return;
+        l.data.forEach((gid, i) => {
+          if (!gid) return;
+          const nr = gid - tileset.firstgid;
+          zeichneKachel(tilesetBild, nr % tileset.columns, Math.floor(nr / tileset.columns),
+            tileset.spacing, tileset.tilewidth, (i % karte.width) * k, Math.floor(i / karte.width) * k);
+        });
+      });
+
+      const orte = ebene('orte').objects;
+      const start = orte.find((o) => o.name === 'start');
+      const sx = (start.x / karte.tilewidth - 0.5) * k;
+      const sy = (start.y / karte.tileheight - 0.5) * k;
+      figur.reihenfolge.forEach((name) => {
+        const teil = figur.ebenen[name];
+        if (teil) zeichneKachel(figurBild, teil.spalte, teil.zeile, figur.spritesheet.abstand,
+          figur.spritesheet.kachel, sx, sy);
+      });
+
+      if (document.getElementById('kollision').checked) {
+        ctx.fillStyle = 'rgba(220, 40, 40, 0.35)';
+        ebene('kollision').data.forEach((gid, i) => {
+          if (gid) ctx.fillRect((i % karte.width) * k, Math.floor(i / karte.width) * k, k, k);
+        });
+      }
+
+      if (document.getElementById('namen').checked) {
+        ctx.font = 'bold 22px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        orte.forEach((o) => {
+          const titel = (o.properties.find((p) => p.name === 'titel') || {}).value || o.name;
+          const obenY = (o.properties.find((p) => p.name === 'oben_y') || {}).value;
+          // Name über dem Ort, beim Tor unter dem Eingang
+          const x = (o.x / karte.tilewidth) * k;
+          const y = o.type === 'tor' ? (o.y / karte.tileheight) * k + k * 0.4 : (obenY - 0.4) * k;
+          const breite = ctx.measureText(titel).width + 16;
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+          ctx.fillRect(x - breite / 2, y - 15, breite, 30);
+          ctx.fillStyle = '#222';
+          ctx.fillText(titel, x, y);
+        });
+      }
+    }
+
+    // ?kollision in der Adresse schaltet die gesperrten Felder gleich ein
+    if (new URLSearchParams(location.search).has('kollision')) document.getElementById('kollision').checked = true;
+    document.getElementById('namen').addEventListener('change', zeichne);
+    document.getElementById('kollision').addEventListener('change', zeichne);
+    zeichne();
+  }
+
+  start().catch((e) => {
+    const box = document.getElementById('fehler');
+    box.hidden = false;
+    box.textContent = e.message + '. Die Seite muss über einen kleinen Webserver geöffnet werden, ' +
+      'zum Beispiel im Repo-Ordner mit "python3 -m http.server 8000" und dann ' +
+      'http://localhost:8000/tools/karte-vorschau.html';
+  });
+</script>
+</body>
+</html>

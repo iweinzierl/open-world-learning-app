@@ -2,30 +2,98 @@
 // Siehe docs/technik/api.md.
 import Fastify from 'fastify';
 import fastifyStatic from '@fastify/static';
+import fastifyCookie from '@fastify/cookie';
+import fastifyRateLimit from '@fastify/rate-limit';
 import { existsSync } from 'node:fs';
+import { createHash, randomBytes } from 'node:crypto';
 import { muenzenFuer } from '../src/spielstand/muenzen.js';
 import { WELTEN, aufgabenProLevel } from './regeln.js';
+import { pruefePasswort, PASSWORT_MAX } from './passwort.js';
 
+// Angemeldet bleiben (Issue #13): zufälliges Token im Cookie, in der Datenbank nur sein SHA-256-Hash
+export const COOKIE = 'sitzung';
+const GUELTIG_MS = 365 * 24 * 60 * 60 * 1000; // 1 Jahr, bei Nutzung verlängert
+const VERLAENGERN_NACH_MS = 24 * 60 * 60 * 1000; // höchstens einmal am Tag in die Datenbank schreiben
+export const tokenHash = (token) => createHash('sha256').update(token).digest();
+const OHNE_ANMELDUNG = new Set(['/api/gesund', '/api/anmelden', '/api/abmelden']);
+
+const MAX_ERGEBNISSE = 200; // so viele Ergebnisse merkt sich das Spiel im Browser
+const MAX_UEBERNAHME = 20000;
 
 const fehler = (antwort, code, text, meldung) => antwort.code(code).send({ fehler: text, ...(meldung && { meldung }) });
 
-export function erzeugeServer({ speicher, ohneLogin = false, spielOrdner = null, logger = false }) {
+export function erzeugeServer({ speicher, spielOrdner = null, logger = false, hinterProxy = false, anmeldeVersuche = 10 }) {
   const app = Fastify({
     logger,
+    // Hinter dem Ingress (#14): echte IP und https aus X-Forwarded-*, für Raten-Schutz und Secure-Cookie
+    trustProxy: hinterProxy,
     bodyLimit: 16 * 1024,
     // Unbekannte Felder ablehnen statt still entfernen
     ajv: { customOptions: { removeAdditional: false } },
   });
 
-  // ---------- Anmeldung (vorläufig) ----------
-  // Bis zum richtigen Login (#13): ein Testkonto ohne Passwort, nur mit BLUMENTAL_OHNE_LOGIN=1
-  let testkonto = null;
+  // ---------- Anmeldung ----------
+  app.register(fastifyCookie);
+  app.register(fastifyRateLimit, { global: false });
+
+  const setzeCookie = (anfrage, antwort, token, ablauf) => antwort.setCookie(COOKIE, token, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: anfrage.protocol === 'https',
+    path: '/',
+    expires: ablauf,
+  });
+
   app.decorateRequest('konto', null);
   app.addHook('preHandler', async (anfrage, antwort) => {
-    if (!anfrage.url.startsWith('/api/') || anfrage.url === '/api/gesund') return;
-    if (!ohneLogin) return fehler(antwort, 401, 'anmeldung');
-    testkonto ??= await speicher.testkonto();
-    anfrage.konto = testkonto;
+    const pfad = anfrage.url.split('?')[0];
+    if (!pfad.startsWith('/api/') || OHNE_ANMELDUNG.has(pfad)) return;
+    const token = anfrage.cookies[COOKIE];
+    const sitzung = token && await speicher.sitzungFinden(tokenHash(token));
+    if (!sitzung) return fehler(antwort, 401, 'anmeldung');
+    anfrage.konto = sitzung.konto;
+    // Bei Nutzung verlängern, damit das Tablet angemeldet bleibt
+    if (Date.now() - sitzung.zuletztGenutzt.getTime() > VERLAENGERN_NACH_MS) {
+      const ablauf = new Date(Date.now() + GUELTIG_MS);
+      await speicher.sitzungVerlaengern(tokenHash(token), ablauf);
+      setzeCookie(anfrage, antwort, token, ablauf);
+    }
+  });
+
+  // In einem eigenen Bereich, damit der Raten-Schutz schon geladen ist, wenn die Route entsteht
+  app.register(async (bereich) => {
+    bereich.post('/api/anmelden', {
+      config: { rateLimit: { max: anmeldeVersuche, timeWindow: '1 minute' } },
+      schema: {
+        body: {
+          type: 'object',
+          required: ['name', 'passwort'],
+          additionalProperties: false,
+          properties: {
+            name: { type: 'string', minLength: 1, maxLength: 40 },
+            passwort: { type: 'string', minLength: 1, maxLength: PASSWORT_MAX },
+            geraet: { type: 'string', maxLength: 60 },
+          },
+        },
+      },
+    }, async (anfrage, antwort) => {
+      const { name, passwort, geraet = null } = anfrage.body;
+      const konto = await speicher.kontoNachName(name.trim());
+      // Falscher Name und falsches Passwort sehen gleich aus
+      if (!(await pruefePasswort(konto?.passwortHash, passwort))) return fehler(antwort, 401, 'anmeldung');
+      const token = randomBytes(32).toString('base64url');
+      const ablauf = new Date(Date.now() + GUELTIG_MS);
+      await speicher.sitzungAnlegen(konto.id, tokenHash(token), ablauf, geraet);
+      setzeCookie(anfrage, antwort, token, ablauf);
+      return { id: konto.id, name: konto.name, rolle: konto.rolle };
+    });
+  });
+
+  app.post('/api/abmelden', async (anfrage, antwort) => {
+    const token = anfrage.cookies[COOKIE];
+    if (token) await speicher.sitzungLoeschen(tokenHash(token));
+    antwort.clearCookie(COOKIE, { path: '/' });
+    return { ok: true };
   });
 
   // ---------- Endpunkte ----------
@@ -88,6 +156,51 @@ export function erzeugeServer({ speicher, ohneLogin = false, spielOrdner = null,
     return { muenzenNeu: ergebnis.neu ? summe : 0, muenzen: ergebnis.muenzen, doppelt: !ergebnis.neu };
   });
 
+  // Münzen, die auf diesem Tablet ohne Server gesammelt wurden, einmal ins Konto übernehmen
+  app.post('/api/uebernahme', {
+    schema: {
+      body: {
+        type: 'object',
+        required: ['muenzen', 'ergebnisse'],
+        additionalProperties: false,
+        properties: {
+          muenzen: { type: 'integer', minimum: 0, maximum: MAX_UEBERNAHME },
+          ergebnisse: {
+            type: 'array',
+            maxItems: MAX_ERGEBNISSE,
+            items: {
+              type: 'object',
+              required: ['welt', 'dungeon', 'sterne', 'aufgaben', 'ersterVersuch', 'mitHinweis'],
+              properties: {
+                welt: { type: 'string', maxLength: 40 },
+                dungeon: { type: 'string', maxLength: 40 },
+                sterne: { type: 'integer', minimum: 1, maximum: 3 },
+                aufgaben: zahl,
+                ersterVersuch: zahl,
+                mitHinweis: zahl,
+              },
+            },
+          },
+        },
+      },
+    },
+  }, async (anfrage, antwort) => {
+    const { muenzen } = anfrage.body;
+    // Nur Ergebnisse, die es so geben kann; Unbekanntes wird übersprungen
+    const ergebnisse = anfrage.body.ergebnisse
+      .filter((e) => WELTEN.get(e.welt)?.has(e.dungeon) && e.aufgaben === aufgabenProLevel(e.dungeon)
+        && e.ersterVersuch + e.mitHinweis <= e.aufgaben)
+      .map(({ welt, dungeon, sterne, aufgaben, ersterVersuch, mitHinweis }) => ({ welt, dungeon, sterne, aufgaben, ersterVersuch, mitHinweis }));
+    // Die Münzen müssen zu den Ergebnissen passen. Das Spiel merkt sich nur die letzten 200, bei einer vollen Liste
+    // kann es also mehr Münzen geben, dann gilt nur die feste Obergrenze.
+    const moeglich = ergebnisse.reduce((s, e) => s + muenzenFuer(e).summe, 0);
+    if (anfrage.body.ergebnisse.length < MAX_ERGEBNISSE && muenzen > moeglich) {
+      return fehler(antwort, 400, 'ungueltig', `${muenzen} Münzen passen nicht zu den Ergebnissen (höchstens ${moeglich})`);
+    }
+    const ergebnis = await speicher.uebernahme(anfrage.konto.id, muenzen, ergebnisse);
+    return { muenzenNeu: ergebnis.neu ? muenzen : 0, muenzen: ergebnis.muenzen, doppelt: !ergebnis.neu };
+  });
+
   // Unbekannte API-Pfade: JSON statt der Spielseite
   app.setNotFoundHandler((anfrage, antwort) => {
     if (anfrage.url.startsWith('/api/')) return fehler(antwort, 404, 'unbekannt');
@@ -97,6 +210,7 @@ export function erzeugeServer({ speicher, ohneLogin = false, spielOrdner = null,
   // Fehler der Schema-Prüfung einheitlich als 400 { fehler: 'ungueltig' }
   app.setErrorHandler((err, anfrage, antwort) => {
     if (err.validation) return fehler(antwort, 400, 'ungueltig', err.message);
+    if (err.statusCode === 429) return fehler(antwort, 429, 'warten', 'Zu viele Versuche, bitte eine Minute warten');
     if (err.statusCode && err.statusCode < 500) return fehler(antwort, err.statusCode, 'anfrage', err.message);
     anfrage.log.error(err);
     return fehler(antwort, 500, 'server');

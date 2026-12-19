@@ -1,24 +1,27 @@
-// Tests der API (Issue #11, #12) mit Fastifys inject(), ohne echten Port.
+// Tests der API (Issue #11, #12, #13) mit Fastifys inject(), ohne echten Port.
 // Jeder Test läuft mit dem Datei-Speicher und, wenn BLUMENTAL_TEST_DATENBANK gesetzt ist, mit PostgreSQL.
 import { beforeEach, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, rm, readFile, writeFile, mkdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { erzeugeServer } from '../app.js';
+import { erzeugeServer, tokenHash } from '../app.js';
+import { hashePasswort } from '../passwort.js';
 import { dateiSpeicher } from '../speicher/datei.js';
-import { speicherArten } from './speicher-arten.js';
+import { speicherArten, angemeldet } from './speicher-arten.js';
 
 // Der Speicher, mit dem ein Test gerade läuft: außerhalb der describe-Blöcke die Datei
 let art;
 const [DATEI] = speicherArten();
 beforeEach(() => { art = DATEI; });
 
-async function mitServer(optionen, arbeit) {
+// arbeit(client, app, speicher): client schickt das Cookie eines angemeldeten Kontos mit
+async function mitServer({ anmelden = true, ...optionen }, arbeit) {
   await art.vorbereiten();
-  const app = erzeugeServer({ speicher: await art.neu(), ohneLogin: true, ...optionen });
+  const speicher = await art.neu();
+  const app = erzeugeServer({ speicher, ...optionen });
   try {
-    await arbeit(app);
+    await arbeit(anmelden ? await angemeldet(app, speicher) : app, app, speicher);
   } finally {
     await app.close();
     await art.aufraeumen();
@@ -27,6 +30,8 @@ async function mitServer(optionen, arbeit) {
 
 let zaehler = 0;
 const meldung = (extra = {}) => ({ id: `test-${Date.now()}-${zaehler++}`, aufgaben: 5, ersterVersuch: 4, mitHinweis: 1, ...extra });
+const anmelden = (app, body, headers = {}) => app.inject({ method: 'POST', url: '/api/anmelden', payload: body, headers });
+const uebernimm = (client, body) => client.inject({ method: 'POST', url: '/api/uebernahme', payload: body });
 const melde = (app, pfad, body) => app.inject({
   method: 'PUT', url: `/api/level/${pfad}`, payload: body, headers: { 'content-type': 'application/json' },
 });
@@ -36,15 +41,15 @@ for (const a of speicherArten()) {
     beforeEach(() => { art = a; });
 
     test('gesund antwortet immer, auch ohne Anmeldung', async () => {
-      await mitServer({ ohneLogin: false }, async (app) => {
+      await mitServer({ anmelden: false }, async (app) => {
         const r = await app.inject('/api/gesund');
         assert.equal(r.statusCode, 200);
         assert.deepEqual(r.json(), { ok: true });
       });
     });
 
-    test('ohne Testkonto gibt es 401', async () => {
-      await mitServer({ ohneLogin: false }, async (app) => {
+    test('ohne Anmeldung gibt es 401', async () => {
+      await mitServer({ anmelden: false }, async (app) => {
         for (const url of ['/api/ich', '/api/spielstand']) {
           const r = await app.inject(url);
           assert.equal(r.statusCode, 401, url);
@@ -54,10 +59,10 @@ for (const a of speicherArten()) {
       });
     });
 
-    test('ich liefert das Testkonto', async () => {
+    test('ich liefert das angemeldete Konto', async () => {
       await mitServer({}, async (app) => {
         const ich = (await app.inject('/api/ich')).json();
-        assert.equal(ich.name, 'Test');
+        assert.equal(ich.name, 'Lia');
         assert.equal(ich.rolle, 'kind');
         assert.ok(Number.isInteger(ich.id));
       });
@@ -115,14 +120,132 @@ for (const a of speicherArten()) {
       });
     });
 
+    test('anmelden: richtiges Passwort gibt ein Cookie, Name ohne Groß- und Kleinschreibung', async () => {
+      await mitServer({ anmelden: false }, async (app, _, speicher) => {
+        await speicher.kontoAnlegen('Lia', await hashePasswort('geheim1'), 'kind');
+        const r = await anmelden(app, { name: ' lia ', passwort: 'geheim1', geraet: 'Tablet' });
+        assert.equal(r.statusCode, 200, r.body);
+        assert.deepEqual(Object.keys(r.json()).sort(), ['id', 'name', 'rolle']);
+        assert.equal(r.json().name, 'Lia');
+        const keks = r.cookies.find((c) => c.name === 'sitzung');
+        assert.ok(keks.value.length >= 40);
+        assert.equal(keks.httpOnly, true);
+        assert.equal(keks.sameSite, 'Lax');
+        assert.equal(keks.path, '/');
+        assert.ok(!keks.secure, 'ohne https kein Secure, sonst geht es im WLAN zu Hause nicht');
+        assert.ok(keks.expires.getTime() - Date.now() > 360 * 24 * 3600 * 1000, 'gilt ein Jahr');
+        const ich = await app.inject({ url: '/api/ich', headers: { cookie: `sitzung=${keks.value}` } });
+        assert.equal(ich.json().name, 'Lia');
+        // Weder Passwort noch Token stehen im Klartext im Speicher
+        assert.match((await speicher.kontoNachName('Lia')).passwortHash, /^\$argon2id\$/);
+        assert.ok(await speicher.sitzungFinden(tokenHash(keks.value)));
+        assert.equal(await speicher.sitzungFinden(Buffer.from(keks.value)), null);
+      });
+    });
+
+    test('anmelden: falscher Name und falsches Passwort sehen gleich aus', async () => {
+      await mitServer({ anmelden: false }, async (app, _, speicher) => {
+        await speicher.kontoAnlegen('Lia', await hashePasswort('geheim1'), 'kind');
+        const falsch = await anmelden(app, { name: 'Lia', passwort: 'geheim2' });
+        const unbekannt = await anmelden(app, { name: 'Niemand', passwort: 'geheim1' });
+        for (const r of [falsch, unbekannt]) {
+          assert.equal(r.statusCode, 401);
+          assert.deepEqual(r.json(), { fehler: 'anmeldung' });
+          assert.equal(r.cookies.length, 0);
+        }
+        assert.equal((await anmelden(app, { name: 'Lia' })).statusCode, 400);
+      });
+    });
+
+    test('anmelden: nach zu vielen Versuchen kommt 429', async () => {
+      await mitServer({ anmelden: false, anmeldeVersuche: 3 }, async (app) => {
+        for (let i = 0; i < 3; i++) assert.equal((await anmelden(app, { name: 'Lia', passwort: 'raten' + i })).statusCode, 401);
+        const r = await anmelden(app, { name: 'Lia', passwort: 'raten' });
+        assert.equal(r.statusCode, 429);
+        assert.equal(r.json().fehler, 'warten');
+        assert.equal((await app.inject('/api/gesund')).statusCode, 200, 'andere Endpunkte sind nicht begrenzt');
+      });
+    });
+
+    test('hinter dem Ingress mit https ist das Cookie Secure', async () => {
+      await mitServer({ anmelden: false, hinterProxy: true }, async (app, _, speicher) => {
+        await speicher.kontoAnlegen('Lia', await hashePasswort('geheim1'), 'kind');
+        const r = await anmelden(app, { name: 'Lia', passwort: 'geheim1' }, { 'x-forwarded-proto': 'https' });
+        assert.equal(r.cookies[0].secure, true);
+      });
+    });
+
+    test('abmelden: danach gilt das Cookie nicht mehr', async () => {
+      await mitServer({}, async (lia, app) => {
+        const r = await lia.inject({ method: 'POST', url: '/api/abmelden' });
+        assert.equal(r.statusCode, 200);
+        assert.equal(r.cookies.find((c) => c.name === 'sitzung').value, '');
+        assert.equal((await lia.inject('/api/ich')).statusCode, 401);
+        assert.equal((await app.inject({ method: 'POST', url: '/api/abmelden' })).statusCode, 200, 'auch ohne Cookie');
+      });
+    });
+
+    test('abgelaufene oder unbekannte Sitzung gibt 401', async () => {
+      await mitServer({}, async (lia, app, speicher) => {
+        const ich = (await lia.inject('/api/ich')).json();
+        await speicher.sitzungAnlegen(ich.id, tokenHash('alt'), new Date(Date.now() - 1000));
+        for (const token of ['alt', 'ausgedacht']) {
+          assert.equal((await app.inject({ url: '/api/ich', headers: { cookie: `sitzung=${token}` } })).statusCode, 401);
+        }
+      });
+    });
+
+    test('Sitzung wird bei Nutzung verlängert, höchstens einmal am Tag', async () => {
+      await mitServer({ anmelden: false }, async (app, _, speicher) => {
+        await speicher.kontoAnlegen('Lia', await hashePasswort('geheim1'), 'kind');
+        const token = (await anmelden(app, { name: 'Lia', passwort: 'geheim1' })).cookies[0].value;
+        const frag = () => app.inject({ url: '/api/ich', headers: { cookie: `sitzung=${token}` } });
+        assert.equal((await frag()).cookies.length, 0, 'gerade erst angemeldet: nichts zu tun');
+        // So tun, als wäre die letzte Nutzung zwei Tage her
+        const finden = speicher.sitzungFinden;
+        speicher.sitzungFinden = async (h) => ({ ...(await finden.call(speicher, h)), zuletztGenutzt: new Date(Date.now() - 2 * 86400000) });
+        const r = await frag();
+        assert.equal(r.statusCode, 200);
+        assert.ok(r.cookies[0].expires.getTime() - Date.now() > 360 * 86400000);
+        speicher.sitzungFinden = finden;
+        const s = await speicher.sitzungFinden(tokenHash(token));
+        assert.ok(Date.now() - s.zuletztGenutzt.getTime() < 60000);
+      });
+    });
+
+    test('Übernahme der Browser-Münzen: einmal je Konto', async () => {
+      await mitServer({}, async (lia) => {
+        const ergebnisse = [
+          { welt: 'welt-1', dungeon: 'rechnen', sterne: 3, aufgaben: 5, ersterVersuch: 5, mitHinweis: 0 },
+          { welt: 'welt-1', dungeon: 'rechnen', sterne: 1, aufgaben: 5, ersterVersuch: 3, mitHinweis: 2 },
+          { welt: 'welt-9', dungeon: 'rechnen', sterne: 1, aufgaben: 5, ersterVersuch: 5, mitHinweis: 0 },
+        ];
+        const zuViel = await uebernimm(lia, { muenzen: 15, ergebnisse });
+        assert.equal(zuViel.statusCode, 400, 'höchstens 8 + 6 aus den gültigen Ergebnissen');
+        const r = await uebernimm(lia, { muenzen: 14, ergebnisse });
+        assert.deepEqual(r.json(), { muenzenNeu: 14, muenzen: 14, doppelt: false });
+        const stand = (await lia.inject('/api/spielstand')).json();
+        assert.equal(stand.level.length, 2, 'unbekannte Welt übersprungen');
+        const zweit = await uebernimm(lia, { muenzen: 14, ergebnisse });
+        assert.deepEqual(zweit.json(), { muenzenNeu: 0, muenzen: 14, doppelt: true });
+        assert.equal((await melde(lia, 'welt-1/rechnen/2', meldung())).json().muenzen, 21);
+        assert.equal((await uebernimm(lia, { muenzen: 1, ergebnisse: [], extra: 1 })).statusCode, 400);
+      });
+    });
+
     test('Spielstand übersteht einen Neustart', async () => {
       await art.vorbereiten();
       try {
-        const eins = erzeugeServer({ speicher: await art.neu(), ohneLogin: true });
-        await melde(eins, 'welt-1/rechnen/3', meldung());
+        const speicherEins = await art.neu();
+        const eins = erzeugeServer({ speicher: speicherEins });
+        const lia = await angemeldet(eins, speicherEins);
+        await melde(lia, 'welt-1/rechnen/3', meldung());
         await eins.close();
-        const zwei = erzeugeServer({ speicher: await art.wieder(), ohneLogin: true });
-        assert.equal((await zwei.inject('/api/spielstand')).json().muenzen, 8);
+        // Neustart: Spielstand und Anmeldung sind noch da
+        const speicherZwei = await art.wieder();
+        const zwei = erzeugeServer({ speicher: speicherZwei });
+        const nochAngemeldet = await angemeldet(zwei, speicherZwei, { token: lia.token });
+        assert.equal((await nochAngemeldet.inject('/api/spielstand')).json().muenzen, 8);
         await zwei.close();
       } finally {
         await art.aufraeumen();

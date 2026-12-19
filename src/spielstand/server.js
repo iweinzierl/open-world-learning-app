@@ -1,13 +1,16 @@
-// Spielstand mit Server (Issue #11), ohne Phaser.
+// Spielstand mit Server (Issue #11, Anmeldung seit #13), ohne Phaser.
 // Hält eine Kopie im Browser, damit das Spiel auch bei kurz fehlendem WLAN weiterläuft.
 // Geschaffte Level kommen in eine Warteschlange und gehen von dort an den Server,
 // jede Meldung mit eigener Id: Der Server zählt sie auch bei Wiederholung nur einmal.
 
-import { Spielstand, bereinige } from './spielstand.js';
+import { Spielstand, bereinige, SPEICHER_SCHLUESSEL } from './spielstand.js';
 import { muenzenFuer } from './muenzen.js';
 
 export const SERVER_SCHLUESSEL = 'lernspiel-spielstand-server';
 export const WARTESCHLANGE_SCHLUESSEL = 'lernspiel-warteschlange';
+export const KONTO_SCHLUESSEL = 'lernspiel-konto'; // angemeldetes Konto, damit das Spiel auch ohne Netz starten kann
+export const UEBERNOMMEN_SCHLUESSEL = 'lernspiel-spielstand-uebernommen'; // Sicherung nach der Übernahme
+
 const ZEITLIMIT_MS = 8000;
 
 // Zufällige Id; crypto.randomUUID gibt es ohne HTTPS nicht, getRandomValues schon
@@ -115,22 +118,123 @@ export class ServerSpielstand extends Spielstand {
   }
 }
 
-// Wählt beim Start: Server, wenn einer antwortet und wir angemeldet sind, sonst nur dieses Gerät.
-export async function erzeugeSpielstand(speicher, { abrufen = globalThis.fetch?.bind(globalThis), basis = '' } = {}) {
+const istJson = (antwort) => (antwort.headers?.get?.('content-type') || '').includes('application/json');
+
+function liesKonto(speicher) {
+  try {
+    const konto = JSON.parse(speicher.lesen(KONTO_SCHLUESSEL) || 'null');
+    return konto && Number.isInteger(konto.id) && typeof konto.name === 'string' ? konto : null;
+  } catch {
+    return null;
+  }
+}
+
+const entferne = (speicher, schluessel) => {
+  try {
+    if (speicher.entfernen) speicher.entfernen(schluessel);
+    else speicher.schreiben(schluessel, '');
+  } catch { /* kein Speicher */ }
+};
+
+// Alles vom Konto auf diesem Gerät vergessen (Abmelden, anderes Konto)
+export function vergissKonto(speicher) {
+  for (const s of [KONTO_SCHLUESSEL, SERVER_SCHLUESSEL, WARTESCHLANGE_SCHLUESSEL]) entferne(speicher, s);
+}
+
+// Name und Passwort an den Server: { ok: true, konto } oder { ok: false, grund: 'falsch' | 'warten' | 'netz' }
+export async function anmelden({ abrufen = globalThis.fetch?.bind(globalThis), basis = '' }, name, passwort, geraet) {
+  try {
+    const antwort = await mitZeitlimit(abrufen, `${basis}/api/anmelden`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ name, passwort, ...(geraet && { geraet: geraet.slice(0, 60) }) }),
+    });
+    if (antwort.ok) return { ok: true, konto: await antwort.json() };
+    if (antwort.status === 429) return { ok: false, grund: 'warten' };
+    if (antwort.status === 401 || antwort.status === 400) return { ok: false, grund: 'falsch' };
+    return { ok: false, grund: 'netz' };
+  } catch {
+    return { ok: false, grund: 'netz' };
+  }
+}
+
+export async function abmelden({ abrufen = globalThis.fetch?.bind(globalThis), basis = '' }, speicher) {
+  const antwort = await mitZeitlimit(abrufen, `${basis}/api/abmelden`, { method: 'POST' });
+  if (!antwort.ok) throw new Error(`Abmelden: ${antwort.status}`);
+  vergissKonto(speicher);
+}
+
+// Münzen, die auf diesem Gerät ohne Server gesammelt wurden, einmal ins Konto (Issue #13).
+// Danach liegt der alte Stand nur noch als Sicherung unter UEBERNOMMEN_SCHLUESSEL.
+export async function uebernimmBrowserStand(speicher, { abrufen = globalThis.fetch?.bind(globalThis), basis = '' } = {}) {
+  const text = speicher.lesen(SPEICHER_SCHLUESSEL);
+  if (!text) return null;
+  const alt = new Spielstand(speicher);
+  const ganz = (z) => Number.isInteger(z) && z >= 0;
+  const ergebnisse = alt.ergebnisse
+    .map(({ welt = 'welt-1', dungeon, sterne, aufgaben, ersterVersuch = 0, mitHinweis = 0 }) => ({ welt, dungeon, sterne, aufgaben, ersterVersuch, mitHinweis }))
+    .filter((e) => typeof e.welt === 'string' && typeof e.dungeon === 'string' && [1, 2, 3].includes(e.sterne)
+      && ganz(e.aufgaben) && ganz(e.ersterVersuch) && ganz(e.mitHinweis));
+  let antwort = null;
+  if (alt.muenzen > 0 || ergebnisse.length > 0) {
+    antwort = await mitZeitlimit(abrufen, `${basis}/api/uebernahme`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ muenzen: alt.muenzen, ergebnisse }),
+    });
+    // 5xx oder 401: beim nächsten Start noch einmal. 400 heißt: passt nicht, dann nicht endlos wiederholen.
+    if (!antwort.ok && antwort.status !== 400) return null;
+  }
+  // Die Liste der gespielten Level für die Elternseite mitnehmen
+  if (antwort?.ok) {
+    const kopie = new Spielstand(speicher, SERVER_SCHLUESSEL);
+    kopie.daten.ergebnisse = [...alt.ergebnisse, ...kopie.daten.ergebnisse].slice(-200);
+    kopie.speichere();
+  }
+  speicher.schreiben(UEBERNOMMEN_SCHLUESSEL, text);
+  entferne(speicher, SPEICHER_SCHLUESSEL);
+  return antwort?.ok ? antwort.json() : null;
+}
+
+// Wählt beim Start:
+//  - Server antwortet und wir sind angemeldet: Spielstand vom Server
+//  - Server sagt 401: mit anmeldung() die Anmeldeseite zeigen (ohne anmeldung: nur dieses Gerät)
+//  - Server nicht erreichbar, Tablet war schon angemeldet: weiter mit der Kopie, Ergebnisse warten
+//  - sonst: nur dieses Gerät (z. B. npm run spielen ohne Server)
+// anmeldung(versuche) zeigt die Anmeldeseite; versuche(name, passwort) liefert das Ergebnis von anmelden().
+export async function erzeugeSpielstand(speicher, { abrufen = globalThis.fetch?.bind(globalThis), basis = '', anmeldung = null } = {}) {
+  const gemerkt = liesKonto(speicher);
+  let konto = null;
   if (abrufen) {
     try {
       const antwort = await mitZeitlimit(abrufen, `${basis}/api/ich`, {}, 2500);
-      const istJson = (antwort.headers?.get?.('content-type') || '').includes('application/json');
-      if (antwort.ok && istJson) {
-        const stand = new ServerSpielstand(speicher, { abrufen, basis });
-        stand.konto = await antwort.json();
-        try {
-          await stand.sende();
-          await stand.laden();
-        } catch { /* Server gerade weg: mit der Kopie im Browser weiter */ }
-        return stand;
+      if (istJson(antwort) && antwort.ok) konto = await antwort.json();
+      else if (istJson(antwort) && antwort.status === 401) {
+        if (!anmeldung) return new Spielstand(speicher);
+        konto = await anmeldung((name, passwort, geraet) => anmelden({ abrufen, basis }, name, passwort, geraet));
       }
     } catch { /* kein Server */ }
+  }
+
+  if (konto) {
+    // Ein anderes Konto als vorher: dessen Kopie und Warteschlange gehören nicht in dieses Konto
+    if (gemerkt && gemerkt.id !== konto.id) vergissKonto(speicher);
+    speicher.schreiben(KONTO_SCHLUESSEL, JSON.stringify({ id: konto.id, name: konto.name, rolle: konto.rolle }));
+    try {
+      await uebernimmBrowserStand(speicher, { abrufen, basis });
+    } catch { /* beim nächsten Start noch einmal */ }
+    const stand = new ServerSpielstand(speicher, { abrufen, basis });
+    stand.konto = konto;
+    try {
+      await stand.sende();
+      await stand.laden();
+    } catch { /* Server gerade weg: mit der Kopie im Browser weiter */ }
+    return stand;
+  }
+  if (gemerkt) {
+    const stand = new ServerSpielstand(speicher, { abrufen, basis });
+    stand.konto = gemerkt;
+    return stand;
   }
   return new Spielstand(speicher);
 }

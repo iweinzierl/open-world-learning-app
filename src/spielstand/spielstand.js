@@ -80,12 +80,12 @@ export class Spielstand {
 export function browserSpeicher() {
   try {
     const ls = globalThis.localStorage;
-    if (ls) return { lesen: (k) => ls.getItem(k), schreiben: (k, v) => ls.setItem(k, v) };
+    if (ls) return { lesen: (k) => ls.getItem(k), schreiben: (k, v) => ls.setItem(k, v), entfernen: (k) => ls.removeItem(k) };
   } catch { /* gesperrt */ }
   return speicherImArbeitsspeicher();
 }
 
 export function speicherImArbeitsspeicher(anfang = {}) {
   const werte = { ...anfang };
-  return { lesen: (k) => werte[k] ?? null, schreiben: (k, v) => { werte[k] = v; }, werte };
+  return { lesen: (k) => werte[k] ?? null, schreiben: (k, v) => { werte[k] = v; }, entfernen: (k) => { delete werte[k]; }, werte };
 }

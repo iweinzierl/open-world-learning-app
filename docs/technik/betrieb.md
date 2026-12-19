@@ -19,7 +19,7 @@ Hinweis: Das Repo nutzt SHA-256-Objekt-IDs. `actions/checkout` scheitert daran, 
 | `Service blumental` | Port 80 zum Pod (3000) |
 | `Ingress blumental` | Host `learning.dev4fun.cloud`, TLS über cert-manager |
 | `Service postgres-host` + `EndpointSlice` | Fester Name für PostgreSQL auf dem Host (interne Host-IP, Port 5432) |
-| `Secret blumental` | `DATABASE_URL`, `SITZUNG_SCHLUESSEL` (von Hand angelegt, nicht im Repo) |
+| `Secret blumental` | `DATABASE_URL` (von Hand angelegt, nicht im Repo) |
 | `Secret ghcr` | Nur falls das Image privat bleibt: Zugang zu ghcr.io |
 
 ## Einmalige Einrichtung auf dem VPS
@@ -60,8 +60,7 @@ Firewall: Port 5432 von außen sperren.
 ```sh
 kubectl create namespace blumental
 kubectl -n blumental create secret generic blumental \
-  --from-literal=DATABASE_URL='postgres://blumental:<passwort>@postgres-host:5432/blumental' \
-  --from-literal=SITZUNG_SCHLUESSEL="$(openssl rand -hex 32)"
+  --from-literal=DATABASE_URL='postgres://blumental:<passwort>@postgres-host:5432/blumental'
 ```
 
 **GitHub:** Kubeconfig eines Service-Accounts mit Rechten nur im Namespace `blumental` als Repository-Secret `KUBECONFIG` hinterlegen.
@@ -71,10 +70,20 @@ kubectl -n blumental create secret generic blumental \
 Es gibt keine Registrierung im Spiel. Konten legt ein kleines Kommando im Container an (Issue #13):
 
 ```sh
-kubectl -n blumental exec deploy/blumental -- node server/konto.js anlegen lia --rolle kind
+kubectl -n blumental exec -it deploy/blumental -- node server/konto.js anlegen Lia --rolle kind
 ```
 
-Das Passwort wird abgefragt und nur als Argon2id-Hash gespeichert.
+Das Passwort wird abgefragt (ohne Anzeige, mindestens 4 Zeichen) und nur als Argon2id-Hash gespeichert. Weitere Befehle:
+
+| Befehl | Zweck |
+| --- | --- |
+| `node server/konto.js liste` | Konten und Zahl der angemeldeten Geräte |
+| `node server/konto.js passwort Lia` | Neues Passwort; meldet alle Geräte des Kontos ab |
+| `node server/konto.js abmelden Lia` | Alle Geräte des Kontos abmelden, z. B. wenn ein Tablet verloren ging |
+
+Ein Tablet bleibt 1 Jahr angemeldet, jede Nutzung verlängert das. Abmelden lässt es sich auch auf der Elternseite (`/eltern.html`).
+
+Hinter dem Ingress muss `BLUMENTAL_HINTER_PROXY=1` gesetzt sein. Dann sieht der Raten-Schutz (10 Anmeldeversuche pro Minute) die echte IP, und das Cookie bekommt das Secure-Flag (#14).
 
 ## Backup
 

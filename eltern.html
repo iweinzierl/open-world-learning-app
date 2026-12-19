@@ -20,11 +20,16 @@
     .leer { padding: 1rem; background: #fff; border-radius: 12px; }
     button { margin-top: 1.5rem; font-size: 1rem; padding: .6rem 1rem; border-radius: 10px; border: 2px solid #a33; background: #fff; color: #a33; cursor: pointer; }
     a { color: #3e7d2a; }
+    .konto { margin-bottom: 1rem; }
+    .konto button { margin: 0 0 0 .5rem; border-color: #3e7d2a; color: #3e7d2a; }
+    .konto .hinweis { margin: .5rem 0 0; }
   </style>
 </head>
 <body>
   <h1>Blumental: Eltern-Seite</h1>
   <p class="hinweis">Zeigt, was auf diesem Gerät gespielt wurde. <span id="quelle"></span> <a href="./">Zum Spiel</a></p>
+  <div class="konto"><span id="konto"></span> <button id="abmelden" type="button" hidden>Dieses Tablet abmelden</button>
+    <p id="konto-meldung" class="hinweis" role="status"></p></div>
   <div class="summen" id="summen"></div>
   <div id="liste"></div>
   <button id="zuruecksetzen" type="button">Spielstand zurücksetzen</button>

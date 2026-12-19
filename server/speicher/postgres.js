@@ -2,8 +2,7 @@
 import pg from 'pg';
 import { migriere } from './migration.js';
 
-const TESTKONTO_NAME = 'Test';
-const KEIN_LOGIN = '!kein-login'; // kein gültiger Argon2-Hash: mit diesem Konto kann sich niemand anmelden
+const konto = (r) => ({ id: Number(r.id), name: r.name, rolle: r.rolle });
 
 export async function postgresSpeicher(url, { protokoll = () => {} } = {}) {
   const pool = new pg.Pool({
@@ -41,17 +40,78 @@ export async function postgresSpeicher(url, { protokoll = () => {} } = {}) {
     }
   }
 
+  // Ein Ergebnis in die Bestenliste je Level eintragen
+  const trageEin = (v, kontoId, e) => v.query(
+    `INSERT INTO level_ergebnis (konto_id, welt, dungeon, sterne, aufgaben, beste_erster_versuch)
+     VALUES ($1, $2, $3, $4, $5, $6)
+     ON CONFLICT (konto_id, welt, dungeon, sterne) DO UPDATE SET
+       aufgaben = EXCLUDED.aufgaben,
+       beste_erster_versuch = GREATEST(level_ergebnis.beste_erster_versuch, EXCLUDED.beste_erster_versuch),
+       anzahl_gespielt = level_ergebnis.anzahl_gespielt + 1,
+       aktualisiert_am = now()`,
+    [kontoId, e.welt, e.dungeon, e.sterne, e.aufgaben, e.ersterVersuch],
+  );
+
   return {
     pool,
 
-    async testkonto() {
+    async kontoAnlegen(name, passwortHash, rolle) {
+      try {
+        const { rows } = await pool.query(
+          'INSERT INTO konto (name, passwort_hash, rolle) VALUES ($1, $2, $3) RETURNING id, name, rolle',
+          [name, passwortHash, rolle],
+        );
+        return konto(rows[0]);
+      } catch (fehler) {
+        if (fehler.code === '23505') throw Object.assign(new Error(`Konto ${name} gibt es schon`), { code: 'doppelt' });
+        throw fehler;
+      }
+    },
+
+    async kontoNachName(name) {
       const { rows } = await pool.query(
-        `INSERT INTO konto (name, passwort_hash, rolle) VALUES ($1, $2, 'kind')
-         ON CONFLICT ((lower(name))) DO UPDATE SET name = konto.name
-         RETURNING id, name, rolle`,
-        [TESTKONTO_NAME, KEIN_LOGIN],
-      );
-      return { id: Number(rows[0].id), name: rows[0].name, rolle: rows[0].rolle };
+        'SELECT id, name, rolle, passwort_hash FROM konto WHERE lower(name) = lower($1)', [name]);
+      return rows[0] ? { ...konto(rows[0]), passwortHash: rows[0].passwort_hash } : null;
+    },
+
+    async passwortSetzen(kontoId, passwortHash) {
+      await pool.query('UPDATE konto SET passwort_hash = $2 WHERE id = $1', [kontoId, passwortHash]);
+    },
+
+    async konten() {
+      const { rows } = await pool.query(
+        `SELECT k.id, k.name, k.rolle, k.erstellt_am,
+           (SELECT count(*) FROM sitzung s WHERE s.konto_id = k.id AND s.ablauf > now())::int AS sitzungen
+         FROM konto k ORDER BY k.id`);
+      return rows.map((r) => ({ ...konto(r), erstelltAm: r.erstellt_am.toISOString(), sitzungen: r.sitzungen }));
+    },
+
+    async sitzungAnlegen(kontoId, tokenHash, ablauf, geraet = null) {
+      await pool.query(
+        'INSERT INTO sitzung (token_hash, konto_id, ablauf, geraet) VALUES ($1, $2, $3, $4)',
+        [tokenHash, kontoId, ablauf, geraet]);
+      await pool.query('DELETE FROM sitzung WHERE ablauf <= now()'); // Abgelaufene wegräumen
+    },
+
+    async sitzungFinden(tokenHash) {
+      const { rows } = await pool.query(
+        `SELECT k.id, k.name, k.rolle, s.ablauf, s.zuletzt_genutzt
+         FROM sitzung s JOIN konto k ON k.id = s.konto_id
+         WHERE s.token_hash = $1 AND s.ablauf > now()`, [tokenHash]);
+      const r = rows[0];
+      return r ? { konto: konto(r), ablauf: r.ablauf, zuletztGenutzt: r.zuletzt_genutzt } : null;
+    },
+
+    async sitzungVerlaengern(tokenHash, ablauf) {
+      await pool.query('UPDATE sitzung SET zuletzt_genutzt = now(), ablauf = $2 WHERE token_hash = $1', [tokenHash, ablauf]);
+    },
+
+    async sitzungLoeschen(tokenHash) {
+      return (await pool.query('DELETE FROM sitzung WHERE token_hash = $1', [tokenHash])).rowCount;
+    },
+
+    async sitzungenLoeschen(kontoId) {
+      return (await pool.query('DELETE FROM sitzung WHERE konto_id = $1', [kontoId])).rowCount;
     },
 
     async spielstand(kontoId) {
@@ -91,16 +151,7 @@ export async function postgresSpeicher(url, { protokoll = () => {} } = {}) {
           return { muenzen: rows[0]?.muenzen ?? 0, neu: false };
         }
         // 2. Bestes Ergebnis und Anzahl
-        await v.query(
-          `INSERT INTO level_ergebnis (konto_id, welt, dungeon, sterne, aufgaben, beste_erster_versuch)
-           VALUES ($1, $2, $3, $4, $5, $6)
-           ON CONFLICT (konto_id, welt, dungeon, sterne) DO UPDATE SET
-             aufgaben = EXCLUDED.aufgaben,
-             beste_erster_versuch = GREATEST(level_ergebnis.beste_erster_versuch, EXCLUDED.beste_erster_versuch),
-             anzahl_gespielt = level_ergebnis.anzahl_gespielt + 1,
-             aktualisiert_am = now()`,
-          [kontoId, m.welt, m.dungeon, m.sterne, m.aufgaben, m.ersterVersuch],
-        );
+        await trageEin(v, kontoId, m);
         // 3. Münzen
         const { rows } = await v.query(
           `INSERT INTO spielstand (konto_id, muenzen) VALUES ($1, $2)
@@ -109,6 +160,21 @@ export async function postgresSpeicher(url, { protokoll = () => {} } = {}) {
           [kontoId, muenzenNeu],
         );
         return { muenzen: rows[0].muenzen, neu: true };
+      });
+    },
+
+    async uebernahme(kontoId, muenzen, ergebnisse) {
+      return inTransaktion(async (v) => {
+        // Zeile sperren bzw. anlegen; wer zuerst kommt, übernimmt, jeder weitere Versuch ändert nichts
+        await v.query('INSERT INTO spielstand (konto_id) VALUES ($1) ON CONFLICT DO NOTHING', [kontoId]);
+        const { rows } = await v.query(
+          'SELECT muenzen, uebernommen_am FROM spielstand WHERE konto_id = $1 FOR UPDATE', [kontoId]);
+        if (rows[0].uebernommen_am) return { muenzen: rows[0].muenzen, neu: false };
+        for (const e of ergebnisse) await trageEin(v, kontoId, e);
+        const neu = await v.query(
+          `UPDATE spielstand SET muenzen = muenzen + $2, uebernommen_am = now(), aktualisiert_am = now()
+           WHERE konto_id = $1 RETURNING muenzen`, [kontoId, muenzen]);
+        return { muenzen: neu.rows[0].muenzen, neu: true };
       });
     },
 

@@ -24,7 +24,7 @@ Wie in der Rechen-Mühle ([dungeon-rechnen.md](dungeon-rechnen.md)): Auf der Kar
 | 1. Fehler | Bild wird grau und blass, freundlicher Satz in Orange, Lia legt den Kopf schief |
 | 2. Fehler | Silbenbögen unter jeder Silbe, „Lies Silbe für Silbe!“, das richtige Bild leuchtet gelb |
 
-Der Hinweistext steht in `content/feedback.json` unter `hinweis_lesen`. Ein Vorlese-Knopf kommt mit einem eigenen Issue.
+Der Hinweistext steht in `content/feedback.json` unter `hinweis_lesen`. Vorlesen: siehe [vorlesen.md](vorlesen.md) (Issue #21).
 
 ## Inhalte
 

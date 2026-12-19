@@ -9,6 +9,7 @@ import { zwanzigerfeld } from '../dungeon/zwanzigerfeld.js';
 import { erzeugeMuenzzaehler, MUENZ_TEXTUR } from '../ui/muenzzaehler.js';
 import { geschaffteSterne } from '../spielstand/sterne.js';
 import { silbenWoerter, silbenFarbe, zeilenUmbruch } from '../dungeon/silben.js';
+import { vorleser, ansage, loesungsAnsage, sprechbar, automatischAn } from '../ui/vorlesen.js';
 
 // Dungeons, die schon spielbar sind
 export const SPIELBARE_DUNGEONS = new Set(['rechnen', 'lesen', 'schreiben']);
@@ -69,6 +70,7 @@ const SCHRIFT = 'Verdana, sans-serif';
 // Ein Dungeon: Sterne wählen, 5 Aufgaben lösen, "Geschafft!", zurück zur Karte (Issue #7).
 // Lob, Lia als Begleiterin und Hinweis mit Zwanzigerfeld nach 2 Fehlern (Issue #8).
 // Lese-Höhle mit farbigen Silben, Bildern als Antworten und Silbenbögen als Hinweis (Issue #17).
+// Vorlese-Knopf 🔊 und automatisches Vorlesen von Hinweisen und Lob (Issue #21).
 export class DungeonSzene extends Phaser.Scene {
   constructor() {
     super('DungeonSzene');
@@ -94,7 +96,42 @@ export class DungeonSzene extends Phaser.Scene {
     // Lia steht unten links und freut sich mit
     this.lia = erzeugeFigur(this, 18, 222, INHALTE.figur).setScale(2).setDepth(5);
 
+    this.erzeugeVorleseKnopf();
     this.zeigeSternwahl();
+  }
+
+  // ---------- Vorlesen (Issue #21) ----------
+
+  // Lautsprecher neben dem Haus. Ohne deutsche Stimme bleibt er unsichtbar.
+  erzeugeVorleseKnopf() {
+    this.vorleser = vorleser(INHALTE.vorlesen);
+    this.automatisch = automatischAn(globalThis.localStorage);
+    const knopf = erzeugeKnopf(this, 54, 20, 28, 28, '🔊', () => this.liesVor(), { schrift: 14 });
+    const pruefe = () => {
+      this.vorleser.waehleStimme();
+      if (knopf.active) knopf.setVisible(this.vorleser.verfuegbar);
+    };
+    pruefe();
+    globalThis.speechSynthesis?.addEventListener?.('voiceschanged', pruefe);
+    this.events.once('shutdown', () => {
+      globalThis.speechSynthesis?.removeEventListener?.('voiceschanged', pruefe);
+      this.vorleser.stopp();
+    });
+  }
+
+  // Liest vor, was gerade zu tun ist
+  liesVor() {
+    if (this.ansicht === 'sternwahl') return this.vorleser.sage({ text: INHALTE.vorlesen.sternwahl });
+    if (this.ansicht === 'aufgabe') return this.vorleser.sage(ansage(this.level.aufgabe, INHALTE.vorlesen));
+    if (this.ansicht === 'geschafft') return this.vorleser.sage({ text: INHALTE.vorlesen.geschafft });
+  }
+
+  // Lob, Hinweise usw. nur, wenn die Eltern das automatische Vorlesen nicht abgeschaltet haben
+  // anhaengen: erst zu Ende sprechen lassen, was läuft (z. B. das Wort vor "Geschafft!")
+  sageAutomatisch(teile, { anhaengen = false } = {}) {
+    if (!this.automatisch) return;
+    if (anhaengen) this.vorleser.haengeAn(teile);
+    else this.vorleser.sage(teile);
   }
 
   // ---------- Lia ----------
@@ -114,8 +151,10 @@ export class DungeonSzene extends Phaser.Scene {
   // ---------- Effekte ----------
 
   // Lob steigt über dem Knopf auf und verblasst
-  zeigeLob(x, y) {
-    const lob = this.add.text(x, y, zufaellig(INHALTE.feedback.lob), {
+  zeigeLob(x, y, nachher = []) {
+    const wort = zufaellig(INHALTE.feedback.lob);
+    this.sageAutomatisch([{ text: wort }, ...nachher]);
+    const lob = this.add.text(x, y, wort, {
       fontFamily: SCHRIFT, fontSize: '22px', fontStyle: 'bold', color: '#3e7d2a',
     }).setOrigin(0.5).setDepth(10).setScale(0.5);
     this.tweens.add({ targets: lob, scale: 1, duration: 200, ease: 'Back.easeOut' });
@@ -186,6 +225,7 @@ export class DungeonSzene extends Phaser.Scene {
 
   zeigeSternwahl() {
     this.leere();
+    this.ansicht = 'sternwahl';
     const mitte = this.scale.width / 2;
     this.text(mitte, 56, 'Wie schwer soll es sein?', 16);
     const geschafft = geschaffteSterne(this.spielstand, this.weltId, this.dungeon);
@@ -220,6 +260,9 @@ export class DungeonSzene extends Phaser.Scene {
 
   zeigeAufgabe() {
     this.leere();
+    this.ansicht = 'aufgabe';
+    // Die erste Aufgabe eines Levels wird von selbst vorgelesen, danach nur mit dem Knopf
+    if (this.level.nummer === 0) this.sageAutomatisch(ansage(this.level.aufgabe, INHALTE.vorlesen));
     const { width } = this.scale;
     const mitte = width / 2;
     const level = this.level;
@@ -320,7 +363,7 @@ export class DungeonSzene extends Phaser.Scene {
     knopf.setFarben(FARBEN.richtig);
     this.ermutigung?.destroy();
     this.hinweisText?.destroy();
-    this.zeigeLob(knopf.x, knopf.y - 42);
+    this.zeigeLob(knopf.x, knopf.y - 42, loesungsAnsage(this.level.aufgabe));
     this.sternenFunken(knopf.x, knopf.y);
     this.liaHuepft();
     this.aktuellerPunkt.setFillStyle(0xf5b800);
@@ -471,7 +514,9 @@ export class DungeonSzene extends Phaser.Scene {
   zeigeErmutigung() {
     this.ermutigung?.destroy();
     const y = this.dungeon === 'schreiben' ? 156 : 136;
-    this.ermutigung = this.text(this.scale.width / 2, y, zufaellig(INHALTE.feedback.erster_fehler), 13, ORANGE);
+    const satz = zufaellig(INHALTE.feedback.erster_fehler);
+    this.sageAutomatisch({ text: satz });
+    this.ermutigung = this.text(this.scale.width / 2, y, satz, 13, ORANGE);
   }
 
   // Zweiter Fehler: Rechnen zeigt das Zwanzigerfeld, Lesen Silbenbögen; die richtige Antwort leuchtet
@@ -479,6 +524,7 @@ export class DungeonSzene extends Phaser.Scene {
     this.ermutigung?.destroy();
     this.ermutigung = null;
     const aufgabe = this.level.aufgabe;
+    this.sageAutomatisch(this.hinweisAnsage(aufgabe));
     if (aufgabe.art === 'kacheln') return this.zeigeKachelHinweis();
     if (aufgabe.art === 'rechnen') this.zeigeZwanzigerfeld(aufgabe);
     else if (aufgabe.art === 'luecke') this.hinweisText = this.text(this.scale.width / 2, 156, INHALTE.feedback.hinweis_schreiben, 13, ORANGE);
@@ -487,6 +533,16 @@ export class DungeonSzene extends Phaser.Scene {
     const richtig = this.antwortKnoepfe[aufgabe.richtig];
     richtig.setFarben(FARBEN.aktion);
     this.tweens.add({ targets: richtig, scale: 1.08, duration: 450, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+  }
+
+  hinweisAnsage(aufgabe) {
+    const { feedback } = INHALTE;
+    if (aufgabe.art === 'rechnen') {
+      const weg = this.level.sterne === 3 ? zehnerWeg(aufgabe.a, aufgabe.b, aufgabe.op) : null;
+      return [{ text: feedback.hinweis }, ...(weg ? [{ text: 'Erst bis 10: ' + sprechbar(weg.text) }] : [])];
+    }
+    if (aufgabe.art === 'luecke' || aufgabe.art === 'kacheln') return [{ text: feedback.hinweis_schreiben }];
+    return [{ text: feedback.hinweis_lesen }];
   }
 
   // Ein Bogen unter jeder Silbe, wie im Heft, dazu "Lies Silbe für Silbe!"
@@ -565,6 +621,8 @@ export class DungeonSzene extends Phaser.Scene {
 
   zeigeGeschafft() {
     this.leere();
+    this.ansicht = 'geschafft';
+    this.sageAutomatisch({ text: INHALTE.vorlesen.geschafft }, { anhaengen: true });
     const mitte = this.scale.width / 2;
     const ergebnis = { welt: this.weltId, ...this.level.ergebnis };
     // Zum ersten Mal geschafft? Dann springt der Stern auf der Karte auf (Issue #20)

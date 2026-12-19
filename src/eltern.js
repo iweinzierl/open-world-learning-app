@@ -3,6 +3,7 @@
 import { Spielstand, browserSpeicher, SPEICHER_SCHLUESSEL } from './spielstand/spielstand.js';
 import { SERVER_SCHLUESSEL, WARTESCHLANGE_SCHLUESSEL, KONTO_SCHLUESSEL, ServerSpielstand, abmelden } from './spielstand/server.js';
 import welt1 from '../content/welten/welt-1.json';
+import { automatischAn, setzeAutomatisch } from './ui/vorlesen.js';
 
 const DUNGEON_NAMEN = Object.fromEntries(welt1.orte.filter((o) => o.lernbereich).map((o) => [o.lernbereich, o.name]));
 
@@ -126,6 +127,10 @@ if (typeof document !== 'undefined') {
     zeige();
   });
   document.getElementById('abmelden').addEventListener('click', tabletAbmelden);
+  // Schalter fürs automatische Vorlesen (Issue #21), gilt nur für dieses Gerät
+  const vorlesen = document.getElementById('automatisch-vorlesen');
+  vorlesen.checked = automatischAn(localStorage);
+  vorlesen.addEventListener('change', () => setzeAutomatisch(localStorage, vorlesen.checked));
   zeigeKonto();
   zeige();
 }

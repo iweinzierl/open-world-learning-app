@@ -1,0 +1,121 @@
+// Vorlesen mit der Web Speech API auf Deutsch (Issue #21).
+//
+//   ansage(aufgabe, texte)    -> Teile zum Vorlesen für eine Aufgabe, z. B. [{ text: 'Welcher Buchstabe fehlt?' }, { text: 'Hose', langsam: true }]
+//   sprechbar(text)           -> Text mit Rechenzeichen in Wörtern: '8 + _ = 11' -> '8 plus wie viel ist 11'
+//   new Vorleser(synth, ...)  -> spricht Teile; ohne deutsche Stimme ist vorleser.verfuegbar false
+//
+// Die Ansagetexte stehen in content/vorlesen.json. Die Funktionen oben laufen ohne Browser (Tests in Node).
+
+export const AUTOMATISCH_SCHLUESSEL = 'lernspiel-automatisch-vorlesen';
+
+export function sprechbar(text) {
+  return String(text)
+    .replace(/_/g, ' wie viel ')
+    .replace(/\+/g, ' plus ')
+    .replace(/[−-]/g, ' minus ')
+    .replace(/=/g, ' ist ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+// Was der Lautsprecher-Knopf zu einer Aufgabe sagt. Lese-Aufgaben verraten das Wort nicht.
+export function ansage(aufgabe, texte) {
+  switch (aufgabe.art) {
+    case 'rechnen':
+      return [{ text: sprechbar(aufgabe.text) + (aufgabe.luecke ? '?' : '.') }];
+    case 'luecke':
+      return [{ text: texte.schreiben_luecke }, { text: aufgabe.wort, langsam: true }];
+    case 'kacheln':
+      return [{ text: texte.schreiben_kacheln }, { text: aufgabe.loesung, langsam: true }];
+    case 'wort-bild':
+      return [{ text: texte.lesen_wort }];
+    case 'satz-bild':
+      return [{ text: texte.lesen_satz }];
+    default:
+      return [];
+  }
+}
+
+// Nach der richtigen Antwort in der Lese-Höhle: jetzt darf das Wort (oder der Satz) vorgelesen werden
+export function loesungsAnsage(aufgabe) {
+  if (aufgabe.art === 'wort-bild' || aufgabe.art === 'satz-bild') return [{ text: aufgabe.text }];
+  return [];
+}
+
+// Automatisch vorlesen ist an, solange die Eltern es nicht abgeschaltet haben
+export function automatischAn(speicher) {
+  try {
+    return speicher?.getItem(AUTOMATISCH_SCHLUESSEL) !== 'aus';
+  } catch {
+    return true;
+  }
+}
+
+export function setzeAutomatisch(speicher, an) {
+  speicher.setItem(AUTOMATISCH_SCHLUESSEL, an ? 'an' : 'aus');
+}
+
+const deutsch = (stimme) => /^de([-_]|$)/i.test(stimme.lang);
+
+export class Vorleser {
+  // synth: window.speechSynthesis, Utterance: window.SpeechSynthesisUtterance (in Tests Attrappen)
+  constructor(synth, Utterance, { tempo = 0.85, tempoWort = 0.6 } = {}) {
+    this.synth = synth;
+    this.Utterance = Utterance;
+    this.tempo = tempo;
+    this.tempoWort = tempoWort;
+    this.stimme = null;
+    this.waehleStimme();
+    // Chrome lädt die Stimmen erst später
+    synth?.addEventListener?.('voiceschanged', () => this.waehleStimme());
+  }
+
+  waehleStimme() {
+    const stimmen = this.synth?.getVoices?.() ?? [];
+    this.stimme = stimmen.find((s) => s.lang === 'de-DE' && s.localService)
+      ?? stimmen.find((s) => s.lang === 'de-DE')
+      ?? stimmen.find(deutsch)
+      ?? null;
+  }
+
+  get verfuegbar() {
+    return Boolean(this.synth && this.Utterance && this.stimme);
+  }
+
+  // Bricht eine laufende Ansage ab und spricht die Teile nacheinander
+  sage(teile) {
+    if (!this.verfuegbar) return false;
+    this.synth.cancel();
+    return this.haengeAn(teile);
+  }
+
+  // Spricht nach dem, was gerade läuft (z. B. erst "Super!", dann das Wort)
+  haengeAn(teile) {
+    if (!this.verfuegbar) return false;
+    for (const teil of [teile].flat()) {
+      if (!teil?.text) continue;
+      const u = new this.Utterance(teil.text);
+      u.lang = 'de-DE';
+      u.voice = this.stimme;
+      u.rate = teil.langsam ? this.tempoWort : this.tempo;
+      this.synth.speak(u);
+    }
+    return true;
+  }
+
+  stopp() {
+    if (this.verfuegbar) this.synth.cancel();
+  }
+}
+
+// Ein Vorleser für das ganze Spiel
+let einziger = null;
+export function vorleser(texte = {}) {
+  if (!einziger) {
+    const fenster = typeof window === 'undefined' ? {} : window;
+    einziger = new Vorleser(fenster.speechSynthesis, fenster.SpeechSynthesisUtterance, {
+      tempo: texte.tempo, tempoWort: texte.tempo_wort,
+    });
+  }
+  return einziger;
+}

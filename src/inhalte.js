@@ -1,6 +1,7 @@
 // Bindet Inhalte und Grafiken aus content/ und assets/ ein. Vite baut sie mit in das Spiel.
 import figur from '../content/figur.json';
 import feedback from '../content/feedback.json';
+import vorlesen from '../content/vorlesen.json';
 import welt1 from '../content/welten/welt-1.json';
 import karteWelt1 from '../content/welten/welt-1-karte.json';
 import woerter from '../content/aufgaben/woerter.json';
@@ -13,6 +14,7 @@ import weltBild from '../assets/grafik/kenney-roguelike-base/roguelikeSheet_tran
 export const INHALTE = {
   figur,
   feedback,
+  vorlesen,
   welten: { 'welt-1': { welt: welt1, karte: karteWelt1 } },
   aufgaben: { woerter, saetze, schreiben, rechnen },
 };

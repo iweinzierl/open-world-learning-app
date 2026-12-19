@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Prüft den Ablauf eines Levels in der Rechen-Mühle (Issue #7) und der Lese-Höhle (Issue #17).
+// Prüft den Ablauf eines Levels in der Rechen-Mühle (Issue #7), der Lese-Höhle (Issue #17)
+// und im Schreib-Turm (Issue #18).
 // Aufruf im Repo-Ordner:  node tools/dungeon/pruefe-level.mjs
 
 import { readFileSync } from 'node:fs';
@@ -22,8 +23,9 @@ const pruefe = (bedingung, text) => { if (!bedingung) fehler.push(text); };
 const DURCHLAEUFE = 500;
 const feedback = JSON.parse(readFileSync(join(REPO, 'content/feedback.json'), 'utf8'));
 
-const SPIELBAR = ['rechnen', 'lesen'];
+const SPIELBAR = ['rechnen', 'lesen', 'schreiben'];
 for (const dungeon of SPIELBAR) for (const sterne of [1, 2, 3]) {
+  if (dungeon === 'schreiben' && sterne === 3) continue; // Kacheln: eigener Abschnitt unten
   for (let lauf = 0; lauf < DURCHLAEUFE; lauf++) {
     const aufgaben = erzeugeLevel(dungeon, sterne, daten);
     const level = new Level(dungeon, sterne, aufgaben);
@@ -38,6 +40,13 @@ for (const dungeon of SPIELBAR) for (const sterne of [1, 2, 3]) {
       const richtigeAntwort = a.antworten[a.richtig];
       pruefe(a.antworten.filter((z) => z === richtigeAntwort).length === 1, `${name}: ${a.text} hat nicht genau eine richtige Antwort`);
       if (dungeon === 'rechnen') pruefe(richtigeAntwort === a.ergebnis, `${name}: ${a.text} = ${richtigeAntwort}?`);
+      if (dungeon === 'schreiben') {
+        pruefe(a.art === 'luecke' && a.silben.join('') === a.wort, `${name}: Lücke ${a.anzeige} passt nicht zu den Silben`);
+        pruefe(richtigeAntwort === a.wort[a.stelle], `${name}: ${a.anzeige} -> ${richtigeAntwort}?`);
+        const erwarteteStellen = sterne === 1 ? null : [0, a.wort.length - 1];
+        if (erwarteteStellen) pruefe(erwarteteStellen.includes(a.stelle), `${name}: Lücke bei ${sterne} Sternen am Rand erwartet`);
+        else pruefe(/[aeiou]/i.test(a.wort[a.stelle]), `${name}: Lücke bei 1 Stern sollte ein Selbstlaut sein`);
+      }
       if (dungeon === 'lesen') {
         // Wort bei 1 und 2 Sternen, Satz bei 3; die Silben ergeben genau den angezeigten Text
         pruefe(a.art === (sterne === 3 ? 'satz-bild' : 'wort-bild'), `${name}: Art ${a.art} bei ${sterne} Sternen`);
@@ -71,6 +80,53 @@ for (const dungeon of SPIELBAR) for (const sterne of [1, 2, 3]) {
     pruefe(e && e.mitHinweis === erwartetMitHinweis, `${name}: mitHinweis ${e?.mitHinweis}, erwartet ${erwartetMitHinweis}`);
     pruefe(level.aufgabe === null, `${name}: nach dem Ende gibt es noch eine Aufgabe`);
   }
+}
+
+// ---------- Kacheln im Schreib-Turm (3 Sterne) ----------
+for (let lauf = 0; lauf < DURCHLAEUFE; lauf++) {
+  const aufgaben = erzeugeLevel('schreiben', 3, daten);
+  const level = new Level('schreiben', 3, aufgaben);
+  const name = `schreiben, 3 Sterne, Lauf ${lauf + 1}`;
+  let erwartetErsterVersuch = 0;
+  let erwartetMitHinweis = 0;
+  for (let i = 0; i < level.anzahl; i++) {
+    const a = level.aufgabe;
+    pruefe(a.art === 'kacheln', `${name}: Art ${a.art}`);
+    pruefe(a.buchstaben.join('').toLowerCase() === a.loesung.toLowerCase() && a.buchstaben[0] === a.loesung[0], `${name}: Buchstaben passen nicht zu ${a.loesung}`);
+    pruefe(a.kacheln.length === a.buchstaben.length + 2, `${name}: ${a.loesung} braucht 2 falsche Kacheln`);
+    pruefe(a.silben.join('') === a.loesung, `${name}: Silben passen nicht zu ${a.loesung}`);
+    // Jeder Buchstabe des Worts liegt als Kachel bereit
+    const rest = [...a.kacheln];
+    for (const b of a.buchstaben) { const k = rest.indexOf(b); pruefe(k >= 0, `${name}: Kachel ${b} fehlt für ${a.loesung}`); if (k >= 0) rest.splice(k, 1); }
+    pruefe(!a.kacheln.some((k) => /[xy]/i.test(k)), `${name}: Kachel mit X oder Y`);
+    // Fehler: 0, 1 oder 3 falsche Kacheln, verteilt aufs Wort
+    const fehlerZahl = [0, 1, 3][(lauf + i) % 3];
+    let gemacht = 0;
+    for (let stelle = 0; stelle < a.buchstaben.length; stelle++) {
+      if (gemacht < fehlerZahl && (stelle === 0 || stelle === a.buchstaben.length - 1 || gemacht === 0)) {
+        const falsch = a.kacheln.findIndex((k, idx) => k !== level.naechsterBuchstabe && !level.gelegt.includes(idx));
+        if (falsch >= 0) {
+          const antwort = level.antworte(falsch);
+          gemacht++;
+          pruefe(antwort === (gemacht === 2 ? 'hinweis' : 'falsch'), `${name}: ${gemacht}. Fehler lieferte ${antwort}`);
+          pruefe(level.gelegt.length === stelle, `${name}: falsche Kachel wurde gelegt`);
+        }
+      }
+      const richtig = level.naechsteKachel;
+      pruefe(richtig >= 0 && a.kacheln[richtig] === a.buchstaben[stelle], `${name}: keine passende Kachel für Stelle ${stelle}`);
+      const antwort = level.antworte(richtig);
+      const letzte = stelle === a.buchstaben.length - 1;
+      const erwartet = !letzte ? 'buchstabe' : (i === level.anzahl - 1 ? 'fertig' : 'richtig');
+      pruefe(antwort === erwartet, `${name}: Stelle ${stelle} lieferte ${antwort}, erwartet ${erwartet}`);
+      if (!letzte) pruefe(level.antworte(richtig) === 'schon-gewaehlt', `${name}: gelegte Kachel ließ sich nochmal antippen`);
+    }
+    if (gemacht === 0) erwartetErsterVersuch++;
+    if (gemacht >= 2) erwartetMitHinweis++;
+  }
+  const e = level.ergebnis;
+  pruefe(e && e.aufgaben === 5 && e.dungeon === 'schreiben', `${name}: Ergebnis falsch`);
+  pruefe(e && e.ersterVersuch === erwartetErsterVersuch, `${name}: ersterVersuch ${e?.ersterVersuch}, erwartet ${erwartetErsterVersuch}`);
+  pruefe(e && e.mitHinweis === erwartetMitHinweis, `${name}: mitHinweis ${e?.mitHinweis}, erwartet ${erwartetMitHinweis}`);
 }
 
 // ---------- Zwanzigerfeld für alle Aufgaben bis 20 ----------
@@ -110,7 +166,8 @@ for (const s of daten.saetze.saetze) {
 pruefe(typeof feedback.hinweis_lesen === 'string' && feedback.hinweis_lesen.length > 0, 'feedback.json: hinweis_lesen fehlt');
 
 // ---------- Texte ----------
-const texte = [...feedback.lob, ...feedback.erster_fehler, feedback.hinweis, feedback.hinweis_lesen];
+pruefe(typeof feedback.hinweis_schreiben === 'string' && feedback.hinweis_schreiben.length > 0, 'feedback.json: hinweis_schreiben fehlt');
+const texte = [...feedback.lob, ...feedback.erster_fehler, feedback.hinweis, feedback.hinweis_lesen, feedback.hinweis_schreiben];
 pruefe(feedback.lob.length > 0 && feedback.erster_fehler.length > 0 && feedback.hinweis, 'feedback.json: Texte fehlen');
 for (const t of texte) pruefe(!/[xy]/i.test(t), `feedback.json: "${t}" enthält X oder Y`);
 

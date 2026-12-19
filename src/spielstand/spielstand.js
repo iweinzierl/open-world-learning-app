@@ -1,0 +1,85 @@
+// Spielstand: Münzen und Level-Ergebnisse (Issue #9), ohne Phaser.
+// Phase 1 speichert im Browser (localStorage). In Phase 1b (#11) kommt ein Speicher
+// dazu, der die API nutzt; der Rest des Spiels bleibt gleich.
+//
+//   const stand = new Spielstand(browserSpeicher());
+//   stand.muenzen                      -> aktuelle Münzen
+//   stand.levelGeschafft(ergebnis)     -> { aufgaben, bonus, summe } und speichert
+
+import { muenzenFuer } from './muenzen.js';
+
+export const SPEICHER_SCHLUESSEL = 'lernspiel-spielstand';
+const VERSION = 1;
+const MAX_ERGEBNISSE = 200; // nur die letzten Ergebnisse behalten
+
+function leererStand() {
+  return { version: VERSION, muenzen: 0, ergebnisse: [] };
+}
+
+// Prüft gelesene Daten und repariert, was kaputt ist, statt abzustürzen.
+export function bereinige(daten) {
+  const stand = leererStand();
+  if (!daten || typeof daten !== 'object') return stand;
+  const muenzen = Number(daten.muenzen);
+  stand.muenzen = Number.isFinite(muenzen) && muenzen > 0 ? Math.floor(muenzen) : 0;
+  if (Array.isArray(daten.ergebnisse)) {
+    stand.ergebnisse = daten.ergebnisse.filter((e) => e && typeof e === 'object').slice(-MAX_ERGEBNISSE);
+  }
+  return stand;
+}
+
+export class Spielstand {
+  constructor(speicher) {
+    this.speicher = speicher;
+    this.daten = bereinige(this.lies());
+  }
+
+  lies() {
+    try {
+      const text = this.speicher.lesen(SPEICHER_SCHLUESSEL);
+      return text ? JSON.parse(text) : null;
+    } catch {
+      return null; // kaputte Daten: neu anfangen
+    }
+  }
+
+  speichere() {
+    try {
+      this.speicher.schreiben(SPEICHER_SCHLUESSEL, JSON.stringify(this.daten));
+    } catch {
+      // z. B. privates Fenster ohne Speicher: Spiel läuft trotzdem weiter
+    }
+  }
+
+  get muenzen() {
+    return this.daten.muenzen;
+  }
+
+  get ergebnisse() {
+    return this.daten.ergebnisse;
+  }
+
+  // Ein Level ist fertig: Münzen gutschreiben und Ergebnis merken.
+  levelGeschafft(ergebnis, zeit = new Date()) {
+    const verdient = muenzenFuer(ergebnis);
+    this.daten.muenzen += verdient.summe;
+    this.daten.ergebnisse.push({ ...ergebnis, muenzen: verdient.summe, zeit: zeit.toISOString() });
+    if (this.daten.ergebnisse.length > MAX_ERGEBNISSE) this.daten.ergebnisse.shift();
+    this.speichere();
+    return verdient;
+  }
+}
+
+// Speicher im Browser; ohne localStorage (z. B. in Node) nur im Arbeitsspeicher.
+export function browserSpeicher() {
+  try {
+    const ls = globalThis.localStorage;
+    if (ls) return { lesen: (k) => ls.getItem(k), schreiben: (k, v) => ls.setItem(k, v) };
+  } catch { /* gesperrt */ }
+  return speicherImArbeitsspeicher();
+}
+
+export function speicherImArbeitsspeicher(anfang = {}) {
+  const werte = { ...anfang };
+  return { lesen: (k) => werte[k] ?? null, schreiben: (k, v) => { werte[k] = v; }, werte };
+}

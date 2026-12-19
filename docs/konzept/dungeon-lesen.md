@@ -12,7 +12,7 @@ Wie in der Rechen-Mühle ([dungeon-rechnen.md](dungeon-rechnen.md)): Auf der Kar
 | 2 | Längeres Wort, auch mit au, ei, eu, sch, ch, ie | Haus |
 | 3 | Kurzen Satz lesen, passendes Bild antippen | Die Maus |
 
-- **Große Druckschrift:** Wörter in 40 px, Sätze in 24 px (bei 3-facher Vergrößerung auf dem Tablet). Zu lange Wörter wie „Schmetterling“ werden etwas kleiner, Sätze brechen auf höchstens zwei Zeilen um.
+- **Große Druckschrift in Andika** (Leseschrift für Leseanfänger, SIL Open Font License, liegt unter `assets/schrift/andika/`): Wörter in 40 px, Sätze in 24 px (bei 3-facher Vergrößerung auf dem Tablet). Zu lange Wörter wie „Schmetterling“ werden etwas kleiner, Sätze brechen auf höchstens zwei Zeilen um.
 - **Silben farbig:** abwechselnd rot und blau, jedes Wort beginnt wieder mit Rot. So sieht sie auch im Satz, wo ein Wort anfängt.
 - **Antworten:** 3 Bilder. Die falschen Bilder kommen aus derselben Sternestufe (bei Sätzen aus anderen Sätzen).
 

@@ -3,6 +3,7 @@ import { INHALTE } from '../inhalte.js';
 import { erzeugeLevel } from '../aufgaben/aufgaben.js';
 import { Level } from '../dungeon/level.js';
 import { erzeugeKnopf, FARBEN } from '../ui/knopf.js';
+import { LESESCHRIFT } from '../ui/schrift.js';
 import { erzeugeFigur } from '../figur.js';
 import { zwanzigerfeld } from '../dungeon/zwanzigerfeld.js';
 import { erzeugeMuenzzaehler, MUENZ_TEXTUR } from '../ui/muenzzaehler.js';
@@ -176,7 +177,7 @@ export class DungeonSzene extends Phaser.Scene {
       }));
       knopf.text.setY(-16);
       const beispiel = this.add.text(0, 20, BEISPIELE[this.dungeon]?.[sterne] ?? '', {
-        fontFamily: SCHRIFT, fontSize: '18px', fontStyle: 'bold', color: '#3b2a1a',
+        fontFamily: this.dungeon === 'lesen' ? LESESCHRIFT : SCHRIFT, fontSize: '18px', fontStyle: 'bold', color: '#3b2a1a',
       }).setOrigin(0.5);
       if (beispiel.width > 92) beispiel.setScale(92 / beispiel.width);
       knopf.add(beispiel);
@@ -225,7 +226,7 @@ export class DungeonSzene extends Phaser.Scene {
   // Schreibt die Wörter mit abwechselnd roten und blauen Silben, zentriert um LESEN.y.
   // Gibt die Lage jeder Silbe zurück (für die Silbenbögen beim Hinweis).
   zeigeSilben(woerter, { groesse, maxBreite, zeilenAbstand = 0 }) {
-    const stil = { fontFamily: SCHRIFT, fontSize: groesse + 'px', fontStyle: 'bold' };
+    const stil = { fontFamily: LESESCHRIFT, fontSize: groesse + 'px', fontStyle: 'bold' };
     const teile = woerter.map((silben) => silben.map((silbe, nr) => this.merke(
       this.add.text(0, 0, silbe, { ...stil, color: silbenFarbe(nr) }).setOrigin(0, 0.5),
     )));

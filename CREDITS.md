@@ -4,6 +4,10 @@
 
 - **Roguelike Characters** und **Roguelike Base Pack** von [Kenney](https://www.kenney.nl), Lizenz [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Die Lizenzdateien liegen unter `assets/grafik/`.
 
+## Schrift
+
+- **Andika** von [SIL International](https://software.sil.org/andika/), Lizenz [SIL Open Font License 1.1](https://openfontlicense.org). Leseschrift in der Lese-Höhle. Die Lizenzdatei liegt unter `assets/schrift/andika/OFL.txt`.
+
 ## Software
 
 - [Phaser](https://phaser.io) (MIT-Lizenz)

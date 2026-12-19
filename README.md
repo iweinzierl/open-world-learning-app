@@ -199,14 +199,17 @@ npm install
 npm run dev
 ```
 
+**Spaß-Test auf dem Tablet:** `npm run spielen` baut das Spiel und zeigt Adresse und QR-Code fürs Tablet im selben WLAN. Anleitung und Checkliste: [docs/spass-test.md](docs/spass-test.md). Was gespielt wurde, steht auf der Eltern-Seite `/eltern.html`.
+
 `npm run dev` zeigt zwei Adressen. Die Adresse mit der IP des Rechners funktioniert auch auf dem Tablet im selben WLAN. Dort lässt sich das Spiel über „Zum Home-Bildschirm“ als Web-App ablegen.
 
 | Befehl | Zweck |
 | --- | --- |
+| `npm run spielen` | Spiel bauen und fürs Tablet im WLAN starten, mit QR-Code |
 | `npm run dev` | Spiel mit automatischem Neuladen starten |
 | `npm run build` | Spiel für den Server nach `dist/` bauen |
 | `npm run preview` | Gebautes Spiel aus `dist/` ansehen |
-| `npm test` | Aufgabenkatalog prüfen |
+| `npm test` | Aufgaben, Wegsuche, Level-Ablauf und Spielstand prüfen |
 | `python3 tools/karte/erzeuge-karte.py` | Karte aus der Textskizze neu erzeugen |
 
 **Ordner**

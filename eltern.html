@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <title>Blumental – Eltern</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; padding: 1.5rem; background: #f7f1e3; color: #3b2a1a; }
+    h1 { margin: 0 0 .25rem; font-size: 1.6rem; }
+    .hinweis { margin: 0 0 1.5rem; color: #6b5a48; }
+    .summen { display: flex; flex-wrap: wrap; gap: .75rem; margin-bottom: 1.5rem; }
+    .summe { background: #fff; border: 2px solid #e2d3b5; border-radius: 12px; padding: .75rem 1rem; min-width: 8rem; }
+    .summe b { display: block; font-size: 1.8rem; }
+    table { border-collapse: collapse; width: 100%; background: #fff; border-radius: 12px; overflow: hidden; }
+    th, td { text-align: left; padding: .5rem .75rem; border-bottom: 1px solid #efe5d0; }
+    th { background: #e9d8b4; }
+    td.zahl, th.zahl { text-align: right; }
+    .leer { padding: 1rem; background: #fff; border-radius: 12px; }
+    button { margin-top: 1.5rem; font-size: 1rem; padding: .6rem 1rem; border-radius: 10px; border: 2px solid #a33; background: #fff; color: #a33; cursor: pointer; }
+    a { color: #3e7d2a; }
+  </style>
+</head>
+<body>
+  <h1>Blumental: Eltern-Seite</h1>
+  <p class="hinweis">Zeigt, was auf diesem Gerät gespielt wurde. Die Daten liegen nur hier im Browser. <a href="./">Zum Spiel</a></p>
+  <div class="summen" id="summen"></div>
+  <div id="liste"></div>
+  <button id="zuruecksetzen" type="button">Spielstand zurücksetzen</button>
+  <script type="module" src="/src/eltern.js"></script>
+</body>
+</html>

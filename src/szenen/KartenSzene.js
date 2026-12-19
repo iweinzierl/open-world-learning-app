@@ -158,7 +158,7 @@ export class KartenSzene extends Phaser.Scene {
         this.scene.start('DungeonSzene', { weltId: this.weltId, ortId: ort.id });
       }, { schrift: 13, farben: FARBEN.aktion, radius: 13 });
       this.schild.add(knopf);
-      if (this.schild.x + kasten.width / 2 + 32 > breite) this.schild.x = breite - kasten.width / 2 - 32;
+      if (this.schild.x + kasten.width / 2 + 36 > breite) this.schild.x = breite - kasten.width / 2 - 36;
       this.tweens.add({ targets: knopf, scale: 1.15, duration: 400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       return;
     }

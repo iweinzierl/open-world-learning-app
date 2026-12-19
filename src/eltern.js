@@ -1,0 +1,81 @@
+// Eltern-Seite für den Spaß-Test (Issue #10): zeigt den Spielstand auf diesem Gerät.
+import { Spielstand, browserSpeicher, SPEICHER_SCHLUESSEL } from './spielstand/spielstand.js';
+import welt1 from '../content/welten/welt-1.json';
+
+const DUNGEON_NAMEN = Object.fromEntries(welt1.orte.filter((o) => o.lernbereich).map((o) => [o.lernbereich, o.name]));
+
+const element = (tag, text, klasse) => {
+  const e = document.createElement(tag);
+  if (text !== undefined) e.textContent = text;
+  if (klasse) e.className = klasse;
+  return e;
+};
+
+export function zusammenfassung(ergebnisse) {
+  const aufgaben = ergebnisse.reduce((s, e) => s + (e.aufgaben || 0), 0);
+  const ohneFehler = ergebnisse.reduce((s, e) => s + (e.ersterVersuch || 0), 0);
+  const mitHinweis = ergebnisse.reduce((s, e) => s + (e.mitHinweis || 0), 0);
+  return {
+    level: ergebnisse.length,
+    aufgaben,
+    ohneFehlerProzent: aufgaben ? Math.round((100 * ohneFehler) / aufgaben) : 0,
+    mitHinweis,
+  };
+}
+
+function zeige() {
+  const stand = new Spielstand(browserSpeicher());
+  const ergebnisse = [...stand.ergebnisse].reverse(); // neueste zuerst
+  const z = zusammenfassung(ergebnisse);
+
+  const summen = document.getElementById('summen');
+  summen.replaceChildren();
+  for (const [wert, text] of [
+    [stand.muenzen, 'Münzen'],
+    [z.level, 'Level geschafft'],
+    [`${z.ohneFehlerProzent} %`, 'Aufgaben ohne Fehler'],
+    [z.mitHinweis, 'Aufgaben mit Hinweis'],
+  ]) {
+    const kasten = element('div', undefined, 'summe');
+    kasten.append(element('b', String(wert)), element('span', text));
+    summen.append(kasten);
+  }
+
+  const liste = document.getElementById('liste');
+  liste.replaceChildren();
+  if (ergebnisse.length === 0) {
+    liste.append(element('p', 'Noch kein Level gespielt.', 'leer'));
+    return;
+  }
+  const tabelle = element('table');
+  const kopf = element('tr');
+  for (const [text, zahl] of [['Wann', false], ['Ort', false], ['Sterne', false], ['Ohne Fehler', true], ['Mit Hinweis', true], ['Münzen', true]]) {
+    kopf.append(element('th', text, zahl ? 'zahl' : undefined));
+  }
+  tabelle.append(kopf);
+  const datum = new Intl.DateTimeFormat('de-DE', { dateStyle: 'short', timeStyle: 'short' });
+  for (const e of ergebnisse) {
+    const zeile = element('tr');
+    const zeit = e.zeit ? datum.format(new Date(e.zeit)) : '–';
+    zeile.append(
+      element('td', zeit),
+      element('td', DUNGEON_NAMEN[e.dungeon] ?? String(e.dungeon ?? '–')),
+      element('td', '★'.repeat(Math.max(0, Math.min(3, e.sterne | 0)))),
+      element('td', `${e.ersterVersuch ?? 0} von ${e.aufgaben ?? 0}`, 'zahl'),
+      element('td', String(e.mitHinweis ?? 0), 'zahl'),
+      element('td', String(e.muenzen ?? 0), 'zahl'),
+    );
+    tabelle.append(zeile);
+  }
+  liste.append(tabelle);
+}
+
+if (typeof document !== 'undefined') {
+  document.getElementById('zuruecksetzen').addEventListener('click', () => {
+    // eslint-disable-next-line no-alert
+    if (!window.confirm('Alle Münzen und Ergebnisse auf diesem Gerät löschen?')) return;
+    localStorage.removeItem(SPEICHER_SCHLUESSEL);
+    zeige();
+  });
+  zeige();
+}

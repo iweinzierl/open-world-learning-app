@@ -6,6 +6,7 @@
   "description": "Lernspiel-Abenteuer für die 1. Klasse",
   "scripts": {
     "dev": "vite --host",
+    "spielen": "node tools/spielen.mjs",
     "build": "vite build",
     "preview": "vite preview --host",
     "test": "node tools/aufgaben/pruefe-aufgaben.mjs && node tools/karte/pruefe-wegsuche.mjs && node tools/dungeon/pruefe-level.mjs && node tools/spielstand/pruefe-spielstand.mjs"
@@ -14,6 +15,7 @@
     "phaser": "^4.3.0"
   },
   "devDependencies": {
+    "uqr": "^0.1.3",
     "vite": "^8.4.4"
   }
 }

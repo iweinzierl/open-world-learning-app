@@ -5,6 +5,7 @@ import { DungeonSzene } from './szenen/DungeonSzene.js';
 import { browserSpeicher } from './spielstand/spielstand.js';
 import { erzeugeSpielstand } from './spielstand/server.js';
 import { zeigeAnmeldung } from './anmeldung.js';
+import { ladeLeseschrift } from './ui/schrift.js';
 
 // Die Spielfläche ist so groß wie die Karte (24 x 16 Kacheln à 16 Pixel)
 // und wird auf den Bildschirm hochskaliert, mit scharfen Pixeln.
@@ -26,7 +27,10 @@ const config = {
 
 // Spielstand vom Server, wenn einer da ist (Issue #11), sonst nur auf diesem Gerät.
 // Ist das Tablet noch nicht angemeldet, kommt erst die Anmeldeseite (Issue #13).
-const spielstand = await erzeugeSpielstand(browserSpeicher(), { anmeldung: zeigeAnmeldung });
+const [spielstand] = await Promise.all([
+  erzeugeSpielstand(browserSpeicher(), { anmeldung: zeigeAnmeldung }),
+  ladeLeseschrift(), // Andika für die Lese-Höhle (Issue #17)
+]);
 
 const spiel = new Phaser.Game(config);
 spiel.registry.set('spielstand', spielstand);

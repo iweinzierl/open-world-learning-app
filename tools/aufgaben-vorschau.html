@@ -78,7 +78,14 @@
       a.silben.forEach((s) => text.appendChild(el('span', 'silbe', s)));
       box.append(text, zeigeAuswahl(a));
     } else if (a.art === 'satz-bild') {
-      box.append(el('div', 'text satz', a.text), zeigeAuswahl(a));
+      // Silben je Wort, damit jedes Wort wieder mit Rot beginnt (wie im Spiel)
+      const text = el('div', 'text satz');
+      a.woerter.forEach((silben, i) => {
+        const wort = el('span', 'wort');
+        silben.forEach((s) => wort.appendChild(el('span', 'silbe', s)));
+        text.append(...(i ? [' ', wort] : [wort]));
+      });
+      box.append(text, zeigeAuswahl(a));
     } else if (a.art === 'luecke') {
       const text = el('div', 'text');
       text.append(el('span', 'bild', a.bild), a.anzeige);

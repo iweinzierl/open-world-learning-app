@@ -5,6 +5,7 @@
 // erzeugeLevel('lesen' | 'schreiben' | 'rechnen', sterne 1..3, daten, zufall?) -> Liste von Aufgaben
 //
 // Jede Aufgabe hat eine "art". Auswahl-Aufgaben haben "antworten" (3 Stück) und "richtig" (Index).
+// Lese-Aufgaben bringen ihre Silben mit: "wort-bild" in "silben", "satz-bild" je Wort in "woerter".
 // Kachel-Aufgaben haben "kacheln" und "loesung".
 
 const SELBSTLAUTE = new Set(['a', 'e', 'i', 'o', 'u', 'ä', 'ö', 'ü']);
@@ -51,7 +52,10 @@ function leseAufgabe(sterne, daten, zufall, schonGenutzt) {
     const s = waehle(kandidaten, zufall);
     schonGenutzt.add(s.satz);
     const falsche = falscheAus(daten.saetze.saetze.map((x) => x.bild), s.bild, n - 1, zufall);
-    return { dungeon: 'lesen', sterne, art: 'satz-bild', text: s.satz, ...auswahl(s.bild, falsche, zufall) };
+    return {
+      dungeon: 'lesen', sterne, art: 'satz-bild', text: s.satz, woerter: s.silben,
+      ...auswahl(s.bild, falsche, zufall),
+    };
   }
   const pool = daten.woerter.woerter.filter((w) => w.sterne === sterne);
   const w = waehle(pool.filter((x) => !schonGenutzt.has(x.wort)), zufall);

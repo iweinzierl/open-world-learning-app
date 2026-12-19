@@ -1,77 +1,356 @@
 {
-  "_hinweis": "Kurze Sätze für die Lese-Höhle mit 3 Sternen. bild zeigt, worum es im Satz geht; die beiden falschen Bilder kommen aus anderen Sätzen.",
+  "_hinweis": "Kurze Sätze für die Lese-Höhle mit 3 Sternen. bild zeigt, worum es im Satz geht; die beiden falschen Bilder kommen aus anderen Sätzen. silben: je Wort die Silben, das Satzzeichen hängt an der letzten Silbe. Sie werden im Spiel abwechselnd rot und blau gefärbt.",
   "saetze": [
     {
       "satz": "Die Maus ist klein.",
-      "bild": "🐭"
+      "bild": "🐭",
+      "silben": [
+        [
+          "Die"
+        ],
+        [
+          "Maus"
+        ],
+        [
+          "ist"
+        ],
+        [
+          "klein."
+        ]
+      ]
     },
     {
       "satz": "Der Fisch kann schwimmen.",
-      "bild": "🐟"
+      "bild": "🐟",
+      "silben": [
+        [
+          "Der"
+        ],
+        [
+          "Fisch"
+        ],
+        [
+          "kann"
+        ],
+        [
+          "schwim",
+          "men."
+        ]
+      ]
     },
     {
       "satz": "Die Sonne scheint.",
-      "bild": "☀️"
+      "bild": "☀️",
+      "silben": [
+        [
+          "Die"
+        ],
+        [
+          "Son",
+          "ne"
+        ],
+        [
+          "scheint."
+        ]
+      ]
     },
     {
       "satz": "Der Igel hat Stacheln.",
-      "bild": "🦔"
+      "bild": "🦔",
+      "silben": [
+        [
+          "Der"
+        ],
+        [
+          "I",
+          "gel"
+        ],
+        [
+          "hat"
+        ],
+        [
+          "Sta",
+          "cheln."
+        ]
+      ]
     },
     {
       "satz": "Das Auto ist rot.",
-      "bild": "🚗"
+      "bild": "🚗",
+      "silben": [
+        [
+          "Das"
+        ],
+        [
+          "Au",
+          "to"
+        ],
+        [
+          "ist"
+        ],
+        [
+          "rot."
+        ]
+      ]
     },
     {
       "satz": "Die Ente schwimmt im Teich.",
-      "bild": "🦆"
+      "bild": "🦆",
+      "silben": [
+        [
+          "Die"
+        ],
+        [
+          "En",
+          "te"
+        ],
+        [
+          "schwimmt"
+        ],
+        [
+          "im"
+        ],
+        [
+          "Teich."
+        ]
+      ]
     },
     {
       "satz": "Der Mond scheint in der Nacht.",
-      "bild": "🌙"
+      "bild": "🌙",
+      "silben": [
+        [
+          "Der"
+        ],
+        [
+          "Mond"
+        ],
+        [
+          "scheint"
+        ],
+        [
+          "in"
+        ],
+        [
+          "der"
+        ],
+        [
+          "Nacht."
+        ]
+      ]
     },
     {
       "satz": "Die Biene mag Blumen.",
-      "bild": "🐝"
+      "bild": "🐝",
+      "silben": [
+        [
+          "Die"
+        ],
+        [
+          "Bie",
+          "ne"
+        ],
+        [
+          "mag"
+        ],
+        [
+          "Blu",
+          "men."
+        ]
+      ]
     },
     {
       "satz": "Das Eis ist kalt.",
-      "bild": "🍦"
+      "bild": "🍦",
+      "silben": [
+        [
+          "Das"
+        ],
+        [
+          "Eis"
+        ],
+        [
+          "ist"
+        ],
+        [
+          "kalt."
+        ]
+      ]
     },
     {
       "satz": "Der Elefant ist groß.",
-      "bild": "🐘"
+      "bild": "🐘",
+      "silben": [
+        [
+          "Der"
+        ],
+        [
+          "E",
+          "le",
+          "fant"
+        ],
+        [
+          "ist"
+        ],
+        [
+          "groß."
+        ]
+      ]
     },
     {
       "satz": "Die Banane ist gelb.",
-      "bild": "🍌"
+      "bild": "🍌",
+      "silben": [
+        [
+          "Die"
+        ],
+        [
+          "Ba",
+          "na",
+          "ne"
+        ],
+        [
+          "ist"
+        ],
+        [
+          "gelb."
+        ]
+      ]
     },
     {
       "satz": "Der Frosch springt.",
-      "bild": "🐸"
+      "bild": "🐸",
+      "silben": [
+        [
+          "Der"
+        ],
+        [
+          "Frosch"
+        ],
+        [
+          "springt."
+        ]
+      ]
     },
     {
       "satz": "Die Rakete fliegt hoch.",
-      "bild": "🚀"
+      "bild": "🚀",
+      "silben": [
+        [
+          "Die"
+        ],
+        [
+          "Ra",
+          "ke",
+          "te"
+        ],
+        [
+          "fliegt"
+        ],
+        [
+          "hoch."
+        ]
+      ]
     },
     {
       "satz": "Das Schaf ist weich.",
-      "bild": "🐑"
+      "bild": "🐑",
+      "silben": [
+        [
+          "Das"
+        ],
+        [
+          "Schaf"
+        ],
+        [
+          "ist"
+        ],
+        [
+          "weich."
+        ]
+      ]
     },
     {
       "satz": "Der Tiger hat Streifen.",
-      "bild": "🐅"
+      "bild": "🐅",
+      "silben": [
+        [
+          "Der"
+        ],
+        [
+          "Ti",
+          "ger"
+        ],
+        [
+          "hat"
+        ],
+        [
+          "Strei",
+          "fen."
+        ]
+      ]
     },
     {
       "satz": "Die Schnecke ist langsam.",
-      "bild": "🐌"
+      "bild": "🐌",
+      "silben": [
+        [
+          "Die"
+        ],
+        [
+          "Schne",
+          "cke"
+        ],
+        [
+          "ist"
+        ],
+        [
+          "lang",
+          "sam."
+        ]
+      ]
     },
     {
       "satz": "Oma backt einen Kuchen.",
-      "bild": "🍰"
+      "bild": "🍰",
+      "silben": [
+        [
+          "O",
+          "ma"
+        ],
+        [
+          "backt"
+        ],
+        [
+          "ei",
+          "nen"
+        ],
+        [
+          "Ku",
+          "chen."
+        ]
+      ]
     },
     {
       "satz": "Der Hund rennt im Park.",
-      "bild": "🐕"
+      "bild": "🐕",
+      "silben": [
+        [
+          "Der"
+        ],
+        [
+          "Hund"
+        ],
+        [
+          "rennt"
+        ],
+        [
+          "im"
+        ],
+        [
+          "Park."
+        ]
+      ]
     }
   ]
 }

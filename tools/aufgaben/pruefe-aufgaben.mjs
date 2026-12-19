@@ -43,6 +43,21 @@ const saetze = daten.saetze.saetze;
 pruefe(saetze.length >= 15, `Mindestens 15 Sätze nötig, es sind ${saetze.length}`);
 pruefe(new Set(saetze.map((s) => s.bild)).size === saetze.length, 'Zwei Sätze haben dasselbe Bild');
 for (const s of saetze) pruefe(!UNBEKANNT.test(s.satz), `Satz enthält X oder Y: ${s.satz}`);
+// Silben der Sätze (Issue #17): ergeben den Satz und passen zur Wortliste
+const silbenAus = new Map(woerter.map((w) => [w.wort, w.silben.join('-')]));
+for (const s of saetze) {
+  const ok = Array.isArray(s.silben) && s.silben.every((w) => Array.isArray(w) && w.length && w.every((t) => typeof t === 'string' && t));
+  pruefe(ok, `Satz ohne gültige Silben: ${s.satz}`);
+  if (!ok) continue;
+  pruefe(s.silben.map((w) => w.join('')).join(' ') === s.satz, `Silben ergeben nicht den Satz: ${s.satz}`);
+  for (const w of s.silben) {
+    const wort = w.join('').replace(/[.,!?]$/, '');
+    const ohneZeichen = [...w.slice(0, -1), w[w.length - 1].replace(/[.,!?]$/, '')].join('-');
+    if (silbenAus.has(wort)) {
+      pruefe(silbenAus.get(wort) === ohneZeichen, `${s.satz}: ${wort} hat in woerter.json die Silben ${silbenAus.get(wort)}, hier ${ohneZeichen}`);
+    }
+  }
+}
 for (const b of [...daten.schreiben.selbstlaute, ...daten.schreiben.mitlaute]) {
   pruefe(!UNBEKANNT.test(b), `Buchstabe ${b} ist noch nicht bekannt`);
 }

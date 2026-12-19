@@ -66,6 +66,10 @@ export async function dateiSpeicher(pfad) {
       return { muenzen: k.muenzen, neu: true };
     },
 
+    async testkonto() {
+      return { id: 1, name: 'Test', rolle: 'kind' };
+    },
+
     async gesund() {
       return true;
     },

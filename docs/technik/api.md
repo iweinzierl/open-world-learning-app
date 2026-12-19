@@ -78,6 +78,12 @@ Ungültige Werte (unbekannte Welt oder unbekannter Dungeon, Sterne außerhalb 1 
 - Bei „Geschafft!“ zählt das Spiel die Münzen sofort hoch und legt die Meldung in eine Warteschlange im Browser (`lernspiel-warteschlange`). Die Warteschlange wird sofort, beim nächsten Start, bei `online` und jede Minute gesendet.
 - Die Antwort des Servers ist der gültige Stand. Eine Kopie liegt im Browser unter `lernspiel-spielstand-server`.
 
+## Speicher (Issue #12)
+
+- Mit `DATABASE_URL` speichert der Server in PostgreSQL (`server/speicher/postgres.js`), sonst in einer JSON-Datei (`server/speicher/datei.js`, für die Entwicklung). Beide haben dieselbe Schnittstelle, die Tests laufen gegen beide.
+- Jede Meldung steht einzeln in `level_meldung`, Schlüssel ist (Konto, Id). Meldung eintragen, bestes Ergebnis in `level_ergebnis` und Münzen in `spielstand` passieren in einer Transaktion: Kommt dieselbe Id doppelt, auch gleichzeitig, zählt sie genau einmal.
+- Ist die Datenbank weg, antwortet `PUT /api/level/…` mit einem Fehler 5xx. Das Spiel behält die Meldung dann in der Warteschlange und sendet sie später.
+
 ## GET /api/gesund
 
 `200 { "ok": true }`, wenn der Server läuft und die Datenbank antwortet; sonst `503`. Wird von Kubernetes (Liveness und Readiness) und der externen Prüfung genutzt.

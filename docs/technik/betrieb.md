@@ -36,6 +36,15 @@ CREATE ROLE blumental LOGIN PASSWORD '<langes Zufallspasswort>';
 CREATE DATABASE blumental OWNER blumental;
 ```
 
+Die Rolle braucht keine Superuser-Rechte. Die Tabellen legt der Server beim Start selbst an: Er spielt die Dateien aus `server/migrationen/` ein, die noch fehlen, und merkt sich das in der Tabelle `schema_migration`. Eine Sperre in der Datenbank sorgt dafür, dass zwei Pods nicht gleichzeitig migrieren. Ist die Datenbank beim Start nicht erreichbar, beendet sich der Server, und Kubernetes startet ihn neu.
+
+Spielstand von Hand ansehen:
+
+```sh
+psql -U blumental -h localhost blumental -c 'SELECT k.name, s.muenzen FROM konto k JOIN spielstand s ON s.konto_id = k.id'
+psql -U blumental -h localhost blumental -c 'SELECT * FROM level_meldung ORDER BY gemeldet_am DESC LIMIT 10'
+```
+
 `postgresql.conf`: `listen_addresses` auf `localhost` und die interne IP, die Pods erreichen (bei k3s meist die IP der Node-Schnittstelle).
 
 `pg_hba.conf`: nur das Pod-Netz von k3s zulassen:

@@ -55,5 +55,5 @@ flowchart TB
 ## Weiterführend
 
 - [API](api.md)
-- [Datenmodell](datenmodell.sql)
+- [Datenmodell](../../server/migrationen/) (SQL-Migrationen, die der Server beim Start einspielt)
 - [Betrieb](betrieb.md): Deployment, Secrets, Datenbank einrichten, Monitoring

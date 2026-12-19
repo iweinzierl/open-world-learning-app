@@ -1,5 +1,6 @@
 {
-  "_hinweis": "Regeln für die Rechen-Mühle. Die Aufgaben entstehen zufällig. zehneruebergang: true = immer, false = nie, null = egal. erster_mindestens: kleinste erste Zahl (bei 2 Sternen 11, damit die Zahlen über 10 geübt werden).",
+  "_hinweis": "Regeln für die Rechen-Mühle. Die Aufgaben entstehen zufällig. zehneruebergang: true = immer, false = nie, null = egal. erster_mindestens: kleinste erste Zahl (bei 2 Sternen 11, damit die Zahlen über 10 geübt werden). Zehnerübergang heißt über die 10 (8 + 5) oder unter die 10 (13 − 6). luecken_anteil: Anteil der Ergänzungsaufgaben (4 + _ = 10). In jedem Level kommen Plus und Minus je mindestens 2-mal vor, keine Aufgabe mit 0.",
+  "luecken_anteil": 0.33,
   "aufgaben_pro_level": 5,
   "antworten": 3,
   "stufen": {

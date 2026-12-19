@@ -10,7 +10,7 @@ Erste Fassung zu Issue #3. Lesen und Schreiben nutzen eine gemeinsame Wortliste,
 | --- | --- | --- | --- |
 | Lese-Höhle | Kurzes lautgetreues Wort lesen, passendes Bild antippen | Längeres Wort, auch mit au, ei, eu, sch, ch, ie | Kurzen Satz lesen, passendes Bild antippen |
 | Schreib-Turm | Fehlenden Selbstlaut einsetzen (W_l) | Fehlenden Anfangs- oder Endbuchstaben einsetzen (_omate, Kame_) | Wort aus Buchstaben-Kacheln legen, dazu 2 falsche Kacheln |
-| Rechen-Mühle | Plus und Minus bis 10 | Bis 20 ohne Zehnerübergang, erste Zahl über 10 (13 + 4, 17 − 5) | Bis 20 mit Zehnerübergang (8 + 5, 14 − 6) |
+| Rechen-Mühle | Plus und Minus bis 10 | Bis 20 ohne Zehnerübergang, erste Zahl über 10 (13 + 4, 17 − 5) | Bis 20 mit Zehnerübergang (8 + 5, 14 − 6). In allen Stufen etwa jede dritte Aufgabe zum Ergänzen (4 + _ = 10) |
 
 Jedes Level hat 5 Aufgaben ohne Wiederholung, Auswahl-Aufgaben haben 3 Antworten. Falsche Rechenantworten liegen nah an der richtigen (±1, ±2 oder das Ergebnis der anderen Rechenart).
 

@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { INHALTE } from '../inhalte.js';
-import { erzeugeLevel } from '../aufgaben/aufgaben.js';
+import { erzeugeLevel, zehnerWeg } from '../aufgaben/aufgaben.js';
 import { Level } from '../dungeon/level.js';
 import { erzeugeKnopf, FARBEN } from '../ui/knopf.js';
 import { LESESCHRIFT } from '../ui/schrift.js';
@@ -228,7 +228,7 @@ export class DungeonSzene extends Phaser.Scene {
     this.lueckeText = null;
     this.kachelHinweis = false;
     if (aufgabe.art === 'rechnen') {
-      this.aufgabenText = this.text(mitte, 100, `${aufgabe.text} = ?`, 40);
+      this.aufgabenText = aufgabe.luecke ? this.zeigeRechenLuecke(aufgabe) : this.text(mitte, 100, `${aufgabe.text} = ?`, 40);
       this.antwortKnoepfe = aufgabe.antworten.map((zahl, index) => this.merke(erzeugeKnopf(
         this, mitte + (index - 1) * 112, 182, 96, 60, String(zahl), (knopf) => this.antworte(index, knopf), { schrift: 30 },
       )));
@@ -301,7 +301,7 @@ export class DungeonSzene extends Phaser.Scene {
     }
     // richtig oder fertig
     if (this.lueckeText) {
-      this.lueckeText.setText(this.level.aufgaben[this.level.nummer - 1]?.wort[this.lueckeStelle] ?? '');
+      this.lueckeText.setText(this.lueckeLoesung);
       this.lueckeText.setColor('#2e6b1f');
     }
     for (const k of this.antwortKnoepfe) k.sperre();
@@ -357,7 +357,7 @@ export class DungeonSzene extends Phaser.Scene {
         const mx = x + breiten[i] / 2;
         this.merke(this.add.rectangle(mx, y, kasten, kasten * 1.25, 0xffe27a).setStrokeStyle(2, 0xb08900));
         this.lueckeText = this.merke(this.add.text(mx, y, '', { ...stil, color: '#2e6b1f' }).setOrigin(0.5));
-        this.lueckeStelle = aufgabe.stelle;
+        this.lueckeLoesung = aufgabe.wort[aufgabe.stelle];
       } else {
         objekte[i].setPosition(Math.round(x), y);
       }
@@ -498,27 +498,48 @@ export class DungeonSzene extends Phaser.Scene {
       INHALTE.feedback.hinweis_lesen, 13, ORANGE);
   }
 
+  // Ergänzungsaufgabe (Issue #19): "4 + [ ] = 10" mit gelbem Kästchen; als Container, damit der Hinweis sie verschieben kann
+  zeigeRechenLuecke(aufgabe) {
+    const stil = { fontFamily: SCHRIFT, fontSize: '40px', fontStyle: 'bold', color: '#3b2a1a' };
+    const zeichen = aufgabe.op === '+' ? '+' : '−';
+    const links = this.add.text(0, 0, `${aufgabe.a} ${zeichen} `, stil).setOrigin(0, 0.5);
+    const rechts = this.add.text(0, 0, ` = ${aufgabe.ergebnis}`, stil).setOrigin(0, 0.5);
+    const kasten = 40;
+    const breite = links.width + kasten + rechts.width;
+    links.setX(-breite / 2);
+    const kastenX = -breite / 2 + links.width + kasten / 2;
+    const rahmen = this.add.rectangle(kastenX, 0, kasten, 46, 0xffe27a).setStrokeStyle(2, 0xb08900);
+    this.lueckeText = this.add.text(kastenX, 0, '', { ...stil, color: '#2e6b1f' }).setOrigin(0.5);
+    this.lueckeLoesung = String(aufgabe.b);
+    rechts.setX(-breite / 2 + links.width + kasten);
+    return this.merke(this.add.container(this.scale.width / 2, 100, [links, rahmen, this.lueckeText, rechts]));
+  }
+
   zeigeZwanzigerfeld(aufgabe) {
     const mitte = this.scale.width / 2;
-    this.tweens.add({ targets: this.aufgabenText, y: 80, scale: 0.8, duration: 250 });
+    this.tweens.add({ targets: this.aufgabenText, y: 76, scale: 0.8, duration: 250 });
 
-    const feld = zwanzigerfeld(aufgabe.a, aufgabe.b, aufgabe.op);
+    // Beim Zehnerübergang (3 Sterne) zeigt das Feld den Weg über die 10, darunter der Rechenweg
+    const weg = this.level.sterne === 3 ? zehnerWeg(aufgabe.a, aufgabe.b, aufgabe.op) : null;
+    const feld = zwanzigerfeld(aufgabe.a, aufgabe.b, aufgabe.op, { zehnerWeg: Boolean(weg) });
+    if (weg) this.hinweisText = this.text(mitte, 142, `Erst bis 10: ${weg.text}`, 13, ORANGE);
     const abstand = 11;
     const luecke = 4; // zwischen dem 5. und 6. Punkt, wie im Heft
     const breite = 9 * abstand + luecke;
     const links = mitte - breite / 2;
-    const oben = 120;
+    const oben = weg ? 114 : 120;
     const rahmen = this.merke(this.add.rectangle(mitte, oben + abstand / 2, breite + 14, 2 * abstand + 10, 0xffffff)
       .setStrokeStyle(1.5, 0x6b4a2b));
     const punkte = feld.map((art, i) => {
       const spalte = i % 10;
       const x = links + spalte * abstand + (spalte >= 5 ? luecke : 0);
       const y = oben + Math.floor(i / 10) * abstand;
-      const farbe = { erste: 0x3d7dd8, zweite: 0xf08a24, weg: 0x3d7dd8, leer: 0xffffff }[art];
+      const farbe = { erste: 0x3d7dd8, zweite: 0xf08a24, rest: 0x4caf50, weg: 0x3d7dd8, 'weg-rest': 0x3d7dd8, leer: 0xffffff }[art];
       const punkt = this.merke(this.add.circle(x, y, 4, farbe).setStrokeStyle(1, 0x6b4a2b));
-      if (art === 'weg') {
+      if (art === 'weg' || art === 'weg-rest') {
         punkt.setAlpha(0.45);
-        this.merke(this.add.line(0, 0, x - 4, y + 4, x + 4, y - 4, 0xc0392b).setOrigin(0).setLineWidth(1.5));
+        const strich = art === 'weg' ? 0xc0392b : 0x8e44ad;
+        this.merke(this.add.line(0, 0, x - 4, y + 4, x + 4, y - 4, strich).setOrigin(0).setLineWidth(1.5));
       }
       return punkt;
     });

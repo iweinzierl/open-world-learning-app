@@ -1,0 +1,49 @@
+name: Prüfung der Erreichbarkeit
+
+# Prüft Blumental von außen (Issue #16): /api/gesund, die Spielseite und die
+# Restlaufzeit des Zertifikats. Nach zwei Fehlschlägen hintereinander öffnet der
+# Lauf ein Issue mit Label „ausfall“, wenn alles wieder geht, schließt er es.
+# Näheres: docs/technik/betrieb.md, Abschnitt Monitoring.
+
+on:
+  schedule:
+    - cron: '17 */6 * * *'   # alle 360 Minuten (nicht zur vollen Stunde, da ist GitHub voll)
+  workflow_dispatch:
+    inputs:
+      adresse:
+        description: 'Andere Adresse prüfen (zum Testen), leer = die echte Seite'
+        required: false
+        default: ''
+
+permissions:
+  actions: read     # vorigen Lauf lesen („zweimal hintereinander“)
+  issues: write     # Issues öffnen, kommentieren, schließen
+  contents: read
+
+concurrency:
+  group: pruefung
+  cancel-in-progress: false
+
+jobs:
+  pruefen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Das Repo nutzt SHA-256-Objekt-IDs, actions/checkout scheitert daran (siehe ci.yml).
+      - name: Code holen
+        env:
+          REPO: ${{ github.repository }}
+          TOKEN: ${{ github.token }}
+        run: |
+          AUTH=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
+          git -c http.extraheader="AUTHORIZATION: basic $AUTH" \
+            clone --depth 1 --branch "${{ github.ref_name }}" "https://github.com/$REPO.git" .
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - name: Erreichbarkeit prüfen
+        env:
+          ADRESSE: ${{ inputs.adresse || 'https://learning.die-weinzierls.com' }}
+          GITHUB_TOKEN: ${{ github.token }}
+          ZUWEISEN: ${{ github.repository_owner }}
+        run: node tools/pruefung/lauf.mjs

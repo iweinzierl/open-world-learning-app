@@ -1,6 +1,7 @@
-# Einmalig von Hand, mit der internen IP des VPS statt HOST_IP (die IP steht nicht im Repo):
-#   sed 's/HOST_IP/10.0.0.5/' deploy/einmalig/postgres-host.yaml | kubectl apply -f -
-# Danach erreichen Pods PostgreSQL auf dem Host unter postgres-host:5432.
+# Einmalig von Hand, mit IP und Port von PostgreSQL auf dem Host statt HOST_IP und HOST_PORT
+# (beides steht nicht im Repo):
+#   sed -e 's/HOST_IP/10.0.0.5/' -e 's/HOST_PORT/5432/' deploy/einmalig/postgres-host.yaml | kubectl apply -f -
+# Danach erreichen Pods PostgreSQL auf dem Host unter postgres-host:5432, egal auf welchem Port es dort lauscht.
 apiVersion: v1
 kind: Service
 metadata:
@@ -10,7 +11,7 @@ spec:
   ports:
     - name: postgres
       port: 5432
-      targetPort: 5432
+      targetPort: HOST_PORT
 ---
 apiVersion: discovery.k8s.io/v1
 kind: EndpointSlice
@@ -22,7 +23,7 @@ metadata:
 addressType: IPv4
 ports:
   - name: postgres
-    port: 5432
+    port: HOST_PORT
     protocol: TCP
 endpoints:
   - addresses: ["HOST_IP"]

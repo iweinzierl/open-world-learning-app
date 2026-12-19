@@ -4,7 +4,7 @@ kind: Ingress
 metadata:
   name: blumental
   annotations:
-    cert-manager.io/cluster-issuer: letsencrypt
+    cert-manager.io/cluster-issuer: letsencrypt-prod
     traefik.ingress.kubernetes.io/router.middlewares: blumental-https@kubernetescrd,blumental-sicherheit@kubernetescrd
 spec:
   ingressClassName: traefik

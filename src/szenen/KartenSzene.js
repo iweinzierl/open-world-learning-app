@@ -6,6 +6,7 @@ import { orteAusTiled, bestimmeZiel } from '../karte/ziel.js';
 import { SPIELBARE_DUNGEONS } from './DungeonSzene.js';
 import { erzeugeKnopf, FARBEN } from '../ui/knopf.js';
 import { erzeugeMuenzzaehler } from '../ui/muenzzaehler.js';
+import { geschaffteSterne } from '../spielstand/sterne.js';
 
 // So schnell läuft Lia: Millisekunden pro Feld (4 Felder pro Sekunde).
 const SCHRITT_MS = 250;
@@ -13,9 +14,13 @@ const SCHRITT_MS = 250;
 const HUEPFER = 2;
 // So lange bleibt das Namensschild eines Ortes stehen.
 const SCHILD_MS = 2500;
+// Sterne über den Dungeons (Issue #20): geschafft gold, offen grau
+const STERN_GOLD = '#f2b600';
+const STERN_GRAU = '#b5ad9f';
 
 // Zeigt die Weltkarte. Antippen (oder Klicken) lässt Lia dorthin laufen (Issue #6).
 // An der Tür eines spielbaren Dungeons öffnet der Knopf ▶ den Dungeon (Issue #7).
+// Über jedem Dungeon zeigen drei Sterne, welche Stufen sie geschafft hat (Issue #20).
 export class KartenSzene extends Phaser.Scene {
   constructor() {
     super('KartenSzene');
@@ -59,6 +64,7 @@ export class KartenSzene extends Phaser.Scene {
       if (getroffen.length === 0) this.angetippt(zeiger); // Knöpfe haben Vorrang
     });
     this.muenzzaehler = erzeugeMuenzzaehler(this, this.registry.get('spielstand').muenzen);
+    this.zeigeSterne();
     this.cameras.main.setBounds(0, 0, karte.widthInPixels, karte.heightInPixels);
   }
 
@@ -128,6 +134,47 @@ export class KartenSzene extends Phaser.Scene {
   zeigeZielMarke(feld) {
     const mitte = this.feldMitte(feld);
     this.zielMarke.setPosition(mitte.x, mitte.y).setVisible(true);
+  }
+
+  // Drei Sterne über jedem spielbaren Dungeon. Eine Stufe, die sie gerade zum ersten Mal
+  // geschafft hat (neuerStern aus der DungeonSzene), springt nach kurzer Pause auf.
+  zeigeSterne() {
+    const spielstand = this.registry.get('spielstand');
+    const neu = this.registry.get('neuerStern');
+    this.registry.remove('neuerStern');
+    const kachel = this.karte.tileWidth;
+    for (const ort of this.orte) {
+      const lernbereich = this.welt.orte.find((o) => o.id === ort.id)?.lernbereich;
+      if (!SPIELBARE_DUNGEONS.has(lernbereich)) continue;
+      const geschafft = geschaffteSterne(spielstand, this.weltId, lernbereich);
+      const b = ort.bereich;
+      const x = Math.round((b.links + b.breite / 2) * kachel);
+      const y = Math.max(6, b.oben * kachel - 5);
+      const hintergrund = this.add.rectangle(0, 0, 30, 10, 0xfff6dc, 0.85).setStrokeStyle(1, 0x6b4a2b, 0.6);
+      const sterne = [1, 2, 3].map((stufe) => this.add.text((stufe - 2) * 9, 0, '★', {
+        fontFamily: 'Verdana, sans-serif', fontSize: '9px', color: geschafft.has(stufe) ? STERN_GOLD : STERN_GRAU,
+      }).setOrigin(0.5));
+      this.add.container(x, y, [hintergrund, ...sterne]).setDepth(8);
+      const istNeu = neu && neu.welt === this.weltId && neu.dungeon === lernbereich && geschafft.has(neu.sterne);
+      if (istNeu) this.neuerStern(sterne[neu.sterne - 1], x + (neu.sterne - 2) * 9, y);
+    }
+  }
+
+  neuerStern(stern, x, y) {
+    stern.setColor(STERN_GRAU);
+    this.time.delayedCall(500, () => {
+      stern.setColor(STERN_GOLD).setScale(0.2);
+      this.tweens.add({ targets: stern, scale: 2.2, duration: 260, ease: 'Back.easeOut', yoyo: true, hold: 350 });
+      for (let i = 0; i < 6; i++) {
+        const winkel = (i / 6) * Math.PI * 2;
+        const funke = this.add.text(x, y, '★', { fontFamily: 'Verdana, sans-serif', fontSize: '6px', color: STERN_GOLD })
+          .setOrigin(0.5).setDepth(9);
+        this.tweens.add({
+          targets: funke, x: x + Math.cos(winkel) * 16, y: y + Math.sin(winkel) * 12, alpha: 0,
+          delay: 150, duration: 600, ease: 'Quad.easeOut', onComplete: () => funke.destroy(),
+        });
+      }
+    });
   }
 
   // Namensschild über dem Gebäude, z. B. "Lese-Höhle"

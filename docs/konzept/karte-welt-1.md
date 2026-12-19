@@ -57,3 +57,12 @@ Gebäude stehen als Blöcke aus Großbuchstaben in der Skizze und müssen ihre f
 - Lia läuft nur waagerecht und senkrecht, 4 Felder pro Sekunde, mit kleinem Hüpfer. Eine blinkende Marke zeigt das Ziel.
 - Die Wegsuche (`src/karte/wegsuche.js`) und die Zielwahl (`src/karte/ziel.js`) brauchen kein Phaser. `npm test` tippt mit `tools/karte/pruefe-wegsuche.mjs` jedes Feld der Karte einmal an und prüft, dass jeder Weg lückenlos, begehbar und der kürzeste ist.
 - Tempo, Hüpfhöhe und Anzeigedauer des Namensschilds stehen oben in `src/szenen/KartenSzene.js`.
+
+## Sterne über den Dungeons (Issue #20)
+
+![Sterne auf der Karte und Haken in der Sterne-Auswahl](sterne-eingaenge.png)
+
+- Über Lese-Höhle, Schreib-Turm und Rechen-Mühle stehen immer drei kleine Sterne: geschaffte Stufen gold, offene grau.
+- Schafft sie eine Stufe zum ersten Mal, springt der neue Stern beim Zurückkommen auf die Karte auf und funkelt. Bei einer Wiederholung passiert das nicht.
+- In der Sterne-Auswahl im Dungeon haben geschaffte Stufen einen grünen Haken. Wählen kann sie weiter frei.
+- Die Sterne kommen aus `geschaffteSterne()` (`src/spielstand/sterne.js`): Level vom Server (`level`) plus die Ergebnisse auf dem Gerät, darin auch noch nicht gesendete. Die Server-Level bleiben im Browser-Cache, damit die Sterne auch offline nach dem Neuladen stimmen.

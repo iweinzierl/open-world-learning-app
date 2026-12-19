@@ -25,6 +25,10 @@ export function bereinige(daten) {
   if (Array.isArray(daten.ergebnisse)) {
     stand.ergebnisse = daten.ergebnisse.filter((e) => e && typeof e === 'object').slice(-MAX_ERGEBNISSE);
   }
+  // Vom Server: geschaffte Level je Welt, Dungeon und Sternestufe (bleibt offline für die Sterne erhalten, Issue #20)
+  if (Array.isArray(daten.level)) {
+    stand.level = daten.level.filter((l) => l && typeof l === 'object' && typeof l.dungeon === 'string');
+  }
   return stand;
 }
 

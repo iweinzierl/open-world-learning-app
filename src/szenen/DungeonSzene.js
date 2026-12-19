@@ -7,6 +7,7 @@ import { LESESCHRIFT } from '../ui/schrift.js';
 import { erzeugeFigur } from '../figur.js';
 import { zwanzigerfeld } from '../dungeon/zwanzigerfeld.js';
 import { erzeugeMuenzzaehler, MUENZ_TEXTUR } from '../ui/muenzzaehler.js';
+import { geschaffteSterne } from '../spielstand/sterne.js';
 import { silbenWoerter, silbenFarbe, zeilenUmbruch } from '../dungeon/silben.js';
 
 // Dungeons, die schon spielbar sind
@@ -187,6 +188,7 @@ export class DungeonSzene extends Phaser.Scene {
     this.leere();
     const mitte = this.scale.width / 2;
     this.text(mitte, 56, 'Wie schwer soll es sein?', 16);
+    const geschafft = geschaffteSterne(this.spielstand, this.weltId, this.dungeon);
     [1, 2, 3].forEach((sterne, i) => {
       const x = mitte + (i - 1) * 118;
       const knopf = this.merke(erzeugeKnopf(this, x, 130, 104, 96, STERN.repeat(sterne), () => this.starteLevel(sterne), {
@@ -198,6 +200,14 @@ export class DungeonSzene extends Phaser.Scene {
       }).setOrigin(0.5);
       if (beispiel.width > 92) beispiel.setScale(92 / beispiel.width);
       knopf.add(beispiel);
+      // Schon geschafft: grüner Haken oben rechts (Issue #20)
+      if (geschafft.has(sterne)) {
+        const haken = this.add.circle(42, -38, 9, 0x8fd16a).setStrokeStyle(1.5, 0x3e7d2a);
+        const zeichen = this.add.text(42, -38, '✓', {
+          fontFamily: SCHRIFT, fontSize: '12px', fontStyle: 'bold', color: '#1f3d14',
+        }).setOrigin(0.5);
+        knopf.add([haken, zeichen]);
+      }
     });
   }
 
@@ -557,8 +567,11 @@ export class DungeonSzene extends Phaser.Scene {
     this.leere();
     const mitte = this.scale.width / 2;
     const ergebnis = { welt: this.weltId, ...this.level.ergebnis };
+    // Zum ersten Mal geschafft? Dann springt der Stern auf der Karte auf (Issue #20)
+    const neu = !geschaffteSterne(this.spielstand, this.weltId, this.dungeon).has(this.level.sterne);
     // Gleich speichern, damit nichts verloren geht, wenn sie schnell weitertippt
     const verdient = this.spielstand.levelGeschafft(ergebnis);
+    if (neu) this.registry.set('neuerStern', { welt: this.weltId, dungeon: this.dungeon, sterne: this.level.sterne });
     this.registry.set('letztesErgebnis', ergebnis);
 
     const titel = this.text(mitte, 64, 'Geschafft!', 36, '#3e7d2a');

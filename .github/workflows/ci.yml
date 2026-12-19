@@ -8,6 +8,21 @@ on:
 jobs:
   pruefen:
     runs-on: ubuntu-latest
+    # Echte Datenbank für die Server-Tests (Issue #12)
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: blumental
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: blumental_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U blumental"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       # Das Repo nutzt SHA-256-Objekt-IDs. actions/checkout legt ein SHA-1-Repo an und
       # scheitert daran ("mismatched algorithms"); git clone erkennt das Format selbst.
@@ -25,7 +40,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Aufgaben prüfen
+      - name: Aufgaben, Spiel und Server prüfen (Server mit Datei und PostgreSQL)
+        env:
+          BLUMENTAL_TEST_DATENBANK: postgres://blumental:test@localhost:5432/blumental_test
         run: npm test
       - name: Karte neu erzeugen und vergleichen
         run: |

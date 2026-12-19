@@ -1,11 +1,8 @@
 // Spielstand im Spiel gegen den echten Server (Issue #11): Warteschlange, WLAN weg, genau einmal zählen.
-import { test } from 'node:test';
+import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { erzeugeServer } from '../app.js';
-import { dateiSpeicher } from '../speicher/datei.js';
+import { speicherArten } from './speicher-arten.js';
 import { speicherImArbeitsspeicher, Spielstand } from '../../src/spielstand/spielstand.js';
 import { ServerSpielstand, erzeugeSpielstand } from '../../src/spielstand/server.js';
 
@@ -28,79 +25,83 @@ function netzZu(app) {
   return netz;
 }
 
-async function mitServer(arbeit, ohneLogin = true) {
-  const ordner = await mkdtemp(join(tmpdir(), 'blumental-'));
-  const app = erzeugeServer({ speicher: await dateiSpeicher(join(ordner, 's.json')), ohneLogin });
+async function mitServer(art, arbeit, ohneLogin = true) {
+  await art.vorbereiten();
+  const app = erzeugeServer({ speicher: await art.neu(), ohneLogin });
   try {
     await arbeit(app);
   } finally {
     await app.close();
-    await rm(ordner, { recursive: true, force: true });
+    await art.aufraeumen();
   }
 }
 
-test('mit Server: Level geht an den Server, Münzen kommen vom Server', async () => {
-  await mitServer(async (app) => {
-    const netz = netzZu(app);
-    const stand = await erzeugeSpielstand(speicherImArbeitsspeicher(), { abrufen: netz.abrufen });
-    assert.ok(stand instanceof ServerSpielstand);
-    assert.equal(stand.konto.name, 'Lia');
-    stand.levelGeschafft(ergebnis(3));
-    assert.equal(stand.muenzen, 8, 'sofort hochzählen');
-    await stand.sende();
-    assert.equal(stand.warteschlange.length, 0);
-    assert.equal((await app.inject('/api/spielstand')).json().muenzen, 8);
+for (const art of speicherArten()) {
+  describe(`Speicher: ${art.name}`, { concurrency: false }, () => {
+    test('mit Server: Level geht an den Server, Münzen kommen vom Server', async () => {
+      await mitServer(art, async (app) => {
+        const netz = netzZu(app);
+        const stand = await erzeugeSpielstand(speicherImArbeitsspeicher(), { abrufen: netz.abrufen });
+        assert.ok(stand instanceof ServerSpielstand);
+        assert.equal(stand.konto.name, 'Test');
+        stand.levelGeschafft(ergebnis(3));
+        assert.equal(stand.muenzen, 8, 'sofort hochzählen');
+        await stand.sende();
+        assert.equal(stand.warteschlange.length, 0);
+        assert.equal((await app.inject('/api/spielstand')).json().muenzen, 8);
+      });
+    });
+
+    test('WLAN weg: Ergebnisse warten und kommen genau einmal an', async () => {
+      await mitServer(art, async (app) => {
+        const netz = netzZu(app);
+        const speicher = speicherImArbeitsspeicher();
+        const stand = await erzeugeSpielstand(speicher, { abrufen: netz.abrufen });
+        netz.an = false;
+        stand.levelGeschafft(ergebnis(1));
+        stand.levelGeschafft(ergebnis(2));
+        assert.equal(await stand.sende(), false);
+        assert.equal(stand.warteschlange.length, 2);
+        assert.equal(stand.muenzen, 13);
+
+        // Neustart des Spiels ohne Netz: Warteschlange und Münzen sind noch da
+        const nachNeustart = new ServerSpielstand(speicher, { abrufen: netz.abrufen });
+        assert.equal(nachNeustart.warteschlange.length, 2);
+        assert.equal(nachNeustart.muenzen, 13);
+
+        netz.an = true;
+        assert.equal(await nachNeustart.sende(), true);
+        assert.equal(await nachNeustart.sende(), true, 'nochmal senden schadet nicht');
+        assert.equal((await app.inject('/api/spielstand')).json().muenzen, 13);
+        await nachNeustart.laden();
+        assert.equal(nachNeustart.muenzen, 13);
+      });
+    });
+
+    test('Antwort geht verloren: erneutes Senden zählt nicht doppelt', async () => {
+      await mitServer(art, async (app) => {
+        const netz = netzZu(app);
+        const stand = await erzeugeSpielstand(speicherImArbeitsspeicher(), { abrufen: netz.abrufen });
+        // Der Server bekommt die Meldung, aber die Antwort kommt nicht beim Tablet an
+        const echt = netz.abrufen;
+        let einmal = true;
+        netz.abrufen = async (url, o) => {
+          const r = await echt(url, o);
+          if (o?.method === 'PUT' && einmal) { einmal = false; throw new TypeError('Verbindung abgebrochen'); }
+          return r;
+        };
+        stand.abrufen = netz.abrufen;
+        stand.levelGeschafft(ergebnis(2));
+        await stand.sende();
+        assert.equal(stand.warteschlange.length, 1, 'Meldung bleibt liegen');
+        await stand.sende();
+        assert.equal(stand.warteschlange.length, 0);
+        assert.equal((await app.inject('/api/spielstand')).json().muenzen, 7, 'nur einmal gezählt');
+        assert.equal(stand.muenzen, 7);
+      });
+    });
   });
-});
-
-test('WLAN weg: Ergebnisse warten und kommen genau einmal an', async () => {
-  await mitServer(async (app) => {
-    const netz = netzZu(app);
-    const speicher = speicherImArbeitsspeicher();
-    const stand = await erzeugeSpielstand(speicher, { abrufen: netz.abrufen });
-    netz.an = false;
-    stand.levelGeschafft(ergebnis(1));
-    stand.levelGeschafft(ergebnis(2));
-    assert.equal(await stand.sende(), false);
-    assert.equal(stand.warteschlange.length, 2);
-    assert.equal(stand.muenzen, 13);
-
-    // Neustart des Spiels ohne Netz: Warteschlange und Münzen sind noch da
-    const nachNeustart = new ServerSpielstand(speicher, { abrufen: netz.abrufen });
-    assert.equal(nachNeustart.warteschlange.length, 2);
-    assert.equal(nachNeustart.muenzen, 13);
-
-    netz.an = true;
-    assert.equal(await nachNeustart.sende(), true);
-    assert.equal(await nachNeustart.sende(), true, 'nochmal senden schadet nicht');
-    assert.equal((await app.inject('/api/spielstand')).json().muenzen, 13);
-    await nachNeustart.laden();
-    assert.equal(nachNeustart.muenzen, 13);
-  });
-});
-
-test('Antwort geht verloren: erneutes Senden zählt nicht doppelt', async () => {
-  await mitServer(async (app) => {
-    const netz = netzZu(app);
-    const stand = await erzeugeSpielstand(speicherImArbeitsspeicher(), { abrufen: netz.abrufen });
-    // Der Server bekommt die Meldung, aber die Antwort kommt nicht beim Tablet an
-    const echt = netz.abrufen;
-    let einmal = true;
-    netz.abrufen = async (url, o) => {
-      const r = await echt(url, o);
-      if (o?.method === 'PUT' && einmal) { einmal = false; throw new TypeError('Verbindung abgebrochen'); }
-      return r;
-    };
-    stand.abrufen = netz.abrufen;
-    stand.levelGeschafft(ergebnis(2));
-    await stand.sende();
-    assert.equal(stand.warteschlange.length, 1, 'Meldung bleibt liegen');
-    await stand.sende();
-    assert.equal(stand.warteschlange.length, 0);
-    assert.equal((await app.inject('/api/spielstand')).json().muenzen, 7, 'nur einmal gezählt');
-    assert.equal(stand.muenzen, 7);
-  });
-});
+}
 
 test('ohne Server oder ohne Anmeldung: Spielstand nur auf dem Gerät', async () => {
   const ohneNetz = await erzeugeSpielstand(speicherImArbeitsspeicher(), { abrufen: async () => { throw new TypeError('kein Netz'); } });
@@ -109,7 +110,7 @@ test('ohne Server oder ohne Anmeldung: Spielstand nur auf dem Gerät', async () 
     abrufen: async () => ({ ok: true, status: 200, headers: { get: () => 'text/html' }, json: async () => { throw new Error('kein JSON'); } }),
   });
   assert.ok(!htmlStattApi.mitServer, 'Vorschau-Server liefert HTML statt API');
-  await mitServer(async (app) => {
+  await mitServer(speicherArten()[0], async (app) => {
     const stand = await erzeugeSpielstand(speicherImArbeitsspeicher(), { abrufen: netzZu(app).abrufen });
     assert.ok(!stand.mitServer, '401 heißt: nur auf dem Gerät');
   }, false);

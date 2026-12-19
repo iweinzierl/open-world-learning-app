@@ -208,9 +208,11 @@ npm run dev
 | `npm run spielen` | Spiel bauen und fürs Tablet im WLAN starten, mit QR-Code |
 | `npm run dev` | Spiel mit automatischem Neuladen starten (leitet `/api` an `npm run server` weiter) |
 | `BLUMENTAL_OHNE_LOGIN=1 npm run server` | Spiel bauen und mit Server und API auf Port 3000 starten, Spielstand in `daten/spielstand.json` |
+| `DATABASE_URL=postgres://… BLUMENTAL_OHNE_LOGIN=1 npm run server` | Dasselbe mit PostgreSQL; die Tabellen legt der Server beim Start selbst an |
 | `npm run build` | Spiel für den Server nach `dist/` bauen |
 | `npm run preview` | Gebautes Spiel aus `dist/` ansehen |
 | `npm test` | Aufgaben, Wegsuche, Level-Ablauf, Spielstand und Server prüfen |
+| `BLUMENTAL_TEST_DATENBANK=postgres://… npm test` | Server-Tests zusätzlich mit PostgreSQL. **Die Datenbank wird dabei geleert**, nur eine eigene Test-Datenbank nehmen |
 | `python3 tools/karte/erzeuge-karte.py` | Karte aus der Textskizze neu erzeugen |
 
 **Ordner**

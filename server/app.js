@@ -6,8 +6,6 @@ import { existsSync } from 'node:fs';
 import { muenzenFuer } from '../src/spielstand/muenzen.js';
 import { WELTEN, aufgabenProLevel } from './regeln.js';
 
-// Bis zum richtigen Login (#13): ein festes Testkonto, nur mit BLUMENTAL_OHNE_LOGIN=1
-export const TESTKONTO = Object.freeze({ id: 1, name: 'Lia', rolle: 'kind' });
 
 const fehler = (antwort, code, text, meldung) => antwort.code(code).send({ fehler: text, ...(meldung && { meldung }) });
 
@@ -20,11 +18,14 @@ export function erzeugeServer({ speicher, ohneLogin = false, spielOrdner = null,
   });
 
   // ---------- Anmeldung (vorläufig) ----------
+  // Bis zum richtigen Login (#13): ein Testkonto ohne Passwort, nur mit BLUMENTAL_OHNE_LOGIN=1
+  let testkonto = null;
   app.decorateRequest('konto', null);
   app.addHook('preHandler', async (anfrage, antwort) => {
     if (!anfrage.url.startsWith('/api/') || anfrage.url === '/api/gesund') return;
     if (!ohneLogin) return fehler(antwort, 401, 'anmeldung');
-    anfrage.konto = TESTKONTO;
+    testkonto ??= await speicher.testkonto();
+    anfrage.konto = testkonto;
   });
 
   // ---------- Endpunkte ----------

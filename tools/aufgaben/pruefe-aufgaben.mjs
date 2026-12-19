@@ -8,7 +8,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { erzeugeLevel, hatZehneruebergang, DUNGEONS } from '../../src/aufgaben/aufgaben.js';
+import { erzeugeLevel, hatZehneruebergang, zehnerWeg, DUNGEONS } from '../../src/aufgaben/aufgaben.js';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const lade = (datei) => JSON.parse(readFileSync(join(REPO, 'content/aufgaben', datei), 'utf8'));
@@ -65,6 +65,7 @@ for (const b of [...daten.schreiben.selbstlaute, ...daten.schreiben.mitlaute]) {
 // ---------- Erzeugte Aufgaben ----------
 const RUNDEN = 1000;
 const statistik = [];
+const lueckenGesamt = {};
 for (const dungeon of DUNGEONS) {
   for (const sterne of [1, 2, 3]) {
     let aufgaben = 0;
@@ -77,6 +78,11 @@ for (const dungeon of DUNGEONS) {
         break;
       }
       const texte = level.map((a) => a.text || a.wort || a.loesung);
+      if (dungeon === 'rechnen') {
+        const plus = level.filter((a) => a.op === '+').length;
+        pruefe(plus >= 2 && level.length - plus >= 2, `rechnen ${sterne}: Plus und Minus nicht je 2-mal (${texte})`);
+        lueckenGesamt[sterne] = (lueckenGesamt[sterne] ?? 0) + level.filter((a) => a.luecke).length;
+      }
       pruefe(new Set(texte).size === level.length, `${dungeon} ${sterne}: Aufgabe doppelt im Level (${texte})`);
       for (const a of level) {
         aufgaben++;
@@ -90,7 +96,15 @@ for (const dungeon of DUNGEONS) {
           const ue = hatZehneruebergang(a.a, a.b, a.op);
           pruefe(a.ergebnis >= 0 && a.ergebnis <= st.zahlenraum, `${a.text}: Ergebnis außerhalb des Zahlenraums`);
           pruefe(Math.max(a.a, a.b) <= st.zahlenraum, `${a.text}: Zahl außerhalb des Zahlenraums`);
-          pruefe(a.antworten[a.richtig] === (a.op === '+' ? a.a + a.b : a.a - a.b), `${a.text}: falsches Ergebnis`);
+          pruefe(a.ergebnis === (a.op === '+' ? a.a + a.b : a.a - a.b), `${a.text}: falsches Ergebnis`);
+          pruefe(a.antworten[a.richtig] === (a.luecke ? a.b : a.ergebnis), `${a.text}: falsche richtige Antwort`);
+          pruefe(a.a >= 1 && a.b >= 1 && a.ergebnis >= 1, `${a.text}: Aufgabe mit 0`);
+          if (a.luecke) pruefe(a.text === `${a.a} ${a.op === '+' ? '+' : '−'} _ = ${a.ergebnis}`, `${a.text}: Lückenaufgabe falsch geschrieben`);
+          if (ue) {
+            const weg = zehnerWeg(a.a, a.b, a.op);
+            pruefe(weg && weg.bisZehn >= 1 && weg.rest >= 1 && weg.bisZehn + weg.rest === a.b, `${a.text}: Rechenweg passt nicht`);
+            pruefe(weg && (a.op === '+' ? a.a + weg.bisZehn : a.a - weg.bisZehn) === 10, `${a.text}: Rechenweg führt nicht über die 10`);
+          }
           if (st.zehneruebergang !== null) pruefe(ue === st.zehneruebergang, `${a.text}: Zehnerübergang passt nicht zu ${sterne} Sternen`);
           pruefe(a.antworten.every((z) => z >= 0), `${a.text}: negative Antwort`);
         }
@@ -113,6 +127,16 @@ for (const dungeon of DUNGEONS) {
     statistik.push(`${dungeon.padEnd(10)} ${sterne} Stern${sterne > 1 ? 'e' : ' '}: ${aufgaben} Aufgaben geprüft`);
   }
 }
+
+// Etwa jede dritte Rechenaufgabe ist eine Lückenaufgabe
+for (const [sterne, zahl] of Object.entries(lueckenGesamt)) {
+  const anteil = zahl / (RUNDEN * 5);
+  pruefe(anteil > 0.25 && anteil < 0.42, `rechnen ${sterne}: Anteil Lückenaufgaben ${anteil.toFixed(2)}`);
+}
+// Zehnerübergang: Beispiele
+pruefe(hatZehneruebergang(8, 5, '+') && hatZehneruebergang(13, 6, '-'), 'Zehnerübergang: 8 + 5 und 13 − 6 gehen über die 10');
+pruefe(!hatZehneruebergang(10, 3, '-') && !hatZehneruebergang(20, 5, '-') && !hatZehneruebergang(4, 6, '+'), 'Zehnerübergang: 10 − 3, 20 − 5 und 4 + 6 gehen nicht über die 10');
+pruefe(zehnerWeg(8, 5, '+')?.text === '8 + 2 + 3' && zehnerWeg(13, 6, '-')?.text === '13 − 3 − 3', 'Rechenweg 8 + 2 + 3 bzw. 13 − 3 − 3');
 
 const einzigartig = [...new Set(fehler)];
 if (einzigartig.length) {

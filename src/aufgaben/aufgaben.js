@@ -121,32 +121,66 @@ function schreibAufgabe(sterne, daten, zufall, schonGenutzt) {
 
 // ---------- Rechnen ----------
 
+// Zehnerübergang im Zahlenraum bis 20: Plus über die 10 (8 + 5), Minus unter die 10 (13 − 6).
+// 10 − 3 oder 20 − 5 überschreiten die 10 nicht und zählen deshalb nicht.
 export function hatZehneruebergang(a, b, op) {
-  return op === '+' ? (a % 10) + b > 10 : a % 10 < b;
+  return op === '+' ? a < 10 && a + b > 10 : a > 10 && a - b < 10;
 }
 
-function rechenAufgabe(sterne, daten, zufall, schonGenutzt) {
+// Rechenweg "Erst bis 10" beim Zehnerübergang (Issue #19): 8 + 5 = 8 + 2 + 3, 13 − 6 = 13 − 3 − 3
+export function zehnerWeg(a, b, op) {
+  if (!hatZehneruebergang(a, b, op)) return null;
+  const bisZehn = op === '+' ? 10 - a : a - 10;
+  const rest = b - bisZehn;
+  const zeichen = op === '+' ? '+' : '−';
+  return { bisZehn, rest, text: `${a} ${zeichen} ${bisZehn} ${zeichen} ${rest}` };
+}
+
+// Plant die Rechenarten eines Levels: von Plus und Minus je mindestens 2 (Issue #19)
+function rechenPlan(stufe, anzahl, zufall) {
+  const arten = stufe.rechenarten;
+  const plan = [];
+  if (arten.length > 1) for (const op of arten) plan.push(op, op);
+  while (plan.length < anzahl) plan.push(waehle(arten, zufall));
+  return mische(plan.slice(0, anzahl), zufall);
+}
+
+// Wie viele Lückenaufgaben (4 + _ = 10) ein Level bekommt: im Mittel anteil × anzahl
+function lueckenZahl(anteil, anzahl, zufall) {
+  return Math.min(anzahl, Math.floor(anzahl * anteil + zufall()));
+}
+
+function rechenAufgabe(sterne, daten, zufall, schonGenutzt, { op: festesOp, luecke = false } = {}) {
   const regeln = daten.rechnen;
   const stufe = regeln.stufen[String(sterne)];
   const n = regeln.antworten || 3;
   const zr = stufe.zahlenraum;
   const bMax = stufe.zweiter_hoechstens || (zr === 10 ? 10 : 9);
   for (let versuch = 0; versuch < 10000; versuch++) {
-    const op = waehle(stufe.rechenarten, zufall);
+    const op = festesOp || waehle(stufe.rechenarten, zufall);
     const a = zufallsZahl(stufe.erster_mindestens, zr, zufall);
     const b = zufallsZahl(1, bMax, zufall);
     const ergebnis = op === '+' ? a + b : a - b;
-    if (ergebnis < 0 || ergebnis > zr) continue;
+    // Keine 0: weder als Zahl noch als Ergebnis
+    if (ergebnis < 1 || ergebnis > zr) continue;
     if (stufe.zehneruebergang !== null && hatZehneruebergang(a, b, op) !== stufe.zehneruebergang) continue;
-    const text = `${a} ${op === '-' ? '−' : '+'} ${b}`;
-    if (schonGenutzt.has(text)) continue;
-    schonGenutzt.add(text);
+    const zeichen = op === '-' ? '−' : '+';
+    const schluessel = `${a} ${zeichen} ${b}`;
+    if (schonGenutzt.has(schluessel)) continue;
+    schonGenutzt.add(schluessel);
+    const grund = { dungeon: 'rechnen', sterne, art: 'rechnen', a, b, op, ergebnis };
+    if (luecke) {
+      // Ergänzen: die zweite Zahl fehlt. Falsche Antworten nah dran, dazu das Ergebnis selbst
+      const kandidaten = [b + 1, b - 1, b + 2, b - 2, ergebnis].filter((z) => z >= 1 && z <= 20);
+      const falsche = falscheAus(kandidaten, b, n - 1, zufall);
+      return { ...grund, luecke: true, text: `${a} ${zeichen} _ = ${ergebnis}`, ...auswahl(b, falsche, zufall) };
+    }
     // Falsche Antworten nah an der richtigen, dazu das Ergebnis der anderen Rechenart
     const anders = op === '+' ? a - b : a + b;
     const kandidaten = [ergebnis + 1, ergebnis - 1, ergebnis + 2, ergebnis - 2, anders]
-      .filter((z) => z >= 0 && z <= 20);
+      .filter((z) => z >= 1 && z <= 20);
     const falsche = falscheAus(kandidaten, ergebnis, n - 1, zufall);
-    return { dungeon: 'rechnen', sterne, art: 'rechnen', text, a, b, op, ergebnis, ...auswahl(ergebnis, falsche, zufall) };
+    return { ...grund, text: schluessel, ...auswahl(ergebnis, falsche, zufall) };
   }
   throw new Error('Keine passende Rechenaufgabe für ' + sterne + ' Sterne gefunden');
 }
@@ -162,6 +196,13 @@ export function erzeugeLevel(dungeon, sterne, daten, zufall = Math.random) {
   const anzahl = daten[ANZAHL_QUELLE[dungeon]].aufgaben_pro_level || 5;
   const schonGenutzt = new Set();
   const level = [];
+  if (dungeon === 'rechnen') {
+    const stufe = daten.rechnen.stufen[String(sterne)];
+    const plan = rechenPlan(stufe, anzahl, zufall);
+    const luecken = new Set(mische([...plan.keys()], zufall).slice(0, lueckenZahl(daten.rechnen.luecken_anteil ?? 0, anzahl, zufall)));
+    plan.forEach((op, i) => level.push(rechenAufgabe(sterne, daten, zufall, schonGenutzt, { op, luecke: luecken.has(i) })));
+    return level;
+  }
   for (let i = 0; i < anzahl; i++) level.push(erzeuger(sterne, daten, zufall, schonGenutzt));
   return level;
 }

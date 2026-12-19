@@ -1,4 +1,18 @@
-# Dungeon „Rechnen“: die Rechen-Mühle (Issue #7)
+# Dungeon „Rechnen“: die Rechen-Mühle (Issue #7, ausgebaut in #19)
+
+![Rechen-Mühle: Ergänzungsaufgabe mit Hinweis „Erst bis 10“](rechen-muehle.png)
+
+## Aufgaben (Issue #19)
+
+| Sterne | Aufgaben | Beispiel auf dem Knopf |
+| --- | --- | --- |
+| 1 | Plus und Minus bis 10 | 3 + 4 |
+| 2 | bis 20 ohne Zehnerübergang, erste Zahl ab 11 | 14 + 3 |
+| 3 | bis 20 mit Zehnerübergang (über die 10: 8 + 5, unter die 10: 13 − 6) | 8 + 5 |
+
+- In jedem Level kommen Plus und Minus je mindestens 2-mal vor. Keine Aufgabe enthält eine 0, keine kommt doppelt.
+- Etwa jede dritte Aufgabe ist eine **Ergänzungsaufgabe**: 4 + _ = 10, 15 − _ = 12. Die Lücke ist ein gelbes Kästchen, nach der richtigen Antwort steht die Zahl grün darin. Anteil in `content/aufgaben/rechnen.json` (`luecken_anteil`).
+- **Hinweis „Erst bis 10“ bei 3 Sternen:** Beim 2. Fehler zeigt das Zwanzigerfeld den Weg über die 10. Bei Plus wird erst bis 10 aufgefüllt (orange), der Rest ist grün. Bei Minus wird erst bis 10 weggenommen (rot durchgestrichen), der Rest lila. Darunter steht der Rechenweg, z. B. „Erst bis 10: 8 + 2 + 3“.
 
 ## Ablauf
 

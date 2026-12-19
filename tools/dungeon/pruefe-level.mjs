@@ -39,7 +39,7 @@ for (const dungeon of SPIELBAR) for (const sterne of [1, 2, 3]) {
       pruefe(a.antworten.length === 3 && new Set(a.antworten).size === 3, `${name}: ${a.text} braucht 3 verschiedene Antworten`);
       const richtigeAntwort = a.antworten[a.richtig];
       pruefe(a.antworten.filter((z) => z === richtigeAntwort).length === 1, `${name}: ${a.text} hat nicht genau eine richtige Antwort`);
-      if (dungeon === 'rechnen') pruefe(richtigeAntwort === a.ergebnis, `${name}: ${a.text} = ${richtigeAntwort}?`);
+      if (dungeon === 'rechnen') pruefe(richtigeAntwort === (a.luecke ? a.b : a.ergebnis), `${name}: ${a.text} -> ${richtigeAntwort}?`);
       if (dungeon === 'schreiben') {
         pruefe(a.art === 'luecke' && a.silben.join('') === a.wort, `${name}: Lücke ${a.anzeige} passt nicht zu den Silben`);
         pruefe(richtigeAntwort === a.wort[a.stelle], `${name}: ${a.anzeige} -> ${richtigeAntwort}?`);

@@ -5,6 +5,7 @@ import { rasterAusTiled } from '../karte/wegsuche.js';
 import { orteAusTiled, bestimmeZiel } from '../karte/ziel.js';
 import { SPIELBARE_DUNGEONS } from './DungeonSzene.js';
 import { erzeugeKnopf, FARBEN } from '../ui/knopf.js';
+import { erzeugeMuenzzaehler } from '../ui/muenzzaehler.js';
 
 // So schnell läuft Lia: Millisekunden pro Feld (4 Felder pro Sekunde).
 const SCHRITT_MS = 250;
@@ -57,6 +58,7 @@ export class KartenSzene extends Phaser.Scene {
     this.input.on('pointerdown', (zeiger, getroffen) => {
       if (getroffen.length === 0) this.angetippt(zeiger); // Knöpfe haben Vorrang
     });
+    this.muenzzaehler = erzeugeMuenzzaehler(this, this.registry.get('spielstand').muenzen);
     this.cameras.main.setBounds(0, 0, karte.widthInPixels, karte.heightInPixels);
   }
 

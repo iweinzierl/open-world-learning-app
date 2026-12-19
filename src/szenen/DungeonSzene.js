@@ -5,6 +5,7 @@ import { Level } from '../dungeon/level.js';
 import { erzeugeKnopf, FARBEN } from '../ui/knopf.js';
 import { erzeugeFigur } from '../figur.js';
 import { zwanzigerfeld } from '../dungeon/zwanzigerfeld.js';
+import { erzeugeMuenzzaehler, MUENZ_TEXTUR } from '../ui/muenzzaehler.js';
 
 // Dungeons, die schon spielbar sind (Lese-Höhle und Schreib-Turm folgen in Phase 2).
 export const SPIELBARE_DUNGEONS = new Set(['rechnen']);
@@ -48,6 +49,9 @@ export class DungeonSzene extends Phaser.Scene {
     this.add.text(this.scale.width / 2, 20, this.titel, {
       fontFamily: SCHRIFT, fontSize: '16px', fontStyle: 'bold', color: '#3b2a1a',
     }).setOrigin(0.5);
+
+    this.spielstand = this.registry.get('spielstand');
+    this.muenzzaehler = erzeugeMuenzzaehler(this, this.spielstand.muenzen);
 
     // Lia steht unten links und freut sich mit
     this.lia = erzeugeFigur(this, 18, 222, INHALTE.figur).setScale(2).setDepth(5);
@@ -264,17 +268,52 @@ export class DungeonSzene extends Phaser.Scene {
   zeigeGeschafft() {
     this.leere();
     const mitte = this.scale.width / 2;
-    const titel = this.text(mitte, 80, 'Geschafft!', 40, '#3e7d2a');
+    const ergebnis = this.level.ergebnis;
+    // Gleich speichern, damit nichts verloren geht, wenn sie schnell weitertippt
+    const verdient = this.spielstand.levelGeschafft(ergebnis);
+    this.registry.set('letztesErgebnis', ergebnis);
+
+    const titel = this.text(mitte, 64, 'Geschafft!', 36, '#3e7d2a');
     titel.setScale(0.3);
     this.tweens.add({ targets: titel, scale: 1, duration: 400, ease: 'Back.easeOut' });
+    this.text(mitte, 100, STERN.repeat(this.level.sterne), 22, GOLD);
     this.sternenRegen();
     this.liaHuepft();
-    this.text(mitte, 130, STERN.repeat(this.level.sterne), 28, '#e0a000');
-    this.merke(erzeugeKnopf(this, mitte, 190, 150, 44, 'Zur Karte', () => this.zurKarte(), {
+
+    // Münzreihe: erst eine Münze je Aufgabe, nach einer Lücke der Bonus mit Stern
+    const abstand = 22;
+    const luecke = 14;
+    const anzahl = verdient.aufgaben + verdient.bonus;
+    const breite = (anzahl - 1) * abstand + (verdient.bonus ? luecke : 0);
+    const links = mitte - breite / 2;
+    const y = 138;
+    const muenzen = [];
+    for (let i = 0; i < anzahl; i++) {
+      const istBonus = i >= verdient.aufgaben;
+      const x = links + i * abstand + (istBonus ? luecke : 0);
+      const muenze = this.merke(this.add.image(x, y, MUENZ_TEXTUR).setScale(0).setDepth(12));
+      this.tweens.add({ targets: muenze, scale: 1.6, delay: 500 + i * 90, duration: 200, ease: 'Back.easeOut' });
+      if (istBonus) {
+        const stern = this.text(x, y - 15, STERN, 10, GOLD).setAlpha(0);
+        this.tweens.add({ targets: stern, alpha: 1, delay: 500 + i * 90, duration: 200 });
+      }
+      muenzen.push(muenze);
+    }
+    const plus = this.text(mitte, y + 24, '+' + verdient.summe, 16, '#8a5a00').setAlpha(0);
+    this.tweens.add({ targets: plus, alpha: 1, delay: 500 + anzahl * 90, duration: 200 });
+
+    // Danach fliegen die Münzen nacheinander in den Zähler oben rechts
+    const ziel = this.muenzzaehler.ziel();
+    muenzen.forEach((muenze, i) => {
+      this.tweens.add({
+        targets: muenze, x: ziel.x, y: ziel.y, scale: 1.5, delay: 1500 + anzahl * 90 + i * 150, duration: 420,
+        ease: 'Quad.easeIn', onComplete: () => { muenze.setVisible(false); this.muenzzaehler.plus(1); },
+      });
+    });
+
+    this.merke(erzeugeKnopf(this, mitte, 206, 150, 40, 'Zur Karte', () => this.zurKarte(), {
       schrift: 18, farben: FARBEN.aktion,
     }));
-    // Für Münzen (#9) und Speichern (Phase 1b)
-    this.registry.set('letztesErgebnis', this.level.ergebnis);
   }
 
   zurKarte() {

@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { INHALTE, BILDER } from '../inhalte.js';
 import { FIGUREN_TEXTUR } from '../figur.js';
+import { erzeugeMuenzTextur } from '../ui/muenzzaehler.js';
+import { Spielstand, browserSpeicher } from '../spielstand/spielstand.js';
 
 // Lädt Grafiken und Karte und zeigt dabei einen Ladebalken.
 export class LadeSzene extends Phaser.Scene {
@@ -28,6 +30,9 @@ export class LadeSzene extends Phaser.Scene {
   }
 
   create() {
+    erzeugeMuenzTextur(this);
+    // Ein Spielstand für das ganze Spiel (Münzen, Ergebnisse), im Browser gespeichert
+    this.registry.set('spielstand', new Spielstand(browserSpeicher()));
     this.scene.start('KartenSzene', { weltId: 'welt-1' });
   }
 }

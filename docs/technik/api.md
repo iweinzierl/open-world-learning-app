@@ -62,7 +62,7 @@ Content-Type: application/json
 { "muenzenNeu": 6, "muenzen": 48, "besteRichtige": 5, "geloest": true }
 ```
 
-Die Münzregel steht in Issue #9 noch aus. Vorschlag: 1 Münze je richtige Aufgabe, dazu ein Bonus von 1 bis 3 Münzen (je nach Sternen), wenn das Level gelöst ist. Münzen gibt es nur für gespielte Level, nie Abzug (Roadmap).
+Münzregel (Issue #9, `src/spielstand/muenzen.js`): 1 Münze je gelöste Aufgabe, auch mit Hinweis, dazu 1 Münze Bonus je Stern, also 6 bis 8 Münzen pro Level. Münzen gibt es nur für fertige Level und bei jeder Wiederholung, abgezogen wird nie etwas. Der Server nutzt dieselbe Regel.
 
 Ungültige Werte (unbekannte Welt oder unbekannter Dungeon, mehr Richtige als Aufgaben): `400`.
 

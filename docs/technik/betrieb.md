@@ -139,5 +139,31 @@ Hinter dem Ingress ist `BLUMENTAL_HINTER_PROXY=1` gesetzt (`deploy/deployment.ya
 ## Monitoring
 
 - Kubernetes nimmt den Pod aus dem Verkehr, wenn `/api/gesund` nicht antwortet (z. B. Datenbank weg), und startet ihn neu, wenn der Port nicht mehr antwortet.
-- Eine externe Prüfung (Issue #16) ruft alle 5 Minuten `https://learning.die-weinzierls.com/api/gesund` auf und meldet Ausfälle.
-- Logs: `kubectl -n blumental logs deploy/blumental`. Der Server schreibt keine Passwörter, Tokens oder Cookies ins Log.
+
+### Prüfung von außen (Issue #16)
+
+Der Workflow `.github/workflows/pruefung.yml` läuft alle 360 Minuten auf GitHub, also außerhalb des VPS (Skript: `tools/pruefung/lauf.mjs`). Er prüft:
+
+- `https://learning.die-weinzierls.com/api/gesund` antwortet innerhalb von 10 Sekunden mit `{"ok":true}` (Server, Pod und Datenbank),
+- die Spielseite `/` liefert 200 und enthält „Blumental“,
+- das Zertifikat ist noch mindestens 14 Tage gültig.
+
+Was dann passiert:
+
+| Lage | Folge |
+|---|---|
+| Ein Lauf schlägt fehl | Lauf im Actions-Tab rot, sonst nichts (ein Aussetzer löst keinen Alarm aus) |
+| Zwei Läufe hintereinander schlagen fehl | Issue „Blumental nicht erreichbar“ mit Label `ausfall`, dem Repo-Besitzer zugewiesen. GitHub schickt dazu eine Mail bzw. Push-Nachricht |
+| Weiter nicht erreichbar | Kein weiteres Issue, solange eins mit `ausfall` offen ist |
+| Wieder erreichbar | Kommentar mit der Dauer des Ausfalls, Issue wird geschlossen |
+| Zertifikat < 14 Tage gültig | Einmal ein Issue mit Label `zertifikat`; nach der Erneuerung schließt die Prüfung es |
+
+„Zweimal hintereinander“ liest die Prüfung am Ergebnis des vorigen Laufs ab, sie braucht keinen eigenen Speicher. Damit die Nachricht ankommt, muss in den GitHub-Einstellungen unter Notifications „Assigned“ bzw. „Participating“ für E-Mail oder die Mobile-App eingeschaltet sein.
+
+Von Hand starten: Actions → „Prüfung der Erreichbarkeit“ → Run workflow. Im Feld `adresse` lässt sich zum Testen eine andere Adresse eintragen (z. B. `https://gibt-es-nicht.die-weinzierls.com`). Zwei Testläufe dagegen öffnen ein Issue, ein Lauf ohne Adresse schließt es wieder.
+
+Grenzen: GitHub startet geplante Läufe nicht auf die Minute, unter Last auch 10–20 Minuten später. In öffentlichen Repos schaltet GitHub geplante Workflows nach 60 Tagen ohne Commit ab (mit Mail vorher); dann unter Actions wieder einschalten. Ob das Internet zu Hause geht, sieht eine Prüfung von außen nicht.
+
+### Logs
+
+`kubectl -n blumental logs deploy/blumental`. Der Server schreibt keine Passwörter, Tokens oder Cookies ins Log.

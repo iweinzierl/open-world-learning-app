@@ -19,6 +19,10 @@ spec:
         app: blumental
     spec:
       automountServiceAccountToken: false
+      # Zugang zu ghcr.io (Secret ghcr, von Hand angelegt). Auf dem VPS scheitern anonyme Pulls von ghcr.io
+      # mit 403, obwohl das Paket öffentlich ist. Fehlt das Secret, versucht Kubernetes es ohne.
+      imagePullSecrets:
+        - name: ghcr
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000 # Benutzer "node" im Image

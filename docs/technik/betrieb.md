@@ -22,6 +22,7 @@ Hinweis: Das Repo nutzt SHA-256-Objekt-IDs. `actions/checkout` scheitert daran, 
 | `Service postgres-host` + `EndpointSlice` | `deploy/einmalig/postgres-host.yaml` | Fester Name für PostgreSQL auf dem Host. Die IP steht nicht im Repo |
 | `ServiceAccount deployer` + `Role` | `deploy/einmalig/deployer.yaml` | Zugang für GitHub Actions, nur im Namespace `blumental` |
 | `Secret blumental` | von Hand | `DATABASE_URL` |
+| `Secret ghcr` | von Hand | Zugang zu ghcr.io zum Laden des Images (Token nur mit `read:packages`) |
 
 Was unter `deploy/einmalig/` liegt, richtest du einmal von Hand ein. Der Workflow fasst es nicht an.
 
@@ -68,6 +69,13 @@ Firewall: den Port von PostgreSQL (Standard 5432) von außen sperren, z. B. `sud
 sed -e 's/HOST_IP/10.0.0.5/' -e 's/HOST_PORT/5432/' deploy/einmalig/postgres-host.yaml | kubectl apply -f -
 kubectl -n blumental create secret generic blumental \
   --from-literal=DATABASE_URL='postgres://blumental:<passwort>@postgres-host:5432/blumental'
+```
+
+**5b. Zugang zu ghcr.io für den Cluster:** Auf dem VPS scheitern anonyme Pulls von ghcr.io mit `403` (auch bei öffentlichen Images), deshalb lädt der Pod das Image mit Zugangsdaten. Auf GitHub einen Token (classic) nur mit `read:packages` anlegen, dann:
+
+```sh
+kubectl -n blumental create secret docker-registry ghcr \
+  --docker-server=ghcr.io --docker-username=iweinzierl --docker-password='<token>'
 ```
 
 **6. Zugang für GitHub Actions:** Die k3s-API (Port 6443) muss aus dem Internet erreichbar sein. Der Zugang darf nur im Namespace `blumental` etwas ändern.

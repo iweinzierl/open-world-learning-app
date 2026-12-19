@@ -19,7 +19,7 @@ Jedes Level hat 5 Aufgaben ohne Wiederholung, Auswahl-Aufgaben haben 3 Antworten
 | Datei | Inhalt |
 | --- | --- |
 | [`content/aufgaben/woerter.json`](../../content/aufgaben/woerter.json) | Wortliste mit Bild, Silben, Sternen, Thema und Angabe, ob lautgetreu |
-| [`content/aufgaben/saetze.json`](../../content/aufgaben/saetze.json) | Sätze für die Lese-Höhle mit 3 Sternen |
+| [`content/aufgaben/saetze.json`](../../content/aufgaben/saetze.json) | Sätze für die Lese-Höhle mit 3 Sternen, mit Silben je Wort |
 | [`content/aufgaben/schreiben.json`](../../content/aufgaben/schreiben.json) | Regeln für den Schreib-Turm und erlaubte Buchstaben |
 | [`content/aufgaben/rechnen.json`](../../content/aufgaben/rechnen.json) | Regeln für die Rechen-Mühle je Sternestufe |
 | [`src/aufgaben/aufgaben.js`](../../src/aufgaben/aufgaben.js) | Erzeugt die Level; Spiel, Vorschau und Prüf-Script nutzen dieselbe Datei |

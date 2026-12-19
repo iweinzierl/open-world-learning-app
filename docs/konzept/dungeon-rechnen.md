@@ -43,8 +43,8 @@ Die Aufgaben kommen aus `erzeugeLevel('rechnen', sterne, …)` (siehe `aufgaben-
 | `src/spielstand/spielstand.js` | Münzen und Ergebnisse laden und speichern, mit austauschbarem Speicher (später die API) |
 | `src/ui/muenzzaehler.js` | Münzzähler oben rechts und die gezeichnete Münze |
 | `src/ui/knopf.js` | Großer Knopf zum Antippen mit den Farben normal, richtig, falsch und aktion |
-| `tools/dungeon/pruefe-level.mjs` | Spielt in `npm test` 1500 Level mit richtigen und falschen Antworten durch |
+| `tools/dungeon/pruefe-level.mjs` | Spielt in `npm test` je 1500 Level in Mühle und Höhle mit richtigen und falschen Antworten durch |
 
 Das Ergebnis eines Levels (`{ dungeon, sterne, aufgaben, ersterVersuch, mitHinweis }`) liegt danach in der Phaser-Registry unter `letztesErgebnis` und im Spielstand (`registry.get('spielstand')`).
 
-Lese-Höhle und Schreib-Turm nutzen später dieselbe Szene: Sie kommen in `SPIELBARE_DUNGEONS` und bekommen eine eigene Anzeige der Aufgabe.
+Die Lese-Höhle nutzt dieselbe Szene ([dungeon-lesen.md](dungeon-lesen.md)), der Schreib-Turm folgt: Er kommt in `SPIELBARE_DUNGEONS` und bekommt eine eigene Anzeige der Aufgabe.

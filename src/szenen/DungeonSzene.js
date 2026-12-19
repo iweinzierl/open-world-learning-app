@@ -6,13 +6,15 @@ import { erzeugeKnopf, FARBEN } from '../ui/knopf.js';
 import { erzeugeFigur } from '../figur.js';
 import { zwanzigerfeld } from '../dungeon/zwanzigerfeld.js';
 import { erzeugeMuenzzaehler, MUENZ_TEXTUR } from '../ui/muenzzaehler.js';
+import { silbenWoerter, silbenFarbe, zeilenUmbruch } from '../dungeon/silben.js';
 
-// Dungeons, die schon spielbar sind (Lese-Höhle und Schreib-Turm folgen in Phase 2).
-export const SPIELBARE_DUNGEONS = new Set(['rechnen']);
+// Dungeons, die schon spielbar sind (der Schreib-Turm folgt in Phase 2).
+export const SPIELBARE_DUNGEONS = new Set(['rechnen', 'lesen']);
 
 // Beispielaufgaben auf den Sterne-Knöpfen
 const BEISPIELE = {
   rechnen: { 1: '3 + 4', 2: '14 + 3', 3: '8 + 5' },
+  lesen: { 1: 'Oma', 2: 'Haus', 3: 'Die Maus' },
 };
 
 // Pause nach einer richtigen Antwort, bevor die nächste Aufgabe kommt
@@ -21,7 +23,23 @@ const PAUSE_RICHTIG_MS = 700;
 const KACHEL_SPALTEN = 57; // Kenney Roguelike Base Pack
 const kachel = (spalte, zeile) => zeile * KACHEL_SPALTEN + spalte;
 const HOLZWAND = kachel(34, 17);
+const STEINWAND = kachel(27, 17);
 const MUEHLRAD = [[kachel(41, 18), kachel(42, 18)], [kachel(41, 19), kachel(42, 19)]];
+// Der Höhleneingang wie auf der Karte (tools/karte/erzeuge-karte.py, Gebäude "L")
+const HOEHLE = [[kachel(54, 21), kachel(55, 21), kachel(56, 21)], [kachel(55, 22), kachel(36, 1), kachel(56, 22)]];
+
+// Jeder Dungeon sieht innen aus wie sein Gebäude auf der Karte
+const HINTERGRUND = {
+  rechnen: { farbe: 0xe9d8b4, wand: HOLZWAND, bild: MUEHLRAD },
+  lesen: { farbe: 0xdcd6ca, wand: STEINWAND, bild: HOEHLE },
+};
+
+// Lese-Höhle: große Druckschrift, Wörter in einer Zeile, Sätze in höchstens zwei
+const LESEN = {
+  wort: { groesse: 40, maxBreite: 340 },
+  satz: { groesse: 24, maxBreite: 340, zeilenAbstand: 32 },
+  y: 98,
+};
 
 const STERN = '★';
 const GOLD = '#e0a000';
@@ -31,6 +49,7 @@ const SCHRIFT = 'Verdana, sans-serif';
 
 // Ein Dungeon: Sterne wählen, 5 Aufgaben lösen, "Geschafft!", zurück zur Karte (Issue #7).
 // Lob, Lia als Begleiterin und Hinweis mit Zwanzigerfeld nach 2 Fehlern (Issue #8).
+// Lese-Höhle mit farbigen Silben, Bildern als Antworten und Silbenbögen als Hinweis (Issue #17).
 export class DungeonSzene extends Phaser.Scene {
   constructor() {
     super('DungeonSzene');
@@ -115,12 +134,16 @@ export class DungeonSzene extends Phaser.Scene {
 
   zeichneHintergrund() {
     const { width, height } = this.scale;
-    this.add.rectangle(0, 0, width, height, 0xe9d8b4).setOrigin(0);
+    const { farbe, wand, bild } = HINTERGRUND[this.dungeon];
+    this.add.rectangle(0, 0, width, height, farbe).setOrigin(0);
     for (let x = 0; x < width; x += 16) {
-      this.add.image(x, height - 16, 'welt-einzeln', HOLZWAND).setOrigin(0);
+      this.add.image(x, height - 16, 'welt-einzeln', wand).setOrigin(0);
     }
-    MUEHLRAD.forEach((reihe, dy) => reihe.forEach((bild, dx) => {
-      this.add.image(width - 40 + dx * 16, height - 48 + dy * 16, 'welt-einzeln', bild).setOrigin(0);
+    // Das Gebäude steht unten rechts auf der Wand
+    const links = width - 8 - bild[0].length * 16;
+    const oben = height - 16 - bild.length * 16;
+    bild.forEach((reihe, dy) => reihe.forEach((teil, dx) => {
+      this.add.image(links + dx * 16, oben + dy * 16, 'welt-einzeln', teil).setOrigin(0);
     }));
   }
 
@@ -155,6 +178,7 @@ export class DungeonSzene extends Phaser.Scene {
       const beispiel = this.add.text(0, 20, BEISPIELE[this.dungeon]?.[sterne] ?? '', {
         fontFamily: SCHRIFT, fontSize: '18px', fontStyle: 'bold', color: '#3b2a1a',
       }).setOrigin(0.5);
+      if (beispiel.width > 92) beispiel.setScale(92 / beispiel.width);
       knopf.add(beispiel);
     });
   }
@@ -182,11 +206,54 @@ export class DungeonSzene extends Phaser.Scene {
 
     const aufgabe = level.aufgabe;
     this.ermutigung = null;
-    this.aufgabenText = this.text(mitte, 100, `${aufgabe.text} = ?`, 40);
+    this.hinweisText = null;
+    if (aufgabe.art === 'rechnen') {
+      this.aufgabenText = this.text(mitte, 100, `${aufgabe.text} = ?`, 40);
+      this.antwortKnoepfe = aufgabe.antworten.map((zahl, index) => this.merke(erzeugeKnopf(
+        this, mitte + (index - 1) * 112, 182, 96, 60, String(zahl), (knopf) => this.antworte(index, knopf), { schrift: 30 },
+      )));
+      return;
+    }
 
-    this.antwortKnoepfe = aufgabe.antworten.map((zahl, index) => this.merke(erzeugeKnopf(
-      this, mitte + (index - 1) * 112, 182, 96, 60, String(zahl), (knopf) => this.antworte(index, knopf), { schrift: 30 },
+    // Lese-Höhle: Wort oder Satz mit farbigen Silben, darunter drei Bilder zum Antippen
+    this.silben = this.zeigeSilben(silbenWoerter(aufgabe), aufgabe.art === 'satz-bild' ? LESEN.satz : LESEN.wort);
+    this.antwortKnoepfe = aufgabe.antworten.map((bild, index) => this.merke(erzeugeKnopf(
+      this, mitte + (index - 1) * 112, 184, 96, 60, bild, (knopf) => this.antworte(index, knopf), { schrift: 34 },
     )));
+  }
+
+  // Schreibt die Wörter mit abwechselnd roten und blauen Silben, zentriert um LESEN.y.
+  // Gibt die Lage jeder Silbe zurück (für die Silbenbögen beim Hinweis).
+  zeigeSilben(woerter, { groesse, maxBreite, zeilenAbstand = 0 }) {
+    const stil = { fontFamily: SCHRIFT, fontSize: groesse + 'px', fontStyle: 'bold' };
+    const teile = woerter.map((silben) => silben.map((silbe, nr) => this.merke(
+      this.add.text(0, 0, silbe, { ...stil, color: silbenFarbe(nr) }).setOrigin(0, 0.5),
+    )));
+    const breiteVon = (wort) => wort.reduce((summe, t) => summe + t.width, 0);
+    const leerzeichen = Math.round(groesse * 0.4);
+    const zeilen = zeilenUmbruch(teile.map(breiteVon), leerzeichen, maxBreite);
+
+    // Zu lang für die Zeile (z. B. "Schmetterling"): alles etwas kleiner
+    const breiteste = Math.max(...zeilen.map((z) => z.reduce((s, i) => s + breiteVon(teile[i]), 0) + (z.length - 1) * leerzeichen));
+    const faktor = Math.min(1, maxBreite / breiteste);
+    if (faktor < 1) teile.flat().forEach((t) => t.setScale(faktor));
+
+    const lage = [];
+    const mitte = this.scale.width / 2;
+    zeilen.forEach((zeile, z) => {
+      const y = LESEN.y + (z - (zeilen.length - 1) / 2) * zeilenAbstand;
+      const breite = (zeile.reduce((s, i) => s + breiteVon(teile[i]), 0) + (zeile.length - 1) * leerzeichen) * faktor;
+      let x = mitte - breite / 2;
+      zeile.forEach((i) => {
+        for (const t of teile[i]) {
+          t.setPosition(Math.round(x), y);
+          lage.push({ x, y, breite: t.width * faktor, hoehe: t.height * faktor });
+          x += t.width * faktor;
+        }
+        x += leerzeichen * faktor;
+      });
+    });
+    return lage;
   }
 
   antworte(index, knopf) {
@@ -194,9 +261,14 @@ export class DungeonSzene extends Phaser.Scene {
     if (ergebnis === 'schon-gewaehlt') return;
     if (ergebnis === 'falsch' || ergebnis === 'hinweis') {
       knopf.sperre();
+      const istBild = this.level.aufgabe.art !== 'rechnen';
       this.tweens.add({
         targets: knopf, x: knopf.x + 4, duration: 50, yoyo: true, repeat: 3,
-        onComplete: () => knopf.setFarben(FARBEN.falsch),
+        onComplete: () => {
+          knopf.setFarben(FARBEN.falsch);
+          // Bilder lassen sich nicht grau färben, deshalb blass
+          if (istBild) knopf.text.setAlpha(0.35);
+        },
       });
       this.liaKopfSchief();
       if (ergebnis === 'falsch') this.zeigeErmutigung();
@@ -209,6 +281,7 @@ export class DungeonSzene extends Phaser.Scene {
     knopf.setScale(1);
     knopf.setFarben(FARBEN.richtig);
     this.ermutigung?.destroy();
+    this.hinweisText?.destroy();
     this.zeigeLob(knopf.x, knopf.y - 42);
     this.sternenFunken(knopf.x, knopf.y);
     this.liaHuepft();
@@ -223,11 +296,39 @@ export class DungeonSzene extends Phaser.Scene {
     this.ermutigung = this.text(this.scale.width / 2, 136, zufaellig(INHALTE.feedback.erster_fehler), 13, ORANGE);
   }
 
-  // Zweiter Fehler: Zwanzigerfeld zur Aufgabe, die richtige Antwort leuchtet
+  // Zweiter Fehler: Rechnen zeigt das Zwanzigerfeld, Lesen Silbenbögen; die richtige Antwort leuchtet
   zeigeHinweis() {
     this.ermutigung?.destroy();
     this.ermutigung = null;
     const aufgabe = this.level.aufgabe;
+    if (aufgabe.art === 'rechnen') this.zeigeZwanzigerfeld(aufgabe);
+    else this.zeigeSilbenboegen();
+
+    const richtig = this.antwortKnoepfe[aufgabe.richtig];
+    richtig.setFarben(FARBEN.aktion);
+    this.tweens.add({ targets: richtig, scale: 1.08, duration: 450, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+  }
+
+  // Ein Bogen unter jeder Silbe, wie im Heft, dazu "Lies Silbe für Silbe!"
+  zeigeSilbenboegen() {
+    const grafik = this.merke(this.add.graphics());
+    grafik.lineStyle(2, 0x6b4a2b, 1);
+    for (const { x, y, breite, hoehe } of this.silben) {
+      const unten = y + hoehe * 0.42;
+      new Phaser.Curves.QuadraticBezier(
+        new Phaser.Math.Vector2(x + 2, unten),
+        new Phaser.Math.Vector2(x + breite / 2, unten + Math.min(12, breite / 3)),
+        new Phaser.Math.Vector2(x + breite - 2, unten),
+      ).draw(grafik);
+    }
+    grafik.setAlpha(0);
+    this.tweens.add({ targets: grafik, alpha: 1, duration: 250 });
+    const letzte = this.silben[this.silben.length - 1];
+    this.hinweisText = this.text(this.scale.width / 2, Math.max(142, letzte.y + letzte.hoehe / 2 + 14),
+      INHALTE.feedback.hinweis_lesen, 13, ORANGE);
+  }
+
+  zeigeZwanzigerfeld(aufgabe) {
     const mitte = this.scale.width / 2;
     this.tweens.add({ targets: this.aufgabenText, y: 80, scale: 0.8, duration: 250 });
 
@@ -257,10 +358,6 @@ export class DungeonSzene extends Phaser.Scene {
       teil.setAlpha(0);
       this.tweens.add({ targets: teil, alpha: ziel, duration: 250 });
     }
-
-    const richtig = this.antwortKnoepfe[aufgabe.richtig];
-    richtig.setFarben(FARBEN.aktion);
-    this.tweens.add({ targets: richtig, scale: 1.08, duration: 450, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
   }
 
   // ---------- Geschafft ----------

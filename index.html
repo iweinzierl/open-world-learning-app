@@ -26,6 +26,20 @@
     @media (orientation: portrait) and (max-width: 1100px) {
       #drehen { display: flex; }
     }
+    /* Anmeldeseite (Issue #13), über dem Hinweis zum Drehen, damit man auch hochkant anmelden kann */
+    #anmeldung { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center;
+      background: #7cc242; font-family: Verdana, sans-serif; color: #1f3d14; touch-action: auto; overflow: auto; }
+    #anmeldung form { background: #f7f1e3; border: .3rem solid #1f3d14; border-radius: 1.2rem; padding: 1.5rem 2rem;
+      display: flex; flex-direction: column; gap: .9rem; width: min(22rem, 85vw); text-align: center; }
+    #anmeldung img { align-self: center; image-rendering: pixelated; }
+    #anmeldung h1 { margin: 0; font-size: 1.8rem; }
+    #anmeldung label { display: flex; flex-direction: column; gap: .3rem; text-align: left; font-weight: bold; }
+    #anmeldung input { font: inherit; font-weight: normal; padding: .6rem .7rem; border: .15rem solid #6b5a48; border-radius: .6rem;
+      -webkit-user-select: text; user-select: text; touch-action: auto; }
+    #anmeldung button { font: bold 1.2rem Verdana, sans-serif; padding: .8rem; border: none; border-radius: .8rem;
+      background: #3e7d2a; color: #fff; cursor: pointer; }
+    #anmeldung button:disabled { opacity: .6; }
+    #anmeldung .fehler { margin: 0; color: #a33; font-weight: bold; }
   </style>
 </head>
 <body>

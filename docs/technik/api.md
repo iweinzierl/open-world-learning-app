@@ -1,13 +1,12 @@
 # API
 
-Erste Fassung aus Issue #5, umgesetzt in Issue #11 (`server/`). Alle Pfade liegen unter `https://learning.dev4fun.cloud/api`, Antworten sind JSON. Außer `anmelden` und `gesund` verlangen alle Endpunkte das Cookie `sitzung`; ohne gültige Sitzung kommt `401`.
-
-**Stand #11:** Anmelden und Abmelden kommen mit #13. Bis dahin gibt es ein Testkonto ohne Passwort, aber nur, wenn der Server mit `BLUMENTAL_OHNE_LOGIN=1` läuft. Sonst antworten alle Endpunkte außer `gesund` mit `401`.
+Erste Fassung aus Issue #5, umgesetzt in Issue #11 (`server/`), Login seit #13. Alle Pfade liegen unter `https://learning.dev4fun.cloud/api`, Antworten sind JSON. Außer `anmelden`, `abmelden` und `gesund` verlangen alle Endpunkte das Cookie `sitzung`; ohne gültige Sitzung kommt `401 { "fehler": "anmeldung" }`.
 
 | Methode und Pfad | Zweck |
 | --- | --- |
 | `POST /api/anmelden` | Name und Passwort prüfen, Sitzung anlegen, Cookie setzen |
 | `POST /api/abmelden` | Sitzung löschen, Cookie entfernen |
+| `POST /api/uebernahme` | Münzen aus dem Browser einmal ins Konto übernehmen |
 | `GET /api/ich` | Angemeldetes Konto |
 | `GET /api/spielstand` | Münzen, Ergebnisse je Level, Inventar |
 | `PUT /api/level/:welt/:dungeon/:sterne` | Ergebnis eines gespielten Levels speichern |
@@ -19,16 +18,40 @@ Erste Fassung aus Issue #5, umgesetzt in Issue #11 (`server/`). Alle Pfade liege
 POST /api/anmelden
 Content-Type: application/json
 
-{ "name": "lia", "passwort": "…", "geraet": "Tablet Kinderzimmer" }
+{ "name": "lia", "passwort": "…", "geraet": "Android-Tablet" }
 ```
 
-Antwort `200`, setzt `Set-Cookie: sitzung=…; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=31536000`:
+Antwort `200`, setzt `Set-Cookie: sitzung=…; Expires=…; Path=/; HttpOnly; SameSite=Lax` (dazu `Secure` unter https):
 
 ```json
 { "id": 1, "name": "Lia", "rolle": "kind" }
 ```
 
-Falscher Name oder falsches Passwort: `401 { "fehler": "anmeldung" }`, ohne zu verraten, welches von beiden falsch war. Zu viele Versuche: `429`.
+- Der Name ist ohne Groß- und Kleinschreibung (`lia` = `Lia`), `geraet` (höchstens 60 Zeichen) dient nur zur Übersicht.
+- Das Token hat 32 zufällige Bytes; in der Tabelle `sitzung` steht nur sein SHA-256-Hash. Gültig 1 Jahr. Wird die Sitzung genutzt und ist die letzte Nutzung länger als einen Tag her, verlängert der Server sie und schickt das Cookie neu.
+- Falscher Name oder falsches Passwort: `401 { "fehler": "anmeldung" }`, ohne zu verraten, welches von beiden falsch war. Auch die Antwortzeit ist gleich, weil bei unbekanntem Namen gegen einen Platzhalter-Hash geprüft wird.
+- Mehr als 10 Versuche pro Minute und IP: `429 { "fehler": "warten" }`.
+
+## POST /api/abmelden
+
+Löscht die Sitzung des Cookies (falls es eine gibt) und das Cookie. Antwort `200 { "ok": true }`.
+
+## POST /api/uebernahme
+
+Hat das Tablet vor dem ersten Anmelden ohne Server gespielt, schickt das Spiel einmal den alten Stand aus dem Browser (`lernspiel-spielstand`):
+
+```json
+{ "muenzen": 14, "ergebnisse": [ { "welt": "welt-1", "dungeon": "rechnen", "sterne": 3, "aufgaben": 5, "ersterVersuch": 5, "mitHinweis": 0 } ] }
+```
+
+```json
+{ "muenzenNeu": 14, "muenzen": 14, "doppelt": false }
+```
+
+- Je Konto höchstens einmal. Jeder weitere Versuch, auch von einem anderen Tablet, ändert nichts und gibt `muenzenNeu: 0, doppelt: true` zurück.
+- Ergebnisse mit unbekannter Welt, unbekanntem Dungeon oder falscher Aufgabenzahl werden übersprungen, die anderen kommen in die Bestenliste je Level.
+- Die Münzen müssen zu den Ergebnissen passen (höchstens die Münzen, die es dafür nach der Münzregel gibt), sonst `400`. Das Spiel merkt sich nur die letzten 200 Ergebnisse; ist die Liste voll, gilt nur die Obergrenze von 20000 Münzen.
+- Danach legt das Spiel den alten Stand als Sicherung unter `lernspiel-spielstand-uebernommen` ab und zählt ihn nicht mehr.
 
 ## GET /api/ich
 
@@ -74,7 +97,13 @@ Ungültige Werte (unbekannte Welt oder unbekannter Dungeon, Sterne außerhalb 1 
 
 ## Spiel und Server
 
-- Beim Start fragt das Spiel `GET /api/ich`. Antwortet der Server mit JSON, nutzt es den Server (`src/spielstand/server.js`), sonst nur den Speicher im Browser.
+- Beim Start fragt das Spiel `GET /api/ich` (`src/spielstand/server.js`):
+  - `200`: Spielstand vom Server. Das Konto merkt sich das Spiel unter `lernspiel-konto`.
+  - `401`: Anmeldeseite (`src/anmeldung.js`), danach wie `200`, vorher einmal `POST /api/uebernahme`, falls es einen alten Stand gibt.
+  - kein Netz oder Server-Fehler, aber `lernspiel-konto` ist da: weiter mit der Kopie vom Server; neue Ergebnisse warten in der Warteschlange.
+  - sonst (z. B. `npm run spielen` ohne Server): nur der Speicher im Browser.
+- Meldet sich auf dem Tablet ein anderes Konto an, verwirft das Spiel Kopie und Warteschlange des vorigen Kontos.
+- Abmelden auf der Elternseite schickt erst die Warteschlange; wartet danach noch etwas, bricht es mit einem Hinweis ab.
 - Bei „Geschafft!“ zählt das Spiel die Münzen sofort hoch und legt die Meldung in eine Warteschlange im Browser (`lernspiel-warteschlange`). Die Warteschlange wird sofort, beim nächsten Start, bei `online` und jede Minute gesendet.
 - Die Antwort des Servers ist der gültige Stand. Eine Kopie liegt im Browser unter `lernspiel-spielstand-server`.
 

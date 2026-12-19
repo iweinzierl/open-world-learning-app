@@ -1,6 +1,7 @@
 // Eltern-Seite für den Spaß-Test (Issue #10): zeigt den Spielstand auf diesem Gerät.
+// Seit #13 auch, wer angemeldet ist, mit Knopf zum Abmelden.
 import { Spielstand, browserSpeicher, SPEICHER_SCHLUESSEL } from './spielstand/spielstand.js';
-import { SERVER_SCHLUESSEL, WARTESCHLANGE_SCHLUESSEL } from './spielstand/server.js';
+import { SERVER_SCHLUESSEL, WARTESCHLANGE_SCHLUESSEL, KONTO_SCHLUESSEL, ServerSpielstand, abmelden } from './spielstand/server.js';
 import welt1 from '../content/welten/welt-1.json';
 
 const DUNGEON_NAMEN = Object.fromEntries(welt1.orte.filter((o) => o.lernbereich).map((o) => [o.lernbereich, o.name]));
@@ -26,6 +27,45 @@ export function zusammenfassung(ergebnisse) {
 
 // Mit Server (Issue #11) liegt hier eine Kopie des Stands vom Server, sonst der Stand nur dieses Geräts
 const mitServer = () => localStorage.getItem(SERVER_SCHLUESSEL) !== null;
+
+function angemeldetesKonto() {
+  try {
+    return JSON.parse(localStorage.getItem(KONTO_SCHLUESSEL) || 'null');
+  } catch {
+    return null;
+  }
+}
+
+function zeigeKonto(meldung = '') {
+  const konto = angemeldetesKonto();
+  document.getElementById('konto').textContent = konto
+    ? `Dieses Tablet ist angemeldet als ${konto.name}.`
+    : 'Dieses Tablet ist nicht angemeldet.';
+  document.getElementById('abmelden').hidden = !konto;
+  document.getElementById('konto-meldung').textContent = meldung;
+}
+
+async function tabletAbmelden() {
+  const knopf = document.getElementById('abmelden');
+  knopf.disabled = true;
+  try {
+    // Erst alles senden, was noch wartet, damit keine Münzen verloren gehen
+    const stand = new ServerSpielstand(browserSpeicher());
+    await stand.sende();
+    const offen = stand.warteschlange.length;
+    if (offen > 0) {
+      zeigeKonto(`Es warten noch ${offen} Ergebnisse auf den Server. Bitte WLAN prüfen und dann abmelden.`);
+      return;
+    }
+    await abmelden({}, browserSpeicher());
+    zeigeKonto('Abgemeldet. Beim nächsten Start fragt das Spiel wieder nach Name und Passwort.');
+    zeige();
+  } catch {
+    zeigeKonto('Der Server antwortet gerade nicht. Bitte später noch einmal versuchen.');
+  } finally {
+    knopf.disabled = false;
+  }
+}
 
 function zeige() {
   const stand = new Spielstand(browserSpeicher(), mitServer() ? SERVER_SCHLUESSEL : SPEICHER_SCHLUESSEL);
@@ -85,5 +125,7 @@ if (typeof document !== 'undefined') {
     for (const schluessel of [SPEICHER_SCHLUESSEL, SERVER_SCHLUESSEL, WARTESCHLANGE_SCHLUESSEL]) localStorage.removeItem(schluessel);
     zeige();
   });
+  document.getElementById('abmelden').addEventListener('click', tabletAbmelden);
+  zeigeKonto();
   zeige();
 }

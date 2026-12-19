@@ -10,10 +10,14 @@
     "build": "vite build",
     "preview": "vite preview --host",
     "server": "vite build && node server/start.js",
-    "test": "node tools/aufgaben/pruefe-aufgaben.mjs && node tools/karte/pruefe-wegsuche.mjs && node tools/dungeon/pruefe-level.mjs && node tools/spielstand/pruefe-spielstand.mjs && node --test --test-concurrency=1 'server/test/*.test.js'"
+    "test": "node tools/aufgaben/pruefe-aufgaben.mjs && node tools/karte/pruefe-wegsuche.mjs && node tools/dungeon/pruefe-level.mjs && node tools/spielstand/pruefe-spielstand.mjs && node --test --test-concurrency=1 'server/test/*.test.js'",
+    "konto": "node server/konto.js"
   },
   "dependencies": {
+    "@fastify/cookie": "^11.1.6",
+    "@fastify/rate-limit": "^11.3.0",
     "@fastify/static": "^11.0.0",
+    "@node-rs/argon2": "^2.2.2",
     "fastify": "^5.12.10",
     "pg": "^8.23.1",
     "phaser": "^4.3.0"

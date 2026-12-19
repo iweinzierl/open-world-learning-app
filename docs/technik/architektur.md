@@ -11,7 +11,7 @@ flowchart TB
         subgraph k3s["k3s-Cluster"]
             ingress["Traefik Ingress<br/>+ cert-manager (Let's Encrypt)"]
             app["Deployment blumental<br/>Node.js 26 + Fastify<br/>Spiel (dist/) + API (/api)"]
-            secret[("Secret<br/>DB-Passwort,<br/>Sitzungsschlüssel")]
+            secret[("Secret<br/>DB-Passwort")]
             dbsvc["Service postgres-host<br/>(Endpoint auf Host-IP)"]
         end
         pg[("PostgreSQL 16+<br/>auf dem Host<br/>Datenbank blumental")]
@@ -47,7 +47,7 @@ flowchart TB
 | HTTPS | Traefik (bei k3s dabei) mit cert-manager und Let's Encrypt | Zertifikate erneuern sich selbst |
 | Image | Mehrstufiger Docker-Build: Spiel mit Vite bauen, dann schlankes Node-Image mit Server und `dist/`, läuft als Nicht-root | Kleines Image, kein Build-Werkzeug im Betrieb |
 | Deployment | Image in ghcr.io, Manifeste mit Kustomize in `deploy/`, Rollout aus GitHub Actions nach dem Merge auf `main` | Nachvollziehbar, keine zusätzlichen Werkzeuge im Cluster |
-| Geheimnisse | DB-Passwort und Sitzungsschlüssel als Kubernetes-Secret; Kubeconfig für den Rollout als GitHub-Secret | Nichts Geheimes im Repo |
+| Geheimnisse | DB-Passwort als Kubernetes-Secret (das Sitzungs-Token ist zufällig und nur gehasht gespeichert, ein Schlüssel zum Signieren ist nicht nötig); Kubeconfig für den Rollout als GitHub-Secret | Nichts Geheimes im Repo |
 | Daten des Kindes | Nur Anmeldename, Passwort-Hash und Spielstand; keine E-Mail, kein Geburtsdatum, keine Analyse-Dienste | Roadmap „nur nötige Daten speichern“ |
 | Backup | **Vorerst keins** (Entscheidung vom 18.12.2026). Issue #15 bleibt offen | Risiko bewusst getragen, siehe [Betrieb](betrieb.md#backup) |
 | Monitoring | Health-Endpunkt `/api/gesund` für Kubernetes-Proben und eine externe Prüfung (#16) | Risiko „Server nicht erreichbar“ |

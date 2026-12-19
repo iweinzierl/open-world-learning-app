@@ -1,7 +1,20 @@
-// Speicher in einer JSON-Datei (Issue #11). In #12 kommt PostgreSQL mit derselben Schnittstelle.
+// Speicher in einer JSON-Datei (Issue #11, Konten und Sitzungen seit #13).
+// Für die Entwicklung; im Betrieb PostgreSQL (server/speicher/postgres.js) mit derselben Schnittstelle:
 //
-//   spielstand(kontoId)                  -> { muenzen, level: [...] }
-//   levelGeschafft(kontoId, meldung, m)  -> { muenzen, neu }  (neu=false, wenn die Meldung schon da war)
+//   kontoAnlegen(name, passwortHash, rolle)    -> { id, name, rolle }   (Fehler mit code 'doppelt')
+//   kontoNachName(name)                        -> { id, name, rolle, passwortHash } | null
+//   passwortSetzen(kontoId, passwortHash)
+//   konten()                                   -> [{ id, name, rolle, erstelltAm, sitzungen }]
+//   sitzungAnlegen(kontoId, tokenHash, ablauf, geraet)
+//   sitzungFinden(tokenHash)                   -> { konto: { id, name, rolle }, ablauf, zuletztGenutzt } | null
+//   sitzungVerlaengern(tokenHash, ablauf)
+//   sitzungLoeschen(tokenHash) / sitzungenLoeschen(kontoId) -> Anzahl
+//   spielstand(kontoId)                        -> { muenzen, level: [...] }
+//   levelGeschafft(kontoId, meldung, m)        -> { muenzen, neu }  (neu=false, wenn die Meldung schon da war)
+//   uebernahme(kontoId, muenzen, ergebnisse)   -> { muenzen, neu }  (neu=false, wenn schon übernommen)
+//
+// Achtung: Der Server hält die Datei im Arbeitsspeicher. Konten per server/konto.js nur anlegen,
+// während der Server nicht läuft, sonst überschreibt er sie beim nächsten Speichern.
 
 import { readFile, writeFile, rename, mkdir } from 'node:fs/promises';
 import { dirname } from 'node:path';
@@ -9,7 +22,7 @@ import { dirname } from 'node:path';
 const MERKE_MELDUNGEN = 500; // so viele Meldungs-Ids je Konto merken, um Doppelte zu erkennen
 
 function leer() {
-  return { version: 1, konten: {} };
+  return { version: 2, konten: {}, sitzungen: {} };
 }
 
 export async function dateiSpeicher(pfad) {
@@ -20,6 +33,7 @@ export async function dateiSpeicher(pfad) {
   } catch (fehler) {
     if (fehler.code !== 'ENOENT') throw new Error(`Spielstand-Datei ${pfad} ist nicht lesbar: ${fehler.message}`);
   }
+  daten.sitzungen ??= {};
 
   // Schreiben nacheinander und über eine Zwischendatei, damit die Datei nie halb geschrieben ist
   let warteschlange = Promise.resolve();
@@ -35,11 +49,98 @@ export async function dateiSpeicher(pfad) {
 
   const konto = (id) => {
     const schluessel = String(id);
-    daten.konten[schluessel] ??= { muenzen: 0, level: {}, meldungen: [] };
-    return daten.konten[schluessel];
+    const k = daten.konten[schluessel] ??= {};
+    k.muenzen ??= 0;
+    k.level ??= {};
+    k.meldungen ??= [];
+    return k;
+  };
+  const oeffentlich = (id, k) => ({ id: Number(id), name: k.name, rolle: k.rolle });
+  const hex = (puffer) => Buffer.from(puffer).toString('hex');
+
+  // Ein Ergebnis in die Bestenliste je Level eintragen
+  const trageEin = (k, e) => {
+    const schluessel = `${e.welt}/${e.dungeon}/${e.sterne}`;
+    const alt = k.level[schluessel];
+    k.level[schluessel] = {
+      welt: e.welt,
+      dungeon: e.dungeon,
+      sterne: e.sterne,
+      aufgaben: e.aufgaben,
+      besteErsterVersuch: Math.max(alt?.besteErsterVersuch ?? 0, e.ersterVersuch),
+      anzahlGespielt: (alt?.anzahlGespielt ?? 0) + 1,
+      zuletzt: new Date().toISOString(),
+    };
   };
 
   return {
+    async kontoAnlegen(name, passwortHash, rolle) {
+      if (await this.kontoNachName(name)) throw Object.assign(new Error(`Konto ${name} gibt es schon`), { code: 'doppelt' });
+      const id = Math.max(0, ...Object.keys(daten.konten).map(Number)) + 1;
+      const k = konto(id);
+      Object.assign(k, { name, passwortHash, rolle, erstelltAm: new Date().toISOString() });
+      await speichere();
+      return oeffentlich(id, k);
+    },
+
+    async kontoNachName(name) {
+      const gesucht = name.toLowerCase();
+      const treffer = Object.entries(daten.konten).find(([, k]) => k.name?.toLowerCase() === gesucht);
+      return treffer ? { ...oeffentlich(...treffer), passwortHash: treffer[1].passwortHash } : null;
+    },
+
+    async passwortSetzen(kontoId, passwortHash) {
+      konto(kontoId).passwortHash = passwortHash;
+      await speichere();
+    },
+
+    async konten() {
+      const jetzt = Date.now();
+      return Object.entries(daten.konten).filter(([, k]) => k.name).map(([id, k]) => ({
+        ...oeffentlich(id, k),
+        erstelltAm: k.erstelltAm,
+        sitzungen: Object.values(daten.sitzungen).filter((s) => s.kontoId === Number(id) && Date.parse(s.ablauf) > jetzt).length,
+      }));
+    },
+
+    async sitzungAnlegen(kontoId, tokenHash, ablauf, geraet = null) {
+      const jetzt = new Date().toISOString();
+      daten.sitzungen[hex(tokenHash)] = { kontoId, erstelltAm: jetzt, zuletztGenutzt: jetzt, ablauf: ablauf.toISOString(), geraet };
+      // Abgelaufene Sitzungen bei der Gelegenheit wegräumen
+      for (const [h, s] of Object.entries(daten.sitzungen)) if (Date.parse(s.ablauf) <= Date.now()) delete daten.sitzungen[h];
+      await speichere();
+    },
+
+    async sitzungFinden(tokenHash) {
+      const s = daten.sitzungen[hex(tokenHash)];
+      const k = s && daten.konten[String(s.kontoId)];
+      if (!s || !k?.name || Date.parse(s.ablauf) <= Date.now()) return null;
+      return { konto: oeffentlich(s.kontoId, k), ablauf: new Date(s.ablauf), zuletztGenutzt: new Date(s.zuletztGenutzt) };
+    },
+
+    async sitzungVerlaengern(tokenHash, ablauf) {
+      const s = daten.sitzungen[hex(tokenHash)];
+      if (!s) return;
+      s.zuletztGenutzt = new Date().toISOString();
+      s.ablauf = ablauf.toISOString();
+      await speichere();
+    },
+
+    async sitzungLoeschen(tokenHash) {
+      const da = delete daten.sitzungen[hex(tokenHash)];
+      await speichere();
+      return da ? 1 : 0;
+    },
+
+    async sitzungenLoeschen(kontoId) {
+      let anzahl = 0;
+      for (const [h, s] of Object.entries(daten.sitzungen)) {
+        if (s.kontoId === kontoId) { delete daten.sitzungen[h]; anzahl++; }
+      }
+      await speichere();
+      return anzahl;
+    },
+
     async spielstand(kontoId) {
       const k = konto(kontoId);
       return { muenzen: k.muenzen, level: Object.values(k.level) };
@@ -48,17 +149,7 @@ export async function dateiSpeicher(pfad) {
     async levelGeschafft(kontoId, meldung, muenzenNeu) {
       const k = konto(kontoId);
       if (k.meldungen.includes(meldung.id)) return { muenzen: k.muenzen, neu: false };
-      const schluessel = `${meldung.welt}/${meldung.dungeon}/${meldung.sterne}`;
-      const alt = k.level[schluessel];
-      k.level[schluessel] = {
-        welt: meldung.welt,
-        dungeon: meldung.dungeon,
-        sterne: meldung.sterne,
-        aufgaben: meldung.aufgaben,
-        besteErsterVersuch: Math.max(alt?.besteErsterVersuch ?? 0, meldung.ersterVersuch),
-        anzahlGespielt: (alt?.anzahlGespielt ?? 0) + 1,
-        zuletzt: new Date().toISOString(),
-      };
+      trageEin(k, meldung);
       k.muenzen += muenzenNeu;
       k.meldungen.push(meldung.id);
       if (k.meldungen.length > MERKE_MELDUNGEN) k.meldungen.shift();
@@ -66,8 +157,14 @@ export async function dateiSpeicher(pfad) {
       return { muenzen: k.muenzen, neu: true };
     },
 
-    async testkonto() {
-      return { id: 1, name: 'Test', rolle: 'kind' };
+    async uebernahme(kontoId, muenzen, ergebnisse) {
+      const k = konto(kontoId);
+      if (k.uebernommenAm) return { muenzen: k.muenzen, neu: false };
+      for (const e of ergebnisse) trageEin(k, e);
+      k.muenzen += muenzen;
+      k.uebernommenAm = new Date().toISOString();
+      await speichere();
+      return { muenzen: k.muenzen, neu: true };
     },
 
     async gesund() {

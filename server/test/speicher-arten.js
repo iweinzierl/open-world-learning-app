@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import pg from 'pg';
 import { dateiSpeicher } from '../speicher/datei.js';
 import { postgresSpeicher } from '../speicher/postgres.js';
+import { hashePasswort } from '../passwort.js';
 
 export const TEST_DATENBANK = process.env.BLUMENTAL_TEST_DATENBANK || '';
 
@@ -43,4 +44,21 @@ export function speicherArten() {
     });
   }
   return arten;
+}
+
+// Legt ein Konto an, meldet es an und gibt einen inject() zurück, der das Cookie mitschickt
+export async function angemeldet(app, speicher, { name = 'Lia', passwort = 'geheim1', rolle = 'kind', token = null } = {}) {
+  if (!token) {
+    if (!(await speicher.kontoNachName(name))) await speicher.kontoAnlegen(name, await hashePasswort(passwort), rolle);
+    const r = await app.inject({ method: 'POST', url: '/api/anmelden', payload: { name, passwort } });
+    if (r.statusCode !== 200) throw new Error(`Anmelden: ${r.statusCode} ${r.body}`);
+    token = r.cookies.find((c) => c.name === 'sitzung').value;
+  }
+  return {
+    token,
+    inject(o) {
+      const optionen = typeof o === 'string' ? { url: o } : o;
+      return app.inject({ ...optionen, headers: { ...optionen.headers, cookie: `sitzung=${token}` } });
+    },
+  };
 }

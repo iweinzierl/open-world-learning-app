@@ -19,6 +19,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 COPY server/ server/
 COPY src/spielstand/muenzen.js src/spielstand/
+COPY src/aufgaben/anzahl.js src/aufgaben/
 COPY content/ content/
 COPY --from=bau /app/dist/ dist/
 # Nicht als root; das Dateisystem darf im Cluster schreibgeschützt sein (Spielstand liegt in PostgreSQL)

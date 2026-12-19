@@ -65,6 +65,11 @@ export class KartenSzene extends Phaser.Scene {
     });
     this.muenzzaehler = erzeugeMuenzzaehler(this, this.registry.get('spielstand').muenzen);
     this.zeigeSterne();
+
+    // Neuer Stand vom Server, z. B. von einem anderen Gerät (Issue #22): Münzen und Sterne neu zeichnen
+    const neuerStand = () => this.zeigeNeuenStand();
+    this.game.events.on('spielstand-neu', neuerStand);
+    this.events.once('shutdown', () => this.game.events.off('spielstand-neu', neuerStand));
     this.cameras.main.setBounds(0, 0, karte.widthInPixels, karte.heightInPixels);
   }
 
@@ -143,6 +148,7 @@ export class KartenSzene extends Phaser.Scene {
     const neu = this.registry.get('neuerStern');
     this.registry.remove('neuerStern');
     const kachel = this.karte.tileWidth;
+    this.sternAnzeigen = [];
     for (const ort of this.orte) {
       const lernbereich = this.welt.orte.find((o) => o.id === ort.id)?.lernbereich;
       if (!SPIELBARE_DUNGEONS.has(lernbereich)) continue;
@@ -155,8 +161,18 @@ export class KartenSzene extends Phaser.Scene {
         fontFamily: 'Verdana, sans-serif', fontSize: '9px', color: geschafft.has(stufe) ? STERN_GOLD : STERN_GRAU,
       }).setOrigin(0.5));
       this.add.container(x, y, [hintergrund, ...sterne]).setDepth(8);
+      this.sternAnzeigen.push({ lernbereich, sterne });
       const istNeu = neu && neu.welt === this.weltId && neu.dungeon === lernbereich && geschafft.has(neu.sterne);
       if (istNeu) this.neuerStern(sterne[neu.sterne - 1], x + (neu.sterne - 2) * 9, y);
+    }
+  }
+
+  zeigeNeuenStand() {
+    const spielstand = this.registry.get('spielstand');
+    this.muenzzaehler.setWert(spielstand.muenzen);
+    for (const { lernbereich, sterne } of this.sternAnzeigen) {
+      const geschafft = geschaffteSterne(spielstand, this.weltId, lernbereich);
+      sterne.forEach((stern, i) => stern.setColor(geschafft.has(i + 1) ? STERN_GOLD : STERN_GRAU));
     }
   }
 

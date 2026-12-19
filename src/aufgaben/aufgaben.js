@@ -7,6 +7,7 @@
 // Jede Aufgabe hat eine "art". Auswahl-Aufgaben haben "antworten" (3 Stück) und "richtig" (Index).
 // Lese-Aufgaben bringen ihre Silben mit: "wort-bild" in "silben", "satz-bild" je Wort in "woerter".
 // Kachel-Aufgaben haben "kacheln", "loesung" und "buchstaben" (die Lösung als Kacheln, erster Buchstabe groß).
+import { aufgabenProLevel } from './anzahl.js';
 
 const SELBSTLAUTE = new Set(['a', 'e', 'i', 'o', 'u', 'ä', 'ö', 'ü']);
 
@@ -188,12 +189,11 @@ function rechenAufgabe(sterne, daten, zufall, schonGenutzt, { op: festesOp, luec
 // ---------- Level ----------
 
 const ERZEUGER = { lesen: leseAufgabe, schreiben: schreibAufgabe, rechnen: rechenAufgabe };
-const ANZAHL_QUELLE = { lesen: 'schreiben', schreiben: 'schreiben', rechnen: 'rechnen' };
 
 export function erzeugeLevel(dungeon, sterne, daten, zufall = Math.random) {
   const erzeuger = ERZEUGER[dungeon];
   if (!erzeuger) throw new Error('Unbekannter Dungeon: ' + dungeon);
-  const anzahl = daten[ANZAHL_QUELLE[dungeon]].aufgaben_pro_level || 5;
+  const anzahl = aufgabenProLevel(dungeon, daten);
   const schonGenutzt = new Set();
   const level = [];
   if (dungeon === 'rechnen') {

@@ -106,12 +106,12 @@ Ergebnis: Der Prototyp läuft über den Server, sie meldet sich einmal an und ih
 
 Ziel: Alle drei Lernbereiche mit Schwierigkeitsstufen.
 
-- [ ] Dungeon „Lesen“: Wort lesen und passendes Bild antippen; bei 3 Sternen kurze Sätze
-- [ ] Dungeon „Schreiben“: Lücken füllen (H_nd) und Wörter aus Buchstaben-Kacheln legen
-- [ ] Dungeon „Rechnen“ ausbauen: 1 Stern bis 10, 2 Sterne bis 20 ohne Zehnerübergang, 3 Sterne mit Übergang
-- [ ] Sternesymbole an jedem Level-Eingang, erreichte Sterne werden angezeigt
-- [ ] Vorlese-Knopf für Anweisungen und Wörter
-- [ ] Fortschritt und Münzen aller Dungeons über die API aus Phase 1b speichern
+- [x] Dungeon „Lesen“: Wort lesen und passendes Bild antippen; bei 3 Sternen kurze Sätze
+- [x] Dungeon „Schreiben“: Lücken füllen (H_nd) und Wörter aus Buchstaben-Kacheln legen
+- [x] Dungeon „Rechnen“ ausbauen: 1 Stern bis 10, 2 Sterne bis 20 ohne Zehnerübergang, 3 Sterne mit Übergang
+- [x] Sternesymbole an jedem Level-Eingang, erreichte Sterne werden angezeigt
+- [x] Vorlese-Knopf für Anweisungen und Wörter
+- [x] Fortschritt und Münzen aller Dungeons über die API aus Phase 1b speichern
 
 Ergebnis: Welt 1 ist komplett durchspielbar und ist auf dem Server gespeichert.
 

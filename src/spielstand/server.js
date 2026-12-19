@@ -81,6 +81,27 @@ export class ServerSpielstand extends Spielstand {
     return verdient;
   }
 
+  // Wenn das Spiel wieder sichtbar wird (Issue #22): erst Wartendes senden, dann den Stand vom Server holen,
+  // damit Münzen und Sterne von einem anderen Gerät auch hier ankommen. true, wenn neu geladen wurde.
+  aktualisiere() {
+    if (this.aktualisiert) return this.aktualisiert;
+    this.aktualisiert = (async () => {
+      await null;
+      try {
+        if (!(await this.sende())) return false;
+        // Kam während des Sendens etwas Neues dazu, lieber beim nächsten Mal laden
+        if (this.warteschlange.length) return false;
+        await this.laden();
+        return true;
+      } catch {
+        return false;
+      } finally {
+        this.aktualisiert = null;
+      }
+    })();
+    return this.aktualisiert;
+  }
+
   // Schickt die Warteschlange der Reihe nach. Bei Netzfehlern bleibt der Rest liegen.
   sende() {
     if (this.sendet) return this.sendet;

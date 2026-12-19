@@ -113,6 +113,11 @@ export function erzeugeServer({ speicher, spielOrdner = null, logger = false, hi
     return { muenzen: stand.muenzen, level: stand.level, inventar: [] };
   });
 
+  // Die letzten geschafften Level, neueste zuerst (Eltern-Seite, Issue #22)
+  app.get('/api/verlauf', {
+    schema: { querystring: { type: 'object', properties: { anzahl: { type: 'integer', minimum: 1, maximum: 100, default: 30 } } } },
+  }, async (anfrage) => ({ verlauf: await speicher.verlauf(anfrage.konto.id, anfrage.query.anzahl) }));
+
   const zahl = { type: 'integer', minimum: 0, maximum: 100 };
   app.put('/api/level/:welt/:dungeon/:sterne', {
     schema: {

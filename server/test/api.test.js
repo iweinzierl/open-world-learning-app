@@ -86,6 +86,52 @@ for (const a of speicherArten()) {
       });
     });
 
+    test('alle drei Dungeons: Münzen, Sterne und Verlauf kommen an (Issue #22)', async () => {
+      await mitServer({}, async (app) => {
+        const gemeldet = [
+          ['lesen', 1, { ersterVersuch: 5, mitHinweis: 0 }, 6],
+          ['schreiben', 2, { ersterVersuch: 3, mitHinweis: 2 }, 7],
+          ['rechnen', 3, { ersterVersuch: 0, mitHinweis: 5 }, 8],
+          ['lesen', 1, { ersterVersuch: 2, mitHinweis: 1 }, 6],
+        ];
+        let summe = 0;
+        for (const [dungeon, sterne, werte, muenzen] of gemeldet) {
+          const r = await melde(app, `welt-1/${dungeon}/${sterne}`, meldung(werte));
+          assert.equal(r.statusCode, 200, `${dungeon}: ${r.body}`);
+          summe += muenzen;
+          assert.equal(r.json().muenzen, summe, dungeon);
+        }
+        const stand = (await app.inject('/api/spielstand')).json();
+        assert.equal(stand.muenzen, 27);
+        const stufen = stand.level.map((l) => `${l.dungeon}/${l.sterne}`).sort();
+        assert.deepEqual(stufen, ['lesen/1', 'rechnen/3', 'schreiben/2']);
+        const lesen = stand.level.find((l) => l.dungeon === 'lesen');
+        assert.equal(lesen.anzahlGespielt, 2);
+        assert.equal(lesen.besteErsterVersuch, 5, 'das beste Ergebnis bleibt');
+
+        const verlauf = (await app.inject('/api/verlauf')).json().verlauf;
+        assert.equal(verlauf.length, 4);
+        assert.deepEqual(verlauf.map((v) => v.dungeon), ['lesen', 'rechnen', 'schreiben', 'lesen'], 'neueste zuerst');
+        assert.deepEqual(
+          { ...verlauf[1], zeit: undefined },
+          { welt: 'welt-1', dungeon: 'rechnen', sterne: 3, aufgaben: 5, ersterVersuch: 0, mitHinweis: 5, muenzen: 8, zeit: undefined },
+        );
+        assert.ok(!Number.isNaN(Date.parse(verlauf[0].zeit)));
+        assert.equal((await app.inject('/api/verlauf?anzahl=2')).json().verlauf.length, 2);
+        assert.equal((await app.inject('/api/verlauf?anzahl=500')).statusCode, 400);
+      });
+    });
+
+    test('Verlauf: doppelte Meldung erscheint nur einmal, ohne Anmeldung 401', async () => {
+      await mitServer({}, async (client, app) => {
+        const m = meldung();
+        await melde(client, 'welt-1/schreiben/1', m);
+        await melde(client, 'welt-1/schreiben/1', m);
+        assert.equal((await client.inject('/api/verlauf')).json().verlauf.length, 1);
+        assert.equal((await app.inject('/api/verlauf')).statusCode, 401);
+      });
+    });
+
     test('dieselbe Meldung zweimal zählt nur einmal', async () => {
       await mitServer({}, async (app) => {
         const m = meldung();

@@ -163,6 +163,25 @@ export async function postgresSpeicher(url, { protokoll = () => {} } = {}) {
       });
     },
 
+    // Die letzten Meldungen, neueste zuerst (Eltern-Seite, Issue #22)
+    async verlauf(kontoId, anzahl) {
+      const { rows } = await pool.query(
+        `SELECT welt, dungeon, sterne, aufgaben, erster_versuch, mit_hinweis, muenzen, gemeldet_am
+         FROM level_meldung WHERE konto_id = $1 ORDER BY gemeldet_am DESC LIMIT $2`,
+        [kontoId, anzahl],
+      );
+      return rows.map((r) => ({
+        welt: r.welt,
+        dungeon: r.dungeon,
+        sterne: r.sterne,
+        aufgaben: r.aufgaben,
+        ersterVersuch: r.erster_versuch,
+        mitHinweis: r.mit_hinweis,
+        muenzen: r.muenzen,
+        zeit: r.gemeldet_am.toISOString(),
+      }));
+    },
+
     async uebernahme(kontoId, muenzen, ergebnisse) {
       return inTransaktion(async (v) => {
         // Zeile sperren bzw. anlegen; wer zuerst kommt, übernimmt, jeder weitere Versuch ändert nichts

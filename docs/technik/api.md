@@ -10,6 +10,7 @@ Erste Fassung aus Issue #5, umgesetzt in Issue #11 (`server/`), Login seit #13. 
 | `GET /api/ich` | Angemeldetes Konto |
 | `GET /api/spielstand` | Münzen, Ergebnisse je Level, Inventar |
 | `PUT /api/level/:welt/:dungeon/:sterne` | Ergebnis eines gespielten Levels speichern |
+| `GET /api/verlauf` | Die letzten geschafften Level, neueste zuerst (Eltern-Seite) |
 | `GET /api/gesund` | Health-Check (prüft auch die Datenbank) |
 
 ## POST /api/anmelden
@@ -71,6 +72,19 @@ Hat das Tablet vor dem ersten Anmelden ohne Server gespielt, schickt das Spiel e
 }
 ```
 
+## GET /api/verlauf
+
+Die letzten Meldungen aus `PUT /api/level/…`, neueste zuerst (Issue #22). `?anzahl=` 1 bis 100, Standard 30.
+Münzen aus der einmaligen Übernahme (`/api/uebernahme`) stehen nicht darin.
+
+```json
+{
+  "verlauf": [
+    { "welt": "welt-1", "dungeon": "lesen", "sterne": 2, "aufgaben": 5, "ersterVersuch": 4, "mitHinweis": 1, "muenzen": 7, "zeit": "2026-12-19T22:41:00.000Z" }
+  ]
+}
+```
+
 ## PUT /api/level/:welt/:dungeon/:sterne
 
 Das Spiel meldet ein fertiges Level. Der Server prüft die Werte, rechnet die Münzen und speichert das Ergebnis.
@@ -87,7 +101,7 @@ Content-Type: application/json
 ```
 
 - `id`: vom Spiel gewürfelt, 8 bis 64 Zeichen aus Buchstaben, Ziffern und `-`. Kommt dieselbe Meldung zweimal an (z. B. weil die Antwort im WLAN verloren ging), zählt der Server sie nur einmal und antwortet mit `muenzenNeu: 0, doppelt: true`.
-- `aufgaben`: muss zur Zahl der Aufgaben pro Level passen (5).
+- `aufgaben`: muss zur Zahl der Aufgaben pro Level passen (5). Spiel und Server lesen sie aus derselben Regel (`src/aufgaben/anzahl.js`).
 - `ersterVersuch`, `mitHinweis`: ganze Zahlen ab 0, zusammen höchstens `aufgaben`.
 - Weitere Felder sind nicht erlaubt, insbesondere keine Münzen.
 
@@ -106,6 +120,10 @@ Ungültige Werte (unbekannte Welt oder unbekannter Dungeon, Sterne außerhalb 1 
 - Abmelden auf der Elternseite schickt erst die Warteschlange; wartet danach noch etwas, bricht es mit einem Hinweis ab.
 - Bei „Geschafft!“ zählt das Spiel die Münzen sofort hoch und legt die Meldung in eine Warteschlange im Browser (`lernspiel-warteschlange`). Die Warteschlange wird sofort, beim nächsten Start, bei `online` und jede Minute gesendet.
 - Die Antwort des Servers ist der gültige Stand. Eine Kopie liegt im Browser unter `lernspiel-spielstand-server`.
+- Wird das Spiel wieder sichtbar (Tablet entsperrt, Tab wieder offen) und Lia steht auf der Karte, sendet es die Warteschlange und lädt danach `GET /api/spielstand` (Issue #22). Die Karte zeichnet Münzen und Sterne neu. So kommt ein Level vom Tablet auch auf dem Handy an. Mitten im Level wird nichts neu geladen.
+- Die Eltern-Seite zeigt den Stand vom Server: Tabelle Dungeon × Sterne aus `level`, die letzten Level aus `GET /api/verlauf`, dazu, wie viele Ergebnisse auf diesem Gerät noch warten. Antwortet der Server nicht, zeigt sie wie früher den Stand dieses Geräts.
+
+![Eltern-Seite mit Stand vom Server](eltern-server-stand.png)
 
 ## Speicher (Issue #12)
 

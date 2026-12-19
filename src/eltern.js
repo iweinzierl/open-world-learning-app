@@ -4,6 +4,7 @@ import { Spielstand, browserSpeicher, SPEICHER_SCHLUESSEL } from './spielstand/s
 import { SERVER_SCHLUESSEL, WARTESCHLANGE_SCHLUESSEL, KONTO_SCHLUESSEL, ServerSpielstand, abmelden } from './spielstand/server.js';
 import welt1 from '../content/welten/welt-1.json';
 import { automatischAn, setzeAutomatisch } from './ui/vorlesen.js';
+import { uebersicht, zelleText, levelSummen } from './spielstand/uebersicht.js';
 
 const DUNGEON_NAMEN = Object.fromEntries(welt1.orte.filter((o) => o.lernbereich).map((o) => [o.lernbereich, o.name]));
 
@@ -68,29 +69,93 @@ async function tabletAbmelden() {
   }
 }
 
-function zeige() {
-  const stand = new Spielstand(browserSpeicher(), mitServer() ? SERVER_SCHLUESSEL : SPEICHER_SCHLUESSEL);
-  document.getElementById('quelle').textContent = mitServer()
-    ? 'Münzen vom Server, Liste der Level von diesem Gerät.'
-    : 'Alles nur auf diesem Gerät gespeichert.';
-  const ergebnisse = [...stand.ergebnisse].reverse(); // neueste zuerst
-  const z = zusammenfassung(ergebnisse);
+// Stand vom Server holen (Issue #22); null, wenn das Tablet nicht angemeldet ist oder der Server nicht antwortet
+async function serverStand() {
+  if (!mitServer() || !angemeldetesKonto()) return null;
+  try {
+    const [stand, verlauf] = await Promise.all(['/api/spielstand', '/api/verlauf?anzahl=30'].map(async (url) => {
+      const antwort = await fetch(url, { credentials: 'same-origin' });
+      if (!antwort.ok) throw new Error(url + ': ' + antwort.status);
+      return antwort.json();
+    }));
+    return { muenzen: stand.muenzen, level: stand.level ?? [], verlauf: verlauf.verlauf ?? [] };
+  } catch {
+    return null;
+  }
+}
 
+function wartende() {
+  try {
+    return JSON.parse(localStorage.getItem(WARTESCHLANGE_SCHLUESSEL) || '[]').length;
+  } catch {
+    return 0;
+  }
+}
+
+function zeigeSummen(werte) {
   const summen = document.getElementById('summen');
   summen.replaceChildren();
-  for (const [wert, text] of [
-    [stand.muenzen, 'Münzen'],
-    [z.level, 'Level geschafft'],
-    [`${z.ohneFehlerProzent} %`, 'Aufgaben ohne Fehler'],
-    [z.mitHinweis, 'Aufgaben mit Hinweis'],
-  ]) {
+  for (const [wert, text] of werte) {
     const kasten = element('div', undefined, 'summe');
     kasten.append(element('b', String(wert)), element('span', text));
     summen.append(kasten);
   }
+}
+
+// Tabelle Dungeon × Sterne mit dem besten Ergebnis je Stufe
+function zeigeUebersicht(level) {
+  const ziel = document.getElementById('uebersicht');
+  ziel.replaceChildren();
+  if (!level) return;
+  const tabelle = element('table');
+  const kopf = element('tr');
+  for (const text of ['Ort', '★', '★★', '★★★']) kopf.append(element('th', text));
+  tabelle.append(kopf);
+  for (const zeile of uebersicht(level, Object.keys(DUNGEON_NAMEN))) {
+    const tr = element('tr');
+    tr.append(element('td', DUNGEON_NAMEN[zeile.dungeon]));
+    for (const stufe of zeile.stufen) tr.append(element('td', zelleText(stufe), stufe ? 'geschafft' : undefined));
+    tabelle.append(tr);
+  }
+  ziel.append(element('h2', 'Stand auf dem Server'), tabelle);
+}
+
+async function zeige() {
+  const server = await serverStand();
+  const stand = new Spielstand(browserSpeicher(), mitServer() ? SERVER_SCHLUESSEL : SPEICHER_SCHLUESSEL);
+  const warten = wartende();
+  document.getElementById('quelle').textContent = server
+    ? 'Stand vom Server, gleich auf jedem Gerät.'
+    : mitServer()
+      ? 'Der Server antwortet gerade nicht: Münzen und Liste von diesem Gerät.'
+      : 'Alles nur auf diesem Gerät gespeichert.';
+  document.getElementById('wartend').textContent = warten
+    ? `${warten} ${warten === 1 ? 'Ergebnis wartet' : 'Ergebnisse warten'} auf diesem Gerät noch auf den Server.`
+    : '';
+
+  const ergebnisse = server ? server.verlauf : [...stand.ergebnisse].reverse(); // neueste zuerst
+  const z = zusammenfassung(ergebnisse);
+  if (server) {
+    const s = levelSummen(server.level);
+    zeigeSummen([
+      [server.muenzen, 'Münzen'],
+      [s.gespielt, 'Level geschafft'],
+      [`${s.stufen} von ${Object.keys(DUNGEON_NAMEN).length * 3}`, 'Stufen mit Stern'],
+      [`${z.ohneFehlerProzent} %`, 'ohne Fehler (letzte 30 Level)'],
+    ]);
+  } else {
+    zeigeSummen([
+      [stand.muenzen, 'Münzen'],
+      [z.level, 'Level geschafft'],
+      [`${z.ohneFehlerProzent} %`, 'Aufgaben ohne Fehler'],
+      [z.mitHinweis, 'Aufgaben mit Hinweis'],
+    ]);
+  }
+  zeigeUebersicht(server?.level);
 
   const liste = document.getElementById('liste');
   liste.replaceChildren();
+  if (server && ergebnisse.length) liste.append(element('h2', 'Die letzten Level'));
   if (ergebnisse.length === 0) {
     liste.append(element('p', 'Noch kein Level gespielt.', 'leer'));
     return;

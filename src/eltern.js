@@ -1,5 +1,6 @@
 // Eltern-Seite für den Spaß-Test (Issue #10): zeigt den Spielstand auf diesem Gerät.
 import { Spielstand, browserSpeicher, SPEICHER_SCHLUESSEL } from './spielstand/spielstand.js';
+import { SERVER_SCHLUESSEL, WARTESCHLANGE_SCHLUESSEL } from './spielstand/server.js';
 import welt1 from '../content/welten/welt-1.json';
 
 const DUNGEON_NAMEN = Object.fromEntries(welt1.orte.filter((o) => o.lernbereich).map((o) => [o.lernbereich, o.name]));
@@ -23,8 +24,14 @@ export function zusammenfassung(ergebnisse) {
   };
 }
 
+// Mit Server (Issue #11) liegt hier eine Kopie des Stands vom Server, sonst der Stand nur dieses Geräts
+const mitServer = () => localStorage.getItem(SERVER_SCHLUESSEL) !== null;
+
 function zeige() {
-  const stand = new Spielstand(browserSpeicher());
+  const stand = new Spielstand(browserSpeicher(), mitServer() ? SERVER_SCHLUESSEL : SPEICHER_SCHLUESSEL);
+  document.getElementById('quelle').textContent = mitServer()
+    ? 'Münzen vom Server, Liste der Level von diesem Gerät.'
+    : 'Alles nur auf diesem Gerät gespeichert.';
   const ergebnisse = [...stand.ergebnisse].reverse(); // neueste zuerst
   const z = zusammenfassung(ergebnisse);
 
@@ -74,7 +81,8 @@ if (typeof document !== 'undefined') {
   document.getElementById('zuruecksetzen').addEventListener('click', () => {
     // eslint-disable-next-line no-alert
     if (!window.confirm('Alle Münzen und Ergebnisse auf diesem Gerät löschen?')) return;
-    localStorage.removeItem(SPEICHER_SCHLUESSEL);
+    // Löscht nur die Daten auf diesem Gerät; der Stand auf dem Server bleibt
+    for (const schluessel of [SPEICHER_SCHLUESSEL, SERVER_SCHLUESSEL, WARTESCHLANGE_SCHLUESSEL]) localStorage.removeItem(schluessel);
     zeige();
   });
   zeige();

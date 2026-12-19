@@ -9,9 +9,12 @@
     "spielen": "node tools/spielen.mjs",
     "build": "vite build",
     "preview": "vite preview --host",
-    "test": "node tools/aufgaben/pruefe-aufgaben.mjs && node tools/karte/pruefe-wegsuche.mjs && node tools/dungeon/pruefe-level.mjs && node tools/spielstand/pruefe-spielstand.mjs"
+    "server": "vite build && node server/start.js",
+    "test": "node tools/aufgaben/pruefe-aufgaben.mjs && node tools/karte/pruefe-wegsuche.mjs && node tools/dungeon/pruefe-level.mjs && node tools/spielstand/pruefe-spielstand.mjs && node --test 'server/test/*.test.js'"
   },
   "dependencies": {
+    "@fastify/static": "^11.0.0",
+    "fastify": "^5.12.10",
     "phaser": "^4.3.0"
   },
   "devDependencies": {

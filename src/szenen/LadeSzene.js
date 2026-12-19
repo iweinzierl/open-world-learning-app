@@ -31,8 +31,8 @@ export class LadeSzene extends Phaser.Scene {
 
   create() {
     erzeugeMuenzTextur(this);
-    // Ein Spielstand für das ganze Spiel (Münzen, Ergebnisse), im Browser gespeichert
-    this.registry.set('spielstand', new Spielstand(browserSpeicher()));
+    // Ein Spielstand für das ganze Spiel; main.js legt ihn an (Server oder Browser)
+    if (!this.registry.has('spielstand')) this.registry.set('spielstand', new Spielstand(browserSpeicher()));
     this.scene.start('KartenSzene', { weltId: 'welt-1' });
   }
 }

@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import { LadeSzene } from './szenen/LadeSzene.js';
 import { KartenSzene } from './szenen/KartenSzene.js';
 import { DungeonSzene } from './szenen/DungeonSzene.js';
+import { browserSpeicher } from './spielstand/spielstand.js';
+import { erzeugeSpielstand } from './spielstand/server.js';
 
 // Die Spielfläche ist so groß wie die Karte (24 x 16 Kacheln à 16 Pixel)
 // und wird auf den Bildschirm hochskaliert, mit scharfen Pixeln.
@@ -21,7 +23,17 @@ const config = {
   scene: [LadeSzene, KartenSzene, DungeonSzene],
 };
 
+// Spielstand vom Server, wenn einer da ist (Issue #11), sonst nur auf diesem Gerät
+const spielstand = await erzeugeSpielstand(browserSpeicher());
+
 const spiel = new Phaser.Game(config);
+spiel.registry.set('spielstand', spielstand);
+
+// Liegengebliebene Ergebnisse nachschicken, sobald das WLAN wieder da ist, und sonst jede Minute
+if (spielstand.mitServer) {
+  window.addEventListener('online', () => spielstand.sende());
+  setInterval(() => spielstand.sende(), 60000);
+}
 
 // Kindersicher tippen (Issue #10): kein Menü bei langem Drücken, kein Zoom durch Doppeltippen oder zwei Finger
 document.addEventListener('contextmenu', (e) => e.preventDefault());

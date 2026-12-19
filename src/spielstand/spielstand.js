@@ -29,14 +29,20 @@ export function bereinige(daten) {
 }
 
 export class Spielstand {
-  constructor(speicher) {
+  constructor(speicher, schluessel = SPEICHER_SCHLUESSEL) {
     this.speicher = speicher;
+    this.schluessel = schluessel;
     this.daten = bereinige(this.lies());
+  }
+
+  // Ohne Server: alles bleibt auf diesem Gerät
+  get mitServer() {
+    return false;
   }
 
   lies() {
     try {
-      const text = this.speicher.lesen(SPEICHER_SCHLUESSEL);
+      const text = this.speicher.lesen(this.schluessel);
       return text ? JSON.parse(text) : null;
     } catch {
       return null; // kaputte Daten: neu anfangen
@@ -45,7 +51,7 @@ export class Spielstand {
 
   speichere() {
     try {
-      this.speicher.schreiben(SPEICHER_SCHLUESSEL, JSON.stringify(this.daten));
+      this.speicher.schreiben(this.schluessel, JSON.stringify(this.daten));
     } catch {
       // z. B. privates Fenster ohne Speicher: Spiel läuft trotzdem weiter
     }

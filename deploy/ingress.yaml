@@ -9,10 +9,10 @@ metadata:
 spec:
   ingressClassName: traefik
   tls:
-    - hosts: [learning.dev4fun.cloud]
+    - hosts: [learning.die-weinzierls.com]
       secretName: blumental-tls
   rules:
-    - host: learning.dev4fun.cloud
+    - host: learning.die-weinzierls.com
       http:
         paths:
           - path: /

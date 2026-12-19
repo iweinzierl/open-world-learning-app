@@ -1,6 +1,6 @@
 # Betrieb
 
-Ablauf vom Pull Request bis zum laufenden Spiel auf **learning.dev4fun.cloud**. Erste Fassung aus Issue #5, umgesetzt in Issue #14 (`Dockerfile`, `deploy/`, `.github/workflows/deploy.yml`).
+Ablauf vom Pull Request bis zum laufenden Spiel auf **learning.die-weinzierls.com**. Erste Fassung aus Issue #5, umgesetzt in Issue #14 (`Dockerfile`, `deploy/`, `.github/workflows/deploy.yml`).
 
 ## Vom Pull Request zum Rollout
 
@@ -17,7 +17,7 @@ Hinweis: Das Repo nutzt SHA-256-Objekt-IDs. `actions/checkout` scheitert daran, 
 | --- | --- | --- |
 | `Deployment blumental` | `deploy/deployment.yaml` | 1 Pod als Nicht-root, schreibgeschützt, ohne Capabilities. Readiness auf `/api/gesund` (mit Datenbank), Liveness nur per TCP, damit ein kurzer Datenbank-Ausfall keine Neustart-Schleife auslöst. 96 MiB angefordert, höchstens 256 MiB |
 | `Service blumental` | `deploy/service.yaml` | Port 80 zum Pod (3000) |
-| `Ingress blumental` | `deploy/ingress.yaml` | Host `learning.dev4fun.cloud`, TLS über cert-manager (`ClusterIssuer letsencrypt`) |
+| `Ingress blumental` | `deploy/ingress.yaml` | Host `learning.die-weinzierls.com`, TLS über cert-manager (`ClusterIssuer letsencrypt`) |
 | `Middleware https`, `sicherheit` | `deploy/ingress.yaml` | Traefik: http auf https umleiten, HSTS und weitere Sicherheits-Header |
 | `Service postgres-host` + `EndpointSlice` | `deploy/einmalig/postgres-host.yaml` | Fester Name für PostgreSQL auf dem Host. Die IP steht nicht im Repo |
 | `ServiceAccount deployer` + `Role` | `deploy/einmalig/deployer.yaml` | Zugang für GitHub Actions, nur im Namespace `blumental` |
@@ -29,7 +29,7 @@ Was unter `deploy/einmalig/` liegt, richtest du einmal von Hand ein. Der Workflo
 
 Alle Befehle auf dem VPS, im geklonten Repo.
 
-**1. DNS:** `learning.dev4fun.cloud` als A-Eintrag (und AAAA, falls vorhanden) auf die IP des VPS.
+**1. DNS:** `learning.die-weinzierls.com` als A-Eintrag (und AAAA, falls vorhanden) auf die IP des VPS.
 
 **2. cert-manager** installieren, falls noch nicht da, und einen `ClusterIssuer` mit dem Namen `letsencrypt` anlegen (HTTP-01 über Traefik). Heißt deiner anders, die Annotation in `deploy/ingress.yaml` anpassen.
 
@@ -84,7 +84,7 @@ Den Inhalt von `kubeconfig-deployer` im Repo unter *Settings → Secrets and var
 
 ```sh
 kubectl -n blumental get pods,ingress,certificate
-sh tools/deploy/kurztest.sh https://learning.dev4fun.cloud <name> <passwort>   # zählt 6 Münzen dazu
+sh tools/deploy/kurztest.sh https://learning.die-weinzierls.com <name> <passwort>   # zählt 6 Münzen dazu
 ```
 
 ## Zurückrollen und nachsehen
@@ -130,5 +130,5 @@ Hinter dem Ingress ist `BLUMENTAL_HINTER_PROXY=1` gesetzt (`deploy/deployment.ya
 ## Monitoring
 
 - Kubernetes nimmt den Pod aus dem Verkehr, wenn `/api/gesund` nicht antwortet (z. B. Datenbank weg), und startet ihn neu, wenn der Port nicht mehr antwortet.
-- Eine externe Prüfung (Issue #16) ruft alle 5 Minuten `https://learning.dev4fun.cloud/api/gesund` auf und meldet Ausfälle.
+- Eine externe Prüfung (Issue #16) ruft alle 5 Minuten `https://learning.die-weinzierls.com/api/gesund` auf und meldet Ausfälle.
 - Logs: `kubectl -n blumental logs deploy/blumental`. Der Server schreibt keine Passwörter, Tokens oder Cookies ins Log.

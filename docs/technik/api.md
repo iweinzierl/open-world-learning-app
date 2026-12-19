@@ -1,6 +1,6 @@
 # API
 
-Erste Fassung aus Issue #5, umgesetzt in Issue #11 (`server/`), Login seit #13. Alle Pfade liegen unter `https://learning.dev4fun.cloud/api`, Antworten sind JSON. Außer `anmelden`, `abmelden` und `gesund` verlangen alle Endpunkte das Cookie `sitzung`; ohne gültige Sitzung kommt `401 { "fehler": "anmeldung" }`.
+Erste Fassung aus Issue #5, umgesetzt in Issue #11 (`server/`), Login seit #13. Alle Pfade liegen unter `https://learning.die-weinzierls.com/api`, Antworten sind JSON. Außer `anmelden`, `abmelden` und `gesund` verlangen alle Endpunkte das Cookie `sitzung`; ohne gültige Sitzung kommt `401 { "fehler": "anmeldung" }`.
 
 | Methode und Pfad | Zweck |
 | --- | --- |

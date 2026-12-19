@@ -2,7 +2,7 @@
 
 Stand: Dezember 2026, Ergebnis von Issue #5. Umgesetzt wird sie in Phase 1b (Issues #11 bis #16).
 
-Ein einziger Container mit Node.js liefert das gebaute Spiel aus und stellt die API bereit. Er läuft im k3s-Cluster auf dem VPS und speichert alles in PostgreSQL auf dem Host. Das Spiel ist unter **https://learning.dev4fun.cloud** erreichbar.
+Ein einziger Container mit Node.js liefert das gebaute Spiel aus und stellt die API bereit. Er läuft im k3s-Cluster auf dem VPS und speichert alles in PostgreSQL auf dem Host. Das Spiel ist unter **https://learning.die-weinzierls.com** erreichbar.
 
 ```mermaid
 flowchart TB

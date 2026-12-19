@@ -31,7 +31,7 @@ Das Spiel läuft als Web-App im Browser des Tablets. Das Spiel selbst (Phaser) l
 | Grafik | Freie Pixel-Art-Pakete (z. B. Kenney, CC0) oder eigene Zeichnungen; keine geschützten Figuren |
 | Hosting | In einem Kubernetes Cluster auf einem Virtual Private Server eines Betreibers. |
 | Betrieb und Sicherheit | HTTPS, Passwörter nur gehasht speichern; Datenbank-Backup vorerst zurückgestellt (Issue #15) |
-| Architektur | Ein Node.js-Container (Fastify) für Spiel und API in k3s, PostgreSQL auf dem Host, Domain learning.dev4fun.cloud. Details in [docs/technik](docs/technik/architektur.md) |
+| Architektur | Ein Node.js-Container (Fastify) für Spiel und API in k3s, PostgreSQL auf dem Host, Domain learning.die-weinzierls.com. Details in [docs/technik](docs/technik/architektur.md) |
 
 ## Phasen im Überblick
 
@@ -192,7 +192,7 @@ Ziel: Das Spiel lebendig halten, wenn sie es lange nutzt.
 
 ## Entwicklung
 
-Voraussetzungen: Node.js 22 oder neuer (im Image und in der CI Node 26), Python 3 (für die Karte). Ausrollen auf learning.dev4fun.cloud: [docs/technik/betrieb.md](docs/technik/betrieb.md).
+Voraussetzungen: Node.js 22 oder neuer (im Image und in der CI Node 26), Python 3 (für die Karte). Ausrollen auf learning.die-weinzierls.com: [docs/technik/betrieb.md](docs/technik/betrieb.md).
 
 ```
 npm install

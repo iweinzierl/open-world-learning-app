@@ -1,0 +1,136 @@
+// Spielstand mit Server (Issue #11), ohne Phaser.
+// Hält eine Kopie im Browser, damit das Spiel auch bei kurz fehlendem WLAN weiterläuft.
+// Geschaffte Level kommen in eine Warteschlange und gehen von dort an den Server,
+// jede Meldung mit eigener Id: Der Server zählt sie auch bei Wiederholung nur einmal.
+
+import { Spielstand, bereinige } from './spielstand.js';
+import { muenzenFuer } from './muenzen.js';
+
+export const SERVER_SCHLUESSEL = 'lernspiel-spielstand-server';
+export const WARTESCHLANGE_SCHLUESSEL = 'lernspiel-warteschlange';
+const ZEITLIMIT_MS = 8000;
+
+// Zufällige Id; crypto.randomUUID gibt es ohne HTTPS nicht, getRandomValues schon
+export function neueId() {
+  const bytes = new Uint8Array(16);
+  globalThis.crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function mitZeitlimit(abrufen, url, optionen = {}, ms = ZEITLIMIT_MS) {
+  const abbruch = new AbortController();
+  const uhr = setTimeout(() => abbruch.abort(), ms);
+  try {
+    return await abrufen(url, { ...optionen, signal: abbruch.signal, credentials: 'same-origin' });
+  } finally {
+    clearTimeout(uhr);
+  }
+}
+
+export class ServerSpielstand extends Spielstand {
+  constructor(speicher, { abrufen = globalThis.fetch?.bind(globalThis), basis = '' } = {}) {
+    super(speicher, SERVER_SCHLUESSEL);
+    this.abrufen = abrufen;
+    this.basis = basis;
+    this.sendet = null;
+  }
+
+  get mitServer() {
+    return true;
+  }
+
+  get warteschlange() {
+    try {
+      const liste = JSON.parse(this.speicher.lesen(WARTESCHLANGE_SCHLUESSEL) || '[]');
+      return Array.isArray(liste) ? liste : [];
+    } catch {
+      return [];
+    }
+  }
+
+  set warteschlange(liste) {
+    try {
+      this.speicher.schreiben(WARTESCHLANGE_SCHLUESSEL, JSON.stringify(liste));
+    } catch { /* kein Speicher: dann nur im Arbeitsspeicher nicht möglich, Meldung geht beim Neuladen verloren */ }
+  }
+
+  // Münzen der Meldungen, die der Server noch nicht kennt
+  offeneMuenzen() {
+    return this.warteschlange.reduce((s, m) => s + muenzenFuer(m).summe, 0);
+  }
+
+  // Stand vom Server holen; der Server ist die Wahrheit, dazu kommen noch nicht gesendete Level
+  async laden() {
+    const antwort = await mitZeitlimit(this.abrufen, `${this.basis}/api/spielstand`);
+    if (!antwort.ok) throw new Error(`Spielstand: ${antwort.status}`);
+    const stand = await antwort.json();
+    const bisher = bereinige(this.daten);
+    this.daten = { ...bisher, muenzen: Math.max(0, stand.muenzen | 0) + this.offeneMuenzen(), level: stand.level ?? [] };
+    this.speichere();
+    return this.daten;
+  }
+
+  levelGeschafft(ergebnis, zeit = new Date()) {
+    const verdient = super.levelGeschafft(ergebnis, zeit);
+    const { welt = 'welt-1', dungeon, sterne, aufgaben, ersterVersuch = 0, mitHinweis = 0 } = ergebnis;
+    this.warteschlange = [...this.warteschlange, { id: neueId(), welt, dungeon, sterne, aufgaben, ersterVersuch, mitHinweis }];
+    this.sende().catch(() => { /* später noch einmal */ });
+    return verdient;
+  }
+
+  // Schickt die Warteschlange der Reihe nach. Bei Netzfehlern bleibt der Rest liegen.
+  sende() {
+    if (this.sendet) return this.sendet;
+    this.sendet = (async () => {
+      // Erst nach der Zuweisung loslegen, sonst setzt finally this.sendet zu früh zurück
+      await null;
+      try {
+        for (;;) {
+          const [meldung] = this.warteschlange;
+          if (!meldung) return true;
+          const { id, welt, dungeon, sterne, aufgaben, ersterVersuch, mitHinweis } = meldung;
+          const antwort = await mitZeitlimit(this.abrufen, `${this.basis}/api/level/${encodeURIComponent(welt)}/${encodeURIComponent(dungeon)}/${sterne}`, {
+            method: 'PUT',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ id, aufgaben, ersterVersuch, mitHinweis }),
+          });
+          if (antwort.status === 400) {
+            // Der Server lehnt die Meldung ab (z. B. nach einer Regeländerung): nicht endlos wiederholen
+            this.warteschlange = this.warteschlange.filter((m) => m.id !== id);
+            continue;
+          }
+          if (!antwort.ok) return false; // 401, 5xx: später noch einmal
+          const daten = await antwort.json();
+          this.warteschlange = this.warteschlange.filter((m) => m.id !== id);
+          this.daten.muenzen = Math.max(0, daten.muenzen | 0) + this.offeneMuenzen();
+          this.speichere();
+        }
+      } catch {
+        return false; // kein Netz: später noch einmal
+      } finally {
+        this.sendet = null;
+      }
+    })();
+    return this.sendet;
+  }
+}
+
+// Wählt beim Start: Server, wenn einer antwortet und wir angemeldet sind, sonst nur dieses Gerät.
+export async function erzeugeSpielstand(speicher, { abrufen = globalThis.fetch?.bind(globalThis), basis = '' } = {}) {
+  if (abrufen) {
+    try {
+      const antwort = await mitZeitlimit(abrufen, `${basis}/api/ich`, {}, 2500);
+      const istJson = (antwort.headers?.get?.('content-type') || '').includes('application/json');
+      if (antwort.ok && istJson) {
+        const stand = new ServerSpielstand(speicher, { abrufen, basis });
+        stand.konto = await antwort.json();
+        try {
+          await stand.sende();
+          await stand.laden();
+        } catch { /* Server gerade weg: mit der Kopie im Browser weiter */ }
+        return stand;
+      }
+    } catch { /* kein Server */ }
+  }
+  return new Spielstand(speicher);
+}

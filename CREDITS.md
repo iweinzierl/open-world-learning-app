@@ -8,6 +8,7 @@
 
 - [Phaser](https://phaser.io) (MIT-Lizenz)
 - [Vite](https://vite.dev) (MIT-Lizenz)
+- [Fastify](https://fastify.dev) und [@fastify/static](https://github.com/fastify/fastify-static) für den Server (MIT-Lizenz)
 - [uqr](https://github.com/unjs/uqr) für den QR-Code in `npm run spielen`, nur zur Entwicklung (MIT-Lizenz)
 
 Bilder in den Aufgaben sind Emojis und werden von der Schrift des jeweiligen Geräts dargestellt.

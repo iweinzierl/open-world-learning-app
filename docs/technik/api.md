@@ -1,6 +1,8 @@
 # API
 
-Erste Fassung aus Issue #5. Alle Pfade liegen unter `https://learning.dev4fun.cloud/api`, Antworten sind JSON. Außer `anmelden` und `gesund` verlangen alle Endpunkte das Cookie `sitzung`; ohne gültige Sitzung kommt `401`.
+Erste Fassung aus Issue #5, umgesetzt in Issue #11 (`server/`). Alle Pfade liegen unter `https://learning.dev4fun.cloud/api`, Antworten sind JSON. Außer `anmelden` und `gesund` verlangen alle Endpunkte das Cookie `sitzung`; ohne gültige Sitzung kommt `401`.
+
+**Stand #11:** Anmelden und Abmelden kommen mit #13. Bis dahin gibt es ein Testkonto ohne Passwort, aber nur, wenn der Server mit `BLUMENTAL_OHNE_LOGIN=1` läuft. Sonst antworten alle Endpunkte außer `gesund` mit `401`.
 
 | Methode und Pfad | Zweck |
 | --- | --- |
@@ -40,8 +42,7 @@ Falscher Name oder falsches Passwort: `401 { "fehler": "anmeldung" }`, ohne zu v
 {
   "muenzen": 42,
   "level": [
-    { "welt": "welt-1", "dungeon": "rechnen", "sterne": 1, "besteRichtige": 5, "aufgaben": 5, "anzahlGespielt": 3 },
-    { "welt": "welt-1", "dungeon": "lesen", "sterne": 2, "besteRichtige": 4, "aufgaben": 5, "anzahlGespielt": 1 }
+    { "welt": "welt-1", "dungeon": "rechnen", "sterne": 1, "besteErsterVersuch": 5, "aufgaben": 5, "anzahlGespielt": 3, "zuletzt": "2026-12-19T15:00:00.000Z" }
   ],
   "inventar": []
 }
@@ -49,22 +50,33 @@ Falscher Name oder falsches Passwort: `401 { "fehler": "anmeldung" }`, ohne zu v
 
 ## PUT /api/level/:welt/:dungeon/:sterne
 
-Das Spiel meldet, wie viele Aufgaben richtig waren. Der Server prüft die Werte, berechnet die Münzen und speichert das beste Ergebnis.
+Das Spiel meldet ein fertiges Level. Der Server prüft die Werte, rechnet die Münzen und speichert das Ergebnis.
 
 ```http
 PUT /api/level/welt-1/rechnen/2
 Content-Type: application/json
 
-{ "richtige": 5, "aufgaben": 5 }
+{ "id": "3f9c0a1e8b7d4c2a9e6f1b0d5c4a3b2e", "aufgaben": 5, "ersterVersuch": 4, "mitHinweis": 1 }
 ```
 
 ```json
-{ "muenzenNeu": 6, "muenzen": 48, "besteRichtige": 5, "geloest": true }
+{ "muenzenNeu": 7, "muenzen": 48, "doppelt": false }
 ```
 
-Münzregel (Issue #9, `src/spielstand/muenzen.js`): 1 Münze je gelöste Aufgabe, auch mit Hinweis, dazu 1 Münze Bonus je Stern, also 6 bis 8 Münzen pro Level. Münzen gibt es nur für fertige Level und bei jeder Wiederholung, abgezogen wird nie etwas. Der Server nutzt dieselbe Regel.
+- `id`: vom Spiel gewürfelt, 8 bis 64 Zeichen aus Buchstaben, Ziffern und `-`. Kommt dieselbe Meldung zweimal an (z. B. weil die Antwort im WLAN verloren ging), zählt der Server sie nur einmal und antwortet mit `muenzenNeu: 0, doppelt: true`.
+- `aufgaben`: muss zur Zahl der Aufgaben pro Level passen (5).
+- `ersterVersuch`, `mitHinweis`: ganze Zahlen ab 0, zusammen höchstens `aufgaben`.
+- Weitere Felder sind nicht erlaubt, insbesondere keine Münzen.
 
-Ungültige Werte (unbekannte Welt oder unbekannter Dungeon, mehr Richtige als Aufgaben): `400`.
+Münzregel (Issue #9, `src/spielstand/muenzen.js`): 1 Münze je gelöste Aufgabe, auch mit Hinweis, dazu 1 Münze Bonus je Stern, also 6 bis 8 Münzen pro Level. Münzen gibt es nur für fertige Level und bei jeder Wiederholung, abgezogen wird nie etwas. Der Server nutzt dieselbe Datei wie das Spiel.
+
+Ungültige Werte (unbekannte Welt oder unbekannter Dungeon, Sterne außerhalb 1 bis 3, falsche Zahl der Aufgaben, unbekannte Felder): `400 { "fehler": "ungueltig", "meldung": "…" }`.
+
+## Spiel und Server
+
+- Beim Start fragt das Spiel `GET /api/ich`. Antwortet der Server mit JSON, nutzt es den Server (`src/spielstand/server.js`), sonst nur den Speicher im Browser.
+- Bei „Geschafft!“ zählt das Spiel die Münzen sofort hoch und legt die Meldung in eine Warteschlange im Browser (`lernspiel-warteschlange`). Die Warteschlange wird sofort, beim nächsten Start, bei `online` und jede Minute gesendet.
+- Die Antwort des Servers ist der gültige Stand. Eine Kopie liegt im Browser unter `lernspiel-spielstand-server`.
 
 ## GET /api/gesund
 

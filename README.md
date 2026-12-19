@@ -206,10 +206,11 @@ npm run dev
 | Befehl | Zweck |
 | --- | --- |
 | `npm run spielen` | Spiel bauen und fürs Tablet im WLAN starten, mit QR-Code |
-| `npm run dev` | Spiel mit automatischem Neuladen starten |
+| `npm run dev` | Spiel mit automatischem Neuladen starten (leitet `/api` an `npm run server` weiter) |
+| `BLUMENTAL_OHNE_LOGIN=1 npm run server` | Spiel bauen und mit Server und API auf Port 3000 starten, Spielstand in `daten/spielstand.json` |
 | `npm run build` | Spiel für den Server nach `dist/` bauen |
 | `npm run preview` | Gebautes Spiel aus `dist/` ansehen |
-| `npm test` | Aufgaben, Wegsuche, Level-Ablauf und Spielstand prüfen |
+| `npm test` | Aufgaben, Wegsuche, Level-Ablauf, Spielstand und Server prüfen |
 | `python3 tools/karte/erzeuge-karte.py` | Karte aus der Textskizze neu erzeugen |
 
 **Ordner**
@@ -217,6 +218,7 @@ npm run dev
 | Ordner | Inhalt |
 | --- | --- |
 | `src/` | Spielcode (Phaser-Szenen, Figur, Aufgaben-Generator) |
+| `server/` | Server mit Fastify: liefert das Spiel aus, API unter `/api` ([docs/technik/api.md](docs/technik/api.md)) |
 | `content/` | Inhalte als JSON: Figur, Welten, Karten, Aufgaben |
 | `assets/` | Grafiken mit Lizenzdateien |
 | `tools/` | Vorschau-Seiten und Scripts zum Prüfen und Erzeugen |

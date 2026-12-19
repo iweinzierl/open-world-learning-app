@@ -268,7 +268,7 @@ export class DungeonSzene extends Phaser.Scene {
   zeigeGeschafft() {
     this.leere();
     const mitte = this.scale.width / 2;
-    const ergebnis = this.level.ergebnis;
+    const ergebnis = { welt: this.weltId, ...this.level.ergebnis };
     // Gleich speichern, damit nichts verloren geht, wenn sie schnell weitertippt
     const verdient = this.spielstand.levelGeschafft(ergebnis);
     this.registry.set('letztesErgebnis', ergebnis);

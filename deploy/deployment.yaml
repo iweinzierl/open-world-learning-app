@@ -1,0 +1,76 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: blumental
+spec:
+  replicas: 1 # reicht für eine Familie; der Raten-Schutz zählt pro Pod
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0 # der alte Pod läuft weiter, bis der neue bereit ist
+  selector:
+    matchLabels:
+      app: blumental
+  template:
+    metadata:
+      labels:
+        app: blumental
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000 # Benutzer "node" im Image
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: blumental
+          image: ghcr.io/iweinzierl/open-world-learning-app:latest
+          ports:
+            - name: http
+              containerPort: 3000
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: blumental
+                  key: DATABASE_URL
+            - name: BLUMENTAL_HINTER_PROXY
+              value: "1"
+            - name: LOG_LEVEL
+              value: info
+          # Bereit nur mit Datenbank; fällt sie kurz aus, kommt kein Verkehr, aber auch kein Neustart
+          readinessProbe:
+            httpGet:
+              path: /api/gesund
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          # Lebt, solange der Port antwortet: ein Datenbank-Ausfall startet den Pod nicht in einer Schleife neu
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 20
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 96Mi
+            limits:
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 16Mi

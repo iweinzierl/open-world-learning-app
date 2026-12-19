@@ -37,7 +37,7 @@ jobs:
             clone --depth 1 --branch "$BRANCH" "https://github.com/$REPO.git" .
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 26
           cache: npm
       - run: npm ci
       - name: Aufgaben, Spiel und Server prüfen (Server mit Datei und PostgreSQL)
@@ -50,3 +50,19 @@ jobs:
           git diff --exit-code content/welten/welt-1-karte.json
       - name: Spiel bauen
         run: npm run build
+      # Das Image wie im Cluster: Nicht-root, schreibgeschützt, ohne Capabilities, gegen PostgreSQL (Issue #14)
+      - name: Docker-Image bauen
+        run: docker build -t blumental:ci .
+      - name: Kurztest mit dem Image
+        env:
+          DATABASE_URL: postgres://blumental:test@localhost:5432/blumental_test
+        run: |
+          docker run -d --name blumental --network host --read-only --tmpfs /tmp \
+            --cap-drop ALL --security-opt no-new-privileges \
+            -e DATABASE_URL -e BLUMENTAL_HINTER_PROXY=1 blumental:ci
+          for i in $(seq 1 30); do curl -fs localhost:3000/api/gesund && break; sleep 1; done
+          printf 'kurztest1\n' | docker exec -i blumental node server/konto.js anlegen Kurztest
+          sh tools/deploy/kurztest.sh http://localhost:3000 Kurztest kurztest1
+      - name: Server-Log bei Fehlern
+        if: failure()
+        run: docker logs blumental || true

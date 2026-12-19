@@ -1,0 +1,67 @@
+name: Ausrollen
+
+# Nach jedem Merge auf main (Issue #14): Image bauen, nach ghcr.io schieben, im k3s-Cluster ausrollen.
+# Einrichtung: docs/technik/betrieb.md. Ohne das Secret KUBECONFIG wird nur das Image gebaut.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ausrollen
+  cancel-in-progress: false
+
+jobs:
+  ausrollen:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/iweinzierl/open-world-learning-app
+    steps:
+      # Das Repo nutzt SHA-256-Objekt-IDs, deshalb git clone statt actions/checkout (siehe ci.yml)
+      - name: Code holen
+        env:
+          REPO: ${{ github.repository }}
+          TOKEN: ${{ github.token }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          AUTH=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
+          git -c http.extraheader="AUTHORIZATION: basic $AUTH" \
+            clone --depth 1 --branch "${GITHUB_REF_NAME}" "https://github.com/$REPO.git" .
+          echo "TAG=$(git rev-parse HEAD | cut -c1-12)" >> "$GITHUB_ENV"
+
+      - name: Bei ghcr.io anmelden
+        env:
+          TOKEN: ${{ github.token }}
+        run: echo "$TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Image bauen und hochladen
+        run: |
+          docker build -t "$IMAGE:$TAG" -t "$IMAGE:latest" \
+            --label org.opencontainers.image.source="https://github.com/${{ github.repository }}" .
+          docker push "$IMAGE:$TAG"
+          docker push "$IMAGE:latest"
+
+      - name: Im Cluster ausrollen
+        env:
+          KUBECONFIG_INHALT: ${{ secrets.KUBECONFIG }}
+        run: |
+          if [ -z "$KUBECONFIG_INHALT" ]; then
+            echo "::notice::Secret KUBECONFIG fehlt: Image $IMAGE:$TAG gebaut, aber nicht ausgerollt."
+            exit 0
+          fi
+          export KUBECONFIG="$RUNNER_TEMP/kubeconfig"
+          printf '%s\n' "$KUBECONFIG_INHALT" > "$KUBECONFIG"
+          chmod 600 "$KUBECONFIG"
+          sed -i "s/newTag: .*/newTag: $TAG/" deploy/kustomization.yaml
+          kubectl apply -k deploy/
+          if ! kubectl -n blumental rollout status deployment/blumental --timeout=3m; then
+            kubectl -n blumental get pods -o wide || true
+            kubectl -n blumental logs deployment/blumental --tail=50 || true
+            echo "::error::Neuer Pod wurde nicht bereit, ich rolle auf die vorige Fassung zurück."
+            kubectl -n blumental rollout undo deployment/blumental
+            exit 1
+          fi
+          echo "::notice::Ausgerollt: $IMAGE:$TAG"

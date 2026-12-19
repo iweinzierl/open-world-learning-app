@@ -9,10 +9,10 @@ export const FARBEN = {
 };
 
 export function erzeugeKnopf(szene, x, y, breite, hoehe, beschriftung, beiAntippen, optionen = {}) {
-  const { schrift = 24, farben = FARBEN.normal, radius = 8 } = optionen;
+  const { schrift = 24, farben = FARBEN.normal, radius = 8, schriftart = 'Verdana, sans-serif' } = optionen;
   const grafik = szene.add.graphics();
   const text = szene.add.text(0, 0, beschriftung, {
-    fontFamily: 'Verdana, sans-serif', fontSize: schrift + 'px', fontStyle: 'bold', color: farben.text, align: 'center',
+    fontFamily: schriftart, fontSize: schrift + 'px', fontStyle: 'bold', color: farben.text, align: 'center',
   }).setOrigin(0.5);
   const knopf = szene.add.container(x, y, [grafik, text]);
   knopf.setSize(breite, hoehe);

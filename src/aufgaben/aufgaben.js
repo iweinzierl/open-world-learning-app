@@ -6,7 +6,7 @@
 //
 // Jede Aufgabe hat eine "art". Auswahl-Aufgaben haben "antworten" (3 Stück) und "richtig" (Index).
 // Lese-Aufgaben bringen ihre Silben mit: "wort-bild" in "silben", "satz-bild" je Wort in "woerter".
-// Kachel-Aufgaben haben "kacheln" und "loesung".
+// Kachel-Aufgaben haben "kacheln", "loesung" und "buchstaben" (die Lösung als Kacheln, erster Buchstabe groß).
 
 const SELBSTLAUTE = new Set(['a', 'e', 'i', 'o', 'u', 'ä', 'ö', 'ü']);
 
@@ -99,7 +99,7 @@ function schreibAufgabe(sterne, daten, zufall, schonGenutzt) {
     for (let i = 0; i < stufe.falsche_kacheln; i++) extra.push(waehle(alle, zufall));
     const buchstaben = w.wort.split('').map((b, i) => (i === 0 ? b : b.toLowerCase()));
     return {
-      dungeon: 'schreiben', sterne, art: 'kacheln', bild: w.bild, loesung: w.wort,
+      dungeon: 'schreiben', sterne, art: 'kacheln', bild: w.bild, loesung: w.wort, silben: w.silben, buchstaben,
       kacheln: mische([...buchstaben, ...extra], zufall),
     };
   }
@@ -113,7 +113,7 @@ function schreibAufgabe(sterne, daten, zufall, schonGenutzt) {
   const vorrat = (istSelbstlaut ? regeln.selbstlaute : regeln.mitlaute).map((b) => gleicheSchreibung(richtig, b));
   const falsche = falscheAus(vorrat, richtig, n - 1, zufall);
   return {
-    dungeon: 'schreiben', sterne, art: 'luecke', bild: w.bild, wort: w.wort, stelle,
+    dungeon: 'schreiben', sterne, art: 'luecke', bild: w.bild, wort: w.wort, silben: w.silben, stelle,
     anzeige: w.wort.slice(0, stelle) + '_' + w.wort.slice(stelle + 1),
     ...auswahl(richtig, falsche, zufall),
   };

@@ -47,4 +47,4 @@ Die Aufgaben kommen aus `erzeugeLevel('rechnen', sterne, …)` (siehe `aufgaben-
 
 Das Ergebnis eines Levels (`{ dungeon, sterne, aufgaben, ersterVersuch, mitHinweis }`) liegt danach in der Phaser-Registry unter `letztesErgebnis` und im Spielstand (`registry.get('spielstand')`).
 
-Die Lese-Höhle nutzt dieselbe Szene ([dungeon-lesen.md](dungeon-lesen.md)), der Schreib-Turm folgt: Er kommt in `SPIELBARE_DUNGEONS` und bekommt eine eigene Anzeige der Aufgabe.
+Lese-Höhle und Schreib-Turm nutzen dieselbe Szene ([dungeon-lesen.md](dungeon-lesen.md), [dungeon-schreiben.md](dungeon-schreiben.md)) mit eigener Anzeige der Aufgabe.

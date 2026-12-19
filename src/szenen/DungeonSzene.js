@@ -9,13 +9,14 @@ import { zwanzigerfeld } from '../dungeon/zwanzigerfeld.js';
 import { erzeugeMuenzzaehler, MUENZ_TEXTUR } from '../ui/muenzzaehler.js';
 import { silbenWoerter, silbenFarbe, zeilenUmbruch } from '../dungeon/silben.js';
 
-// Dungeons, die schon spielbar sind (der Schreib-Turm folgt in Phase 2).
-export const SPIELBARE_DUNGEONS = new Set(['rechnen', 'lesen']);
+// Dungeons, die schon spielbar sind
+export const SPIELBARE_DUNGEONS = new Set(['rechnen', 'lesen', 'schreiben']);
 
 // Beispielaufgaben auf den Sterne-Knöpfen
 const BEISPIELE = {
   rechnen: { 1: '3 + 4', 2: '14 + 3', 3: '8 + 5' },
   lesen: { 1: 'Oma', 2: 'Haus', 3: 'Die Maus' },
+  schreiben: { 1: 'H_se', 2: '_ose', 3: 'F i s c h' },
 };
 
 // Pause nach einer richtigen Antwort, bevor die nächste Aufgabe kommt
@@ -27,12 +28,19 @@ const HOLZWAND = kachel(34, 17);
 const STEINWAND = kachel(27, 17);
 const MUEHLRAD = [[kachel(41, 18), kachel(42, 18)], [kachel(41, 19), kachel(42, 19)]];
 // Der Höhleneingang wie auf der Karte (tools/karte/erzeuge-karte.py, Gebäude "L")
+// Der Schreib-Turm: graues Dach und Steinwand mit Tür (Gebäude "S"); jede Stelle kann mehrere Ebenen haben
+const TURM = [
+  [kachel(31, 21), kachel(32, 21), kachel(33, 21)],
+  [kachel(31, 23), kachel(32, 23), kachel(33, 23)],
+  [[STEINWAND, kachel(41, 1)], [STEINWAND, kachel(33, 2)], [STEINWAND, kachel(41, 1)]],
+];
 const HOEHLE = [[kachel(54, 21), kachel(55, 21), kachel(56, 21)], [kachel(55, 22), kachel(36, 1), kachel(56, 22)]];
 
 // Jeder Dungeon sieht innen aus wie sein Gebäude auf der Karte
 const HINTERGRUND = {
   rechnen: { farbe: 0xe9d8b4, wand: HOLZWAND, bild: MUEHLRAD },
   lesen: { farbe: 0xdcd6ca, wand: STEINWAND, bild: HOEHLE },
+  schreiben: { farbe: 0xe4e0d6, wand: STEINWAND, bild: TURM },
 };
 
 // Lese-Höhle: große Druckschrift, Wörter in einer Zeile, Sätze in höchstens zwei
@@ -40,6 +48,15 @@ const LESEN = {
   wort: { groesse: 40, maxBreite: 340 },
   satz: { groesse: 24, maxBreite: 340, zeilenAbstand: 32 },
   y: 98,
+};
+
+// Schreib-Turm: Bild oben, darunter das Wort, unten die Buchstaben (Issue #18)
+const SCHREIBEN = {
+  bildY: 80, bildGroesse: 40,
+  wortY: 128, wortGroesse: 34,
+  knopfY: 194,
+  feld: 30, feldAbstand: 34, // Kästchen für die Kacheln
+  kachel: 36, kachelAbstand: 42,
 };
 
 const STERN = '★';
@@ -144,7 +161,7 @@ export class DungeonSzene extends Phaser.Scene {
     const links = width - 8 - bild[0].length * 16;
     const oben = height - 16 - bild.length * 16;
     bild.forEach((reihe, dy) => reihe.forEach((teil, dx) => {
-      this.add.image(links + dx * 16, oben + dy * 16, 'welt-einzeln', teil).setOrigin(0);
+      for (const ebene of [teil].flat()) this.add.image(links + dx * 16, oben + dy * 16, 'welt-einzeln', ebene).setOrigin(0);
     }));
   }
 
@@ -177,7 +194,7 @@ export class DungeonSzene extends Phaser.Scene {
       }));
       knopf.text.setY(-16);
       const beispiel = this.add.text(0, 20, BEISPIELE[this.dungeon]?.[sterne] ?? '', {
-        fontFamily: this.dungeon === 'lesen' ? LESESCHRIFT : SCHRIFT, fontSize: '18px', fontStyle: 'bold', color: '#3b2a1a',
+        fontFamily: this.dungeon === 'rechnen' ? SCHRIFT : LESESCHRIFT, fontSize: '18px', fontStyle: 'bold', color: '#3b2a1a',
       }).setOrigin(0.5);
       if (beispiel.width > 92) beispiel.setScale(92 / beispiel.width);
       knopf.add(beispiel);
@@ -208,6 +225,8 @@ export class DungeonSzene extends Phaser.Scene {
     const aufgabe = level.aufgabe;
     this.ermutigung = null;
     this.hinweisText = null;
+    this.lueckeText = null;
+    this.kachelHinweis = false;
     if (aufgabe.art === 'rechnen') {
       this.aufgabenText = this.text(mitte, 100, `${aufgabe.text} = ?`, 40);
       this.antwortKnoepfe = aufgabe.antworten.map((zahl, index) => this.merke(erzeugeKnopf(
@@ -215,6 +234,9 @@ export class DungeonSzene extends Phaser.Scene {
       )));
       return;
     }
+
+    if (aufgabe.art === 'luecke') return this.zeigeLuecke(aufgabe);
+    if (aufgabe.art === 'kacheln') return this.zeigeKacheln(aufgabe);
 
     // Lese-Höhle: Wort oder Satz mit farbigen Silben, darunter drei Bilder zum Antippen
     this.silben = this.zeigeSilben(silbenWoerter(aufgabe), aufgabe.art === 'satz-bild' ? LESEN.satz : LESEN.wort);
@@ -258,6 +280,7 @@ export class DungeonSzene extends Phaser.Scene {
   }
 
   antworte(index, knopf) {
+    if (this.level.aufgabe.art === 'kacheln') return this.legeKachel(index, knopf);
     const ergebnis = this.level.antworte(index);
     if (ergebnis === 'schon-gewaehlt') return;
     if (ergebnis === 'falsch' || ergebnis === 'hinweis') {
@@ -277,6 +300,10 @@ export class DungeonSzene extends Phaser.Scene {
       return;
     }
     // richtig oder fertig
+    if (this.lueckeText) {
+      this.lueckeText.setText(this.level.aufgaben[this.level.nummer - 1]?.wort[this.lueckeStelle] ?? '');
+      this.lueckeText.setColor('#2e6b1f');
+    }
     for (const k of this.antwortKnoepfe) k.sperre();
     this.tweens.killTweensOf(knopf);
     knopf.setScale(1);
@@ -291,10 +318,150 @@ export class DungeonSzene extends Phaser.Scene {
     this.time.delayedCall(PAUSE_RICHTIG_MS, () => (ergebnis === 'fertig' ? this.zeigeGeschafft() : this.zeigeAufgabe()));
   }
 
+  // ---------- Schreib-Turm (Issue #18) ----------
+
+  // Großes Bild oben: sagt, welches Wort gemeint ist
+  zeigeBild(bild) {
+    return this.merke(this.add.text(this.scale.width / 2, SCHREIBEN.bildY, bild, {
+      fontFamily: SCHRIFT, fontSize: SCHREIBEN.bildGroesse + 'px',
+    }).setOrigin(0.5));
+  }
+
+  // Wort mit farbigen Silben; an der Stelle luecke steht ein gelbes Kästchen
+  zeigeLuecke(aufgabe) {
+    const mitte = this.scale.width / 2;
+    this.zeigeBild(aufgabe.bild);
+    const stil = { fontFamily: LESESCHRIFT, fontSize: SCHREIBEN.wortGroesse + 'px', fontStyle: 'bold' };
+    const teile = [];
+    let pos = 0;
+    aufgabe.silben.forEach((silbe, nr) => {
+      for (const buchstabe of silbe) {
+        if (pos === aufgabe.stelle) {
+          teile.push({ luecke: true });
+        } else {
+          const t = teile[teile.length - 1];
+          if (t && !t.luecke && t.nr === nr) t.text += buchstabe;
+          else teile.push({ text: buchstabe, nr });
+        }
+        pos++;
+      }
+    });
+    const kasten = Math.round(SCHREIBEN.wortGroesse * 0.75);
+    const objekte = teile.map((t) => (t.luecke ? null
+      : this.merke(this.add.text(0, 0, t.text, { ...stil, color: silbenFarbe(t.nr) }).setOrigin(0, 0.5))));
+    const breiten = teile.map((t, i) => (t.luecke ? kasten + 4 : objekte[i].width));
+    let x = mitte - breiten.reduce((a, b) => a + b, 0) / 2;
+    const y = SCHREIBEN.wortY;
+    teile.forEach((t, i) => {
+      if (t.luecke) {
+        const mx = x + breiten[i] / 2;
+        this.merke(this.add.rectangle(mx, y, kasten, kasten * 1.25, 0xffe27a).setStrokeStyle(2, 0xb08900));
+        this.lueckeText = this.merke(this.add.text(mx, y, '', { ...stil, color: '#2e6b1f' }).setOrigin(0.5));
+        this.lueckeStelle = aufgabe.stelle;
+      } else {
+        objekte[i].setPosition(Math.round(x), y);
+      }
+      x += breiten[i];
+    });
+    this.antwortKnoepfe = aufgabe.antworten.map((b, index) => this.merke(erzeugeKnopf(
+      this, mitte + (index - 1) * 112, SCHREIBEN.knopfY, 96, 52, b, (knopf) => this.antworte(index, knopf),
+      { schrift: 32, schriftart: LESESCHRIFT },
+    )));
+  }
+
+  // Leere Kästchen für das Wort, darunter die Buchstaben-Kacheln zum Antippen
+  zeigeKacheln(aufgabe) {
+    const mitte = this.scale.width / 2;
+    this.zeigeBild(aufgabe.bild);
+    // Silbe je Buchstabe, damit gelegte Buchstaben die Silbenfarbe bekommen
+    this.kachelSilbe = (aufgabe.silben ?? [aufgabe.loesung]).flatMap((silbe, nr) => [...silbe].map(() => nr));
+    const n = aufgabe.buchstaben.length;
+    const { feld, feldAbstand, kachel, kachelAbstand } = SCHREIBEN;
+    this.kaestchen = aufgabe.buchstaben.map((_, i) => {
+      const x = mitte + (i - (n - 1) / 2) * feldAbstand;
+      this.merke(this.add.rectangle(x, SCHREIBEN.wortY, feld, feld * 1.2, 0xfffaf0).setStrokeStyle(2, 0x8a6a4a));
+      return { x, y: SCHREIBEN.wortY };
+    });
+    const k = aufgabe.kacheln.length;
+    this.antwortKnoepfe = aufgabe.kacheln.map((b, index) => this.merke(erzeugeKnopf(
+      this, mitte + (index - (k - 1) / 2) * kachelAbstand, SCHREIBEN.knopfY, kachel, kachel * 1.15, b,
+      (knopf) => this.antworte(index, knopf), { schrift: 26, schriftart: LESESCHRIFT },
+    )));
+  }
+
+  legeKachel(index, knopf) {
+    const level = this.level;
+    const stelle = level.gelegt.length;
+    const ergebnis = level.antworte(index);
+    if (ergebnis === 'schon-gewaehlt') return;
+    if (ergebnis === 'falsch' || ergebnis === 'hinweis') {
+      // Falsche Kachel wackelt und bleibt liegen; sie könnte später noch gebraucht werden
+      const x = knopf.x;
+      this.tweens.add({ targets: knopf, x: x + 4, duration: 50, yoyo: true, repeat: 3, onComplete: () => knopf.setX(x) });
+      this.liaKopfSchief();
+      if (ergebnis === 'falsch') this.zeigeErmutigung();
+      else this.zeigeHinweis();
+      return;
+    }
+    // Richtiger Buchstabe: fliegt ins nächste Kästchen und bekommt dort die Silbenfarbe
+    knopf.sperre();
+    this.tweens.killTweensOf(knopf);
+    knopf.setScale(1).setDepth(6);
+    const ziel = this.kaestchen[stelle];
+    const farbe = silbenFarbe(this.kachelSilbe[stelle] ?? 0);
+    this.tweens.add({
+      targets: knopf, x: ziel.x, y: ziel.y, duration: 220, ease: 'Quad.easeOut',
+      onComplete: () => {
+        knopf.setVisible(false);
+        this.merke(this.add.text(ziel.x, ziel.y, knopf.text.text, {
+          fontFamily: LESESCHRIFT, fontSize: SCHREIBEN.wortGroesse * 0.8 + 'px', fontStyle: 'bold', color: farbe,
+        }).setOrigin(0.5));
+      },
+    });
+    this.ermutigung?.destroy();
+    this.ermutigung = null;
+    if (ergebnis === 'buchstabe') {
+      if (this.kachelHinweis) this.leuchteNaechsteKachel();
+      return;
+    }
+    // Wort fertig
+    for (const k of this.antwortKnoepfe) k.sperre();
+    this.hinweisText?.destroy();
+    this.time.delayedCall(240, () => {
+      this.zeigeLob(this.scale.width / 2, SCHREIBEN.wortY - 30);
+      this.sternenFunken(this.scale.width / 2, SCHREIBEN.wortY);
+      this.liaHuepft();
+      this.aktuellerPunkt.setFillStyle(0xf5b800);
+      this.tweens.add({ targets: this.aktuellerPunkt, scale: 1.5, duration: 150, yoyo: true });
+    });
+    this.time.delayedCall(240 + PAUSE_RICHTIG_MS, () => (ergebnis === 'fertig' ? this.zeigeGeschafft() : this.zeigeAufgabe()));
+  }
+
+  // 2. Fehler beim Kachellegen: Hinweistext, und die richtige nächste Kachel leuchtet bis zum Ende des Worts
+  zeigeKachelHinweis() {
+    this.kachelHinweis = true;
+    this.hinweisText?.destroy();
+    this.hinweisText = this.text(this.scale.width / 2, 156, INHALTE.feedback.hinweis_schreiben, 13, ORANGE);
+    this.leuchteNaechsteKachel();
+  }
+
+  leuchteNaechsteKachel() {
+    for (const k of this.antwortKnoepfe) {
+      if (!k.aktiv) continue;
+      this.tweens.killTweensOf(k);
+      k.setScale(1).setFarben(FARBEN.normal);
+    }
+    const knopf = this.antwortKnoepfe[this.level.naechsteKachel];
+    if (!knopf) return;
+    knopf.setFarben(FARBEN.aktion);
+    this.tweens.add({ targets: knopf, scale: 1.1, duration: 450, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+  }
+
   // Erster Fehler: freundlicher Satz in Orange
   zeigeErmutigung() {
     this.ermutigung?.destroy();
-    this.ermutigung = this.text(this.scale.width / 2, 136, zufaellig(INHALTE.feedback.erster_fehler), 13, ORANGE);
+    const y = this.dungeon === 'schreiben' ? 156 : 136;
+    this.ermutigung = this.text(this.scale.width / 2, y, zufaellig(INHALTE.feedback.erster_fehler), 13, ORANGE);
   }
 
   // Zweiter Fehler: Rechnen zeigt das Zwanzigerfeld, Lesen Silbenbögen; die richtige Antwort leuchtet
@@ -302,7 +469,9 @@ export class DungeonSzene extends Phaser.Scene {
     this.ermutigung?.destroy();
     this.ermutigung = null;
     const aufgabe = this.level.aufgabe;
+    if (aufgabe.art === 'kacheln') return this.zeigeKachelHinweis();
     if (aufgabe.art === 'rechnen') this.zeigeZwanzigerfeld(aufgabe);
+    else if (aufgabe.art === 'luecke') this.hinweisText = this.text(this.scale.width / 2, 156, INHALTE.feedback.hinweis_schreiben, 13, ORANGE);
     else this.zeigeSilbenboegen();
 
     const richtig = this.antwortKnoepfe[aufgabe.richtig];

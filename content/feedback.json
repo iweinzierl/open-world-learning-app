@@ -3,5 +3,6 @@
   "lob": ["Super!", "Toll!", "Klasse!", "Prima!", "Spitze!", "Richtig!", "Stark!"],
   "erster_fehler": ["Fast! Probier es nochmal.", "Nochmal! Du schaffst das.", "Nicht ganz. Probier noch eine."],
   "hinweis": "Zähl die Punkte!",
-  "hinweis_lesen": "Lies Silbe für Silbe!"
+  "hinweis_lesen": "Lies Silbe für Silbe!",
+  "hinweis_schreiben": "Sprich das Wort langsam!"
 }

@@ -1,0 +1,13 @@
+# Optional, aber empfohlen: Traefik soll die echte IP des Tablets sehen (für den Raten-Schutz beim Anmelden).
+# Ohne das sieht der Server bei k3s oft nur eine interne IP, und alle teilen sich die 10 Versuche pro Minute.
+# Einmalig: kubectl apply -f deploy/einmalig/traefik-echte-ip.yaml (k3s spielt das in die Traefik-Installation ein)
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata:
+  name: traefik
+  namespace: kube-system
+spec:
+  valuesContent: |-
+    service:
+      spec:
+        externalTrafficPolicy: Local

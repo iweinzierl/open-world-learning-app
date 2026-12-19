@@ -1,34 +1,47 @@
 # Betrieb
 
-Ablauf vom Pull Request bis zum laufenden Spiel auf **learning.dev4fun.cloud**. Erste Fassung aus Issue #5; die Dateien unter `deploy/` entstehen in Issue #14.
+Ablauf vom Pull Request bis zum laufenden Spiel auf **learning.dev4fun.cloud**. Erste Fassung aus Issue #5, umgesetzt in Issue #14 (`Dockerfile`, `deploy/`, `.github/workflows/deploy.yml`).
 
 ## Vom Pull Request zum Rollout
 
-1. Pull Request: GitHub Actions prüft Aufgaben, Karte und Build (`.github/workflows/ci.yml`, gibt es schon).
-2. Merge auf `main`: ein zweiter Workflow baut das Docker-Image und schiebt es nach `ghcr.io/iweinzierl/open-world-learning-app` mit dem Commit als Tag.
-3. Derselbe Workflow setzt das neue Tag mit Kustomize und führt `kubectl apply -k deploy/` gegen den k3s-Cluster aus. Kubernetes tauscht den Pod erst aus, wenn der neue `/api/gesund` meldet.
-4. Zurückrollen: `kubectl rollout undo deployment/blumental -n blumental`.
+1. **Pull Request:** GitHub Actions prüft Aufgaben, Karte, Server (mit PostgreSQL) und Build. Dazu baut sie das Docker-Image und testet es wie im Cluster: als Nicht-root, schreibgeschützt, ohne Capabilities (`.github/workflows/ci.yml`, Kurztest `tools/deploy/kurztest.sh`).
+2. **Merge auf `main`:** `.github/workflows/deploy.yml` baut das Image und schiebt es nach `ghcr.io/iweinzierl/open-world-learning-app`, mit den ersten 12 Zeichen des Commits als Tag und zusätzlich `latest`.
+3. Derselbe Workflow setzt das Tag in `deploy/kustomization.yaml` und führt `kubectl apply -k deploy/` aus. Kubernetes startet den neuen Pod und nimmt den alten erst weg, wenn der neue auf `/api/gesund` antwortet. Wird er in 3 Minuten nicht bereit, rollt der Workflow zurück und wird rot.
+4. Fehlt das Secret `KUBECONFIG`, baut der Workflow nur das Image und rollt nichts aus.
 
 Hinweis: Das Repo nutzt SHA-256-Objekt-IDs. `actions/checkout` scheitert daran, deshalb holen die Workflows den Code mit `git clone`.
 
 ## Kubernetes-Objekte (Namespace `blumental`)
 
-| Objekt | Zweck |
-| --- | --- |
-| `Deployment blumental` | 1 Pod, Image aus ghcr.io, Proben auf `/api/gesund`, läuft als Nicht-root mit schreibgeschütztem Dateisystem |
-| `Service blumental` | Port 80 zum Pod (3000) |
-| `Ingress blumental` | Host `learning.dev4fun.cloud`, TLS über cert-manager |
-| `Service postgres-host` + `EndpointSlice` | Fester Name für PostgreSQL auf dem Host (interne Host-IP, Port 5432) |
-| `Secret blumental` | `DATABASE_URL` (von Hand angelegt, nicht im Repo) |
-| `Secret ghcr` | Nur falls das Image privat bleibt: Zugang zu ghcr.io |
+| Objekt | Datei | Zweck |
+| --- | --- | --- |
+| `Deployment blumental` | `deploy/deployment.yaml` | 1 Pod als Nicht-root, schreibgeschützt, ohne Capabilities. Readiness auf `/api/gesund` (mit Datenbank), Liveness nur per TCP, damit ein kurzer Datenbank-Ausfall keine Neustart-Schleife auslöst. 96 MiB angefordert, höchstens 256 MiB |
+| `Service blumental` | `deploy/service.yaml` | Port 80 zum Pod (3000) |
+| `Ingress blumental` | `deploy/ingress.yaml` | Host `learning.dev4fun.cloud`, TLS über cert-manager (`ClusterIssuer letsencrypt`) |
+| `Middleware https`, `sicherheit` | `deploy/ingress.yaml` | Traefik: http auf https umleiten, HSTS und weitere Sicherheits-Header |
+| `Service postgres-host` + `EndpointSlice` | `deploy/einmalig/postgres-host.yaml` | Fester Name für PostgreSQL auf dem Host. Die IP steht nicht im Repo |
+| `ServiceAccount deployer` + `Role` | `deploy/einmalig/deployer.yaml` | Zugang für GitHub Actions, nur im Namespace `blumental` |
+| `Secret blumental` | von Hand | `DATABASE_URL` |
+
+Was unter `deploy/einmalig/` liegt, richtest du einmal von Hand ein. Der Workflow fasst es nicht an.
 
 ## Einmalige Einrichtung auf dem VPS
 
-**DNS:** `learning.dev4fun.cloud` als A-Eintrag (und AAAA, falls vorhanden) auf die IP des VPS.
+Alle Befehle auf dem VPS, im geklonten Repo.
 
-**cert-manager** installieren (falls noch nicht vorhanden) und einen `ClusterIssuer` für Let's Encrypt anlegen.
+**1. DNS:** `learning.dev4fun.cloud` als A-Eintrag (und AAAA, falls vorhanden) auf die IP des VPS.
 
-**PostgreSQL:**
+**2. cert-manager** installieren, falls noch nicht da, und einen `ClusterIssuer` mit dem Namen `letsencrypt` anlegen (HTTP-01 über Traefik). Heißt deiner anders, die Annotation in `deploy/ingress.yaml` anpassen.
+
+**3. Namespace und echte IPs:**
+
+```sh
+kubectl apply -f deploy/einmalig/namespace.yaml
+# Empfohlen: Traefik reicht die echte IP der Tablets durch (für den Raten-Schutz beim Anmelden)
+kubectl apply -f deploy/einmalig/traefik-echte-ip.yaml
+```
+
+**4. PostgreSQL:**
 
 ```sql
 -- als Benutzer postgres
@@ -38,14 +51,7 @@ CREATE DATABASE blumental OWNER blumental;
 
 Die Rolle braucht keine Superuser-Rechte. Die Tabellen legt der Server beim Start selbst an: Er spielt die Dateien aus `server/migrationen/` ein, die noch fehlen, und merkt sich das in der Tabelle `schema_migration`. Eine Sperre in der Datenbank sorgt dafür, dass zwei Pods nicht gleichzeitig migrieren. Ist die Datenbank beim Start nicht erreichbar, beendet sich der Server, und Kubernetes startet ihn neu.
 
-Spielstand von Hand ansehen:
-
-```sh
-psql -U blumental -h localhost blumental -c 'SELECT k.name, s.muenzen FROM konto k JOIN spielstand s ON s.konto_id = k.id'
-psql -U blumental -h localhost blumental -c 'SELECT * FROM level_meldung ORDER BY gemeldet_am DESC LIMIT 10'
-```
-
-`postgresql.conf`: `listen_addresses` auf `localhost` und die interne IP, die Pods erreichen (bei k3s meist die IP der Node-Schnittstelle).
+`postgresql.conf`: `listen_addresses` auf `localhost` und die interne IP des VPS, die Pods erreichen (bei k3s meist die IP der Node-Schnittstelle, `kubectl get nodes -o wide` zeigt sie als INTERNAL-IP).
 
 `pg_hba.conf`: nur das Pod-Netz von k3s zulassen:
 
@@ -55,15 +61,47 @@ host  blumental  blumental  10.42.0.0/16  scram-sha-256
 
 Firewall: Port 5432 von außen sperren.
 
-**Secret** anlegen:
+**5. Verbindung vom Cluster zur Datenbank** (IP aus Schritt 4 statt `10.0.0.5`):
 
 ```sh
-kubectl create namespace blumental
+sed 's/HOST_IP/10.0.0.5/' deploy/einmalig/postgres-host.yaml | kubectl apply -f -
 kubectl -n blumental create secret generic blumental \
   --from-literal=DATABASE_URL='postgres://blumental:<passwort>@postgres-host:5432/blumental'
 ```
 
-**GitHub:** Kubeconfig eines Service-Accounts mit Rechten nur im Namespace `blumental` als Repository-Secret `KUBECONFIG` hinterlegen.
+**6. Zugang für GitHub Actions:** Die k3s-API (Port 6443) muss aus dem Internet erreichbar sein. Der Zugang darf nur im Namespace `blumental` etwas ändern.
+
+```sh
+kubectl apply -f deploy/einmalig/deployer.yaml
+sh deploy/einmalig/erzeuge-kubeconfig.sh https://<öffentliche-adresse-des-vps>:6443 > kubeconfig-deployer
+```
+
+Den Inhalt von `kubeconfig-deployer` im Repo unter *Settings → Secrets and variables → Actions* als `KUBECONFIG` hinterlegen und die Datei löschen. Bei k3s muss die Adresse im Zertifikat der API stehen. Wenn nicht, k3s mit `--tls-san <adresse>` starten (in `/etc/rancher/k3s/config.yaml`: `tls-san: [<adresse>]`).
+
+**7. Erster Rollout:** Im Repo unter *Actions → Ausrollen → Run workflow* starten oder auf den nächsten Merge warten. Danach das Paket auf GitHub öffentlich stellen: *Packages → open-world-learning-app → Package settings → Change visibility → Public*. GitHub legt neue Pakete privat an, und ohne Zugangsdaten kann k3s ein privates Image nicht laden. Danach den Rollout noch einmal starten.
+
+**8. Prüfen:**
+
+```sh
+kubectl -n blumental get pods,ingress,certificate
+sh tools/deploy/kurztest.sh https://learning.dev4fun.cloud <name> <passwort>   # zählt 6 Münzen dazu
+```
+
+## Zurückrollen und nachsehen
+
+```sh
+kubectl -n blumental rollout undo deployment/blumental      # vorige Fassung
+kubectl -n blumental rollout history deployment/blumental
+kubectl -n blumental logs deploy/blumental --tail=100
+kubectl -n blumental describe pod -l app=blumental            # z. B. wenn die Readiness-Probe scheitert
+```
+
+Spielstand von Hand ansehen:
+
+```sh
+psql -U blumental -h localhost blumental -c 'SELECT k.name, s.muenzen FROM konto k JOIN spielstand s ON s.konto_id = k.id'
+psql -U blumental -h localhost blumental -c 'SELECT * FROM level_meldung ORDER BY gemeldet_am DESC LIMIT 10'
+```
 
 ## Konten anlegen
 
@@ -83,7 +121,7 @@ Das Passwort wird abgefragt (ohne Anzeige, mindestens 4 Zeichen) und nur als Arg
 
 Ein Tablet bleibt 1 Jahr angemeldet, jede Nutzung verlängert das. Abmelden lässt es sich auch auf der Elternseite (`/eltern.html`).
 
-Hinter dem Ingress muss `BLUMENTAL_HINTER_PROXY=1` gesetzt sein. Dann sieht der Raten-Schutz (10 Anmeldeversuche pro Minute) die echte IP, und das Cookie bekommt das Secure-Flag (#14).
+Hinter dem Ingress ist `BLUMENTAL_HINTER_PROXY=1` gesetzt (`deploy/deployment.yaml`). Dann sieht der Raten-Schutz (10 Anmeldeversuche pro Minute) die IP aus `X-Forwarded-For`, und das Cookie bekommt das Secure-Flag.
 
 ## Backup
 
@@ -91,6 +129,6 @@ Hinter dem Ingress muss `BLUMENTAL_HINTER_PROXY=1` gesetzt sein. Dann sieht der 
 
 ## Monitoring
 
-- Kubernetes startet den Pod neu, wenn `/api/gesund` nicht antwortet.
+- Kubernetes nimmt den Pod aus dem Verkehr, wenn `/api/gesund` nicht antwortet (z. B. Datenbank weg), und startet ihn neu, wenn der Port nicht mehr antwortet.
 - Eine externe Prüfung (Issue #16) ruft alle 5 Minuten `https://learning.dev4fun.cloud/api/gesund` auf und meldet Ausfälle.
 - Logs: `kubectl -n blumental logs deploy/blumental`. Der Server schreibt keine Passwörter, Tokens oder Cookies ins Log.

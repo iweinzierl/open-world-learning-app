@@ -1,0 +1,12 @@
+node_modules
+dist
+daten
+factory
+.git
+.github
+docs
+*.md
+!CREDITS.md
+Dockerfile
+.dockerignore
+deploy

@@ -192,7 +192,7 @@ Ziel: Das Spiel lebendig halten, wenn sie es lange nutzt.
 
 ## Entwicklung
 
-Voraussetzungen: Node.js 22 oder neuer, Python 3 (für die Karte).
+Voraussetzungen: Node.js 22 oder neuer (im Image und in der CI Node 26), Python 3 (für die Karte). Ausrollen auf learning.dev4fun.cloud: [docs/technik/betrieb.md](docs/technik/betrieb.md).
 
 ```
 npm install
@@ -215,6 +215,8 @@ npm run dev
 | `npm test` | Aufgaben, Wegsuche, Level-Ablauf, Spielstand und Server prüfen |
 | `BLUMENTAL_TEST_DATENBANK=postgres://… npm test` | Server-Tests zusätzlich mit PostgreSQL. **Die Datenbank wird dabei geleert**, nur eine eigene Test-Datenbank nehmen |
 | `python3 tools/karte/erzeuge-karte.py` | Karte aus der Textskizze neu erzeugen |
+| `docker build -t blumental .` | Image wie im Cluster bauen (Node 26, Nicht-root) |
+| `sh tools/deploy/kurztest.sh <adresse> <name> <passwort>` | Kurztest gegen einen laufenden Server: Spiel, Gesundheit, Anmelden, Level, Abmelden |
 
 **Ordner**
 

@@ -1,0 +1,5 @@
+# Einmalig von Hand: kubectl apply -f deploy/einmalig/namespace.yaml
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: blumental

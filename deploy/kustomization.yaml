@@ -1,0 +1,16 @@
+# Was GitHub Actions bei jedem Merge auf main ausrollt (Issue #14): kubectl apply -k deploy/
+# Das Tag setzt der Workflow auf den Commit. Einmalige Einrichtung: deploy/einmalig/ und docs/technik/betrieb.md
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: blumental
+labels:
+  - pairs:
+      app.kubernetes.io/name: blumental
+      app.kubernetes.io/part-of: blumental
+resources:
+  - deployment.yaml
+  - service.yaml
+  - ingress.yaml
+images:
+  - name: ghcr.io/iweinzierl/open-world-learning-app
+    newTag: latest

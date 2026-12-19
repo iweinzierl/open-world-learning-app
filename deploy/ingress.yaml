@@ -4,15 +4,15 @@ kind: Ingress
 metadata:
   name: blumental
   annotations:
-    cert-manager.io/cluster-issuer: letsencrypt
+    cert-manager.io/cluster-issuer: letsencrypt-prod
     traefik.ingress.kubernetes.io/router.middlewares: blumental-https@kubernetescrd,blumental-sicherheit@kubernetescrd
 spec:
   ingressClassName: traefik
   tls:
-    - hosts: [learning.dev4fun.cloud]
+    - hosts: [learning.die-weinzierls.com]
       secretName: blumental-tls
   rules:
-    - host: learning.dev4fun.cloud
+    - host: learning.die-weinzierls.com
       http:
         paths:
           - path: /

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Kurztest gegen einen laufenden Server (Issue #14): Spiel, Gesundheit, Anmelden, Level melden, Abmelden.
 #   sh tools/deploy/kurztest.sh http://localhost:3000 Lia geheim1
-#   sh tools/deploy/kurztest.sh https://learning.dev4fun.cloud Test <passwort>   (zählt 6 Münzen dazu)
+#   sh tools/deploy/kurztest.sh https://learning.die-weinzierls.com Test <passwort>   (zählt 6 Münzen dazu)
 # Das Konto muss es schon geben (npm run konto -- anlegen …).
 set -eu
 BASIS="${1:?Aufruf: kurztest.sh <adresse> <name> <passwort>}"

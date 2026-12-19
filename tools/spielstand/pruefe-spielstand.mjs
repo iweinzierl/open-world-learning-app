@@ -4,6 +4,7 @@
 
 import { muenzenFuer } from '../../src/spielstand/muenzen.js';
 import { Spielstand, speicherImArbeitsspeicher, SPEICHER_SCHLUESSEL, bereinige } from '../../src/spielstand/spielstand.js';
+import { geschaffteSterne } from '../../src/spielstand/sterne.js';
 
 const fehler = [];
 const pruefe = (bedingung, text) => { if (!bedingung) fehler.push(text); };
@@ -53,6 +54,28 @@ for (let i = 0; i < 300; i++) {
 }
 pruefe(viele.ergebnisse.length === 200, `Ergebnisliste sollte begrenzt sein: ${viele.ergebnisse.length}`);
 pruefe(viele.muenzen === 100 * (6 + 7 + 8), `300 Level: ${viele.muenzen} Münzen`);
+
+// ---------- Geschaffte Sterne (Issue #20) ----------
+const sterneVon = (stand, dungeon = 'rechnen', welt = 'welt-1') => [...geschaffteSterne(stand, welt, dungeon)].sort().join(',');
+const lokal = new Spielstand(speicherImArbeitsspeicher());
+pruefe(sterneVon(lokal) === '', 'Neuer Spielstand: noch keine Sterne');
+lokal.levelGeschafft({ ...ergebnis(1), welt: 'welt-1' });
+lokal.levelGeschafft({ ...ergebnis(3), welt: 'welt-1' });
+lokal.levelGeschafft({ ...ergebnis(3), welt: 'welt-1' });
+pruefe(sterneVon(lokal) === '1,3', `Lokal: Sterne ${sterneVon(lokal)} statt 1,3`);
+pruefe(sterneVon(lokal, 'lesen') === '', 'Andere Dungeons zählen nicht mit');
+pruefe(sterneVon(lokal, 'rechnen', 'welt-2') === '', 'Andere Welten zählen nicht mit');
+// Ältere Ergebnisse ohne Welt gehören zu Welt 1
+pruefe(sterneVon({ daten: { ergebnisse: [{ dungeon: 'rechnen', sterne: 2 }] } }) === '2', 'Ergebnis ohne Welt sollte zu Welt 1 zählen');
+// Server-Level plus noch nicht gesendete Ergebnisse
+const mitServer = { daten: { level: [{ welt: 'welt-1', dungeon: 'rechnen', sterne: 2 }, { welt: 'welt-1', dungeon: 'lesen', sterne: 1 }],
+  ergebnisse: [{ welt: 'welt-1', dungeon: 'rechnen', sterne: 3 }] } };
+pruefe(sterneVon(mitServer) === '2,3' && sterneVon(mitServer, 'lesen') === '1', 'Server und Gerät zusammen');
+// Server-Level überstehen das Neuladen (offline)
+const gespeichert = speicherImArbeitsspeicher({ [SPEICHER_SCHLUESSEL]: JSON.stringify({ muenzen: 9, ergebnisse: [], level: mitServer.daten.level }) });
+pruefe(sterneVon(new Spielstand(gespeichert)) === '2', 'Server-Level sollten nach Neuladen erhalten bleiben');
+// Unsinn wird ignoriert
+pruefe(sterneVon({ daten: { level: [null, { dungeon: 'rechnen', sterne: 7 }, { dungeon: 'rechnen', sterne: '2' }], ergebnisse: 'kaputt' } }) === '2', 'Kaputte Einträge sollten ignoriert werden');
 
 if (fehler.length) {
   console.error(`${fehler.length} Fehler:`);

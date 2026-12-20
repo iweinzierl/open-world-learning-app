@@ -2,6 +2,7 @@
 import figur from '../content/figur.json';
 import feedback from '../content/feedback.json';
 import vorlesen from '../content/vorlesen.json';
+import kiosk from '../content/kiosk.json';
 import welt1 from '../content/welten/welt-1.json';
 import karteWelt1 from '../content/welten/welt-1-karte.json';
 import woerter from '../content/aufgaben/woerter.json';
@@ -15,6 +16,7 @@ export const INHALTE = {
   figur,
   feedback,
   vorlesen,
+  kiosk,
   welten: { 'welt-1': { welt: welt1, karte: karteWelt1 } },
   aufgaben: { woerter, saetze, schreiben, rechnen },
 };

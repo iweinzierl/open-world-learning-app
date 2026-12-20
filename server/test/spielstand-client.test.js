@@ -260,6 +260,55 @@ for (const art of speicherArten()) {
   });
 }
 
+for (const art of speicherArten()) {
+  test(`Kiosk: kaufen geht über den Server, ohne Netz nicht (Issue #23, ${art.name})`, async () => {
+    await mitServer(art, async (app, token) => {
+      const netz = netzZu(app, token);
+      const speicher = speicherImArbeitsspeicher();
+      const stand = await erzeugeSpielstand(speicher, { abrufen: netz.abrufen });
+      const hut = { id: 'hut-orange', preis: 15 };
+      const teuer = { id: 'hut-gruen', preis: 30 };
+      stand.levelGeschafft({ ...ergebnis(3), dungeon: 'lesen' }); // 8
+      assert.deepEqual(await stand.kaufe(hut), { ok: false, grund: 'zu-wenig' }, 'Ergebnis wird erst gesendet');
+      assert.equal(stand.muenzen, 8);
+      stand.levelGeschafft(ergebnis(3)); // 16
+
+      // WLAN weg: der Kiosk hat zu, nichts wird abgezogen, das Ergebnis wartet weiter
+      netz.an = false;
+      assert.deepEqual(await stand.kaufe(hut), { ok: false, grund: 'offline' });
+      assert.equal(stand.muenzen, 16);
+      assert.equal(stand.warteschlange.length, 1);
+
+      netz.an = true;
+      assert.deepEqual(await stand.kaufe(hut), { ok: true, schon: false });
+      assert.equal(stand.muenzen, 1);
+      assert.deepEqual(stand.inventar, ['hut-orange']);
+      assert.equal(stand.warteschlange.length, 0);
+      assert.deepEqual(await stand.kaufe(teuer), { ok: false, grund: 'zu-wenig' });
+      assert.deepEqual(await stand.kaufe(hut), { ok: true, schon: true });
+      assert.equal(stand.muenzen, 1);
+
+      // Nach dem Neustart kommt das Inventar vom Server, auch auf einem anderen Gerät
+      const neu = await erzeugeSpielstand(speicher, { abrufen: netz.abrufen });
+      assert.deepEqual(neu.inventar, ['hut-orange']);
+      const anderes = await erzeugeSpielstand(speicherImArbeitsspeicher(), { abrufen: netzZu(app, token).abrufen });
+      assert.deepEqual(anderes.inventar, ['hut-orange']);
+      assert.equal(anderes.muenzen, 1);
+    });
+  });
+}
+
+test('Kiosk ohne Server: kaufen nur auf dem Gerät', async () => {
+  const speicher = speicherImArbeitsspeicher();
+  const stand = new Spielstand(speicher);
+  stand.levelGeschafft(ergebnis(3));
+  stand.levelGeschafft(ergebnis(3));
+  assert.deepEqual(await stand.kaufe({ id: 'hut-gruen', preis: 30 }), { ok: false, grund: 'zu-wenig' });
+  assert.deepEqual(await stand.kaufe({ id: 'hut-orange', preis: 15 }), { ok: true });
+  assert.equal(stand.muenzen, 1);
+  assert.deepEqual(new Spielstand(speicher).inventar, ['hut-orange'], 'bleibt nach dem Neuladen');
+});
+
 test('ohne Server oder ohne Anmeldung: Spielstand nur auf dem Gerät', async () => {
   const ohneNetz = await erzeugeSpielstand(speicherImArbeitsspeicher(), { abrufen: async () => { throw new TypeError('kein Netz'); } });
   assert.ok(ohneNetz instanceof Spielstand && !ohneNetz.mitServer);

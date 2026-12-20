@@ -214,11 +214,13 @@ export class KartenSzene extends Phaser.Scene {
     this.schild.setScale(0.6);
     this.tweens.add({ targets: this.schild, scale: 1, duration: 180, ease: 'Back.easeOut' });
 
-    const lernbereich = this.welt.orte.find((o) => o.id === ort.id)?.lernbereich;
-    if (SPIELBARE_DUNGEONS.has(lernbereich)) {
+    const weltOrt = this.welt.orte.find((o) => o.id === ort.id);
+    const lernbereich = weltOrt?.lernbereich;
+    const istKiosk = weltOrt?.art === 'kiosk'; // Issue #23
+    if (SPIELBARE_DUNGEONS.has(lernbereich) || istKiosk) {
       // Knopf ▶ neben dem Schild; das Schild bleibt stehen, bis sie woanders hintippt
       const knopf = erzeugeKnopf(this, kasten.width / 2 + 16, 0, 26, 26, '▶', () => {
-        this.scene.start('DungeonSzene', { weltId: this.weltId, ortId: ort.id });
+        this.scene.start(istKiosk ? 'KioskSzene' : 'DungeonSzene', { weltId: this.weltId, ortId: ort.id });
       }, { schrift: 13, farben: FARBEN.aktion, radius: 13 });
       this.schild.add(knopf);
       if (this.schild.x + kasten.width / 2 + 36 > breite) this.schild.x = breite - kasten.width / 2 - 36;

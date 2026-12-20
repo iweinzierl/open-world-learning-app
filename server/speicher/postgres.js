@@ -115,16 +115,18 @@ export async function postgresSpeicher(url, { protokoll = () => {} } = {}) {
     },
 
     async spielstand(kontoId) {
-      const [stand, level] = await Promise.all([
+      const [stand, level, inventar] = await Promise.all([
         pool.query('SELECT muenzen FROM spielstand WHERE konto_id = $1', [kontoId]),
         pool.query(
           `SELECT welt, dungeon, sterne, aufgaben, beste_erster_versuch, anzahl_gespielt, aktualisiert_am
            FROM level_ergebnis WHERE konto_id = $1 ORDER BY welt, dungeon, sterne`,
           [kontoId],
         ),
+        pool.query('SELECT artikel FROM inventar WHERE konto_id = $1 ORDER BY gekauft_am, artikel', [kontoId]),
       ]);
       return {
         muenzen: stand.rows[0]?.muenzen ?? 0,
+        inventar: inventar.rows.map((r) => r.artikel),
         level: level.rows.map((r) => ({
           welt: r.welt,
           dungeon: r.dungeon,
@@ -160,6 +162,25 @@ export async function postgresSpeicher(url, { protokoll = () => {} } = {}) {
           [kontoId, muenzenNeu],
         );
         return { muenzen: rows[0].muenzen, neu: true };
+      });
+    },
+
+    // Kaufen im Kiosk (Issue #23): Zeile im Spielstand sperren, damit zwei Tablets nicht gleichzeitig dieselben Münzen ausgeben
+    async kaufe(kontoId, artikel, preis) {
+      return inTransaktion(async (v) => {
+        await v.query('INSERT INTO spielstand (konto_id) VALUES ($1) ON CONFLICT DO NOTHING', [kontoId]);
+        const { rows } = await v.query('SELECT muenzen FROM spielstand WHERE konto_id = $1 FOR UPDATE', [kontoId]);
+        let muenzen = rows[0].muenzen;
+        const ids = async () => (await v.query(
+          'SELECT artikel FROM inventar WHERE konto_id = $1 ORDER BY gekauft_am, artikel', [kontoId])).rows.map((r) => r.artikel);
+        const schon = await v.query('SELECT 1 FROM inventar WHERE konto_id = $1 AND artikel = $2', [kontoId, artikel]);
+        if (schon.rowCount) return { grund: 'schon', muenzen, inventar: await ids() };
+        if (muenzen < preis) return { grund: 'zu-wenig', muenzen, inventar: await ids() };
+        await v.query('INSERT INTO inventar (konto_id, artikel) VALUES ($1, $2)', [kontoId, artikel]);
+        muenzen = (await v.query(
+          `UPDATE spielstand SET muenzen = muenzen - $2, aktualisiert_am = now() WHERE konto_id = $1 RETURNING muenzen`,
+          [kontoId, preis])).rows[0].muenzen;
+        return { grund: 'gekauft', muenzen, inventar: await ids() };
       });
     },
 

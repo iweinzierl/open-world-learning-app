@@ -7,7 +7,7 @@ import fastifyRateLimit from '@fastify/rate-limit';
 import { existsSync } from 'node:fs';
 import { createHash, randomBytes } from 'node:crypto';
 import { muenzenFuer } from '../src/spielstand/muenzen.js';
-import { WELTEN, aufgabenProLevel } from './regeln.js';
+import { WELTEN, KIOSK, aufgabenProLevel } from './regeln.js';
 import { pruefePasswort, PASSWORT_MAX } from './passwort.js';
 
 // Angemeldet bleiben (Issue #13): zufälliges Token im Cookie, in der Datenbank nur sein SHA-256-Hash
@@ -110,7 +110,7 @@ export function erzeugeServer({ speicher, spielOrdner = null, logger = false, hi
 
   app.get('/api/spielstand', async (anfrage) => {
     const stand = await speicher.spielstand(anfrage.konto.id);
-    return { muenzen: stand.muenzen, level: stand.level, inventar: [] };
+    return { muenzen: stand.muenzen, level: stand.level, inventar: stand.inventar };
   });
 
   // Die letzten geschafften Level, neueste zuerst (Eltern-Seite, Issue #22)
@@ -204,6 +204,27 @@ export function erzeugeServer({ speicher, spielOrdner = null, logger = false, hi
     }
     const ergebnis = await speicher.uebernahme(anfrage.konto.id, muenzen, ergebnisse);
     return { muenzenNeu: ergebnis.neu ? muenzen : 0, muenzen: ergebnis.muenzen, doppelt: !ergebnis.neu };
+  });
+
+  // Im Kiosk kaufen (Issue #23): Münzen reichen? Schon gekauft? Beides prüft der Speicher in einer Transaktion.
+  app.post('/api/kauf', {
+    schema: {
+      body: {
+        type: 'object',
+        required: ['artikel'],
+        additionalProperties: false,
+        properties: { artikel: { type: 'string', maxLength: 60 } },
+      },
+    },
+  }, async (anfrage, antwort) => {
+    const artikel = KIOSK.get(anfrage.body.artikel);
+    if (!artikel) return fehler(antwort, 400, 'ungueltig', `Unbekannter Artikel: ${anfrage.body.artikel}`);
+    const ergebnis = await speicher.kaufe(anfrage.konto.id, artikel.id, artikel.preis);
+    if (ergebnis.grund === 'zu-wenig') {
+      return antwort.code(409).send({ fehler: 'zu-wenig', meldung: `${artikel.name} kostet ${artikel.preis} Münzen`, muenzen: ergebnis.muenzen, inventar: ergebnis.inventar });
+    }
+    // Schon gekauft (z. B. zweimal getippt oder auf einem anderen Gerät): kein Fehler, es kostet nur nichts mehr
+    return { gekauft: ergebnis.grund !== 'schon', muenzen: ergebnis.muenzen, inventar: ergebnis.inventar };
   });
 
   // Unbekannte API-Pfade: JSON statt der Spielseite

@@ -10,6 +10,10 @@ const lade = (pfad) => JSON.parse(readFileSync(join(REPO, pfad), 'utf8'));
 const welt1 = lade('content/welten/welt-1.json');
 const schreiben = lade('content/aufgaben/schreiben.json');
 const rechnen = lade('content/aufgaben/rechnen.json');
+const kiosk = lade('content/kiosk.json');
+
+// Kiosk-Artikel nach Id (Issue #23); den Preis kennt nur der Server, nie das Tablet
+export const KIOSK = new Map(kiosk.artikel.map((a) => [a.id, a]));
 
 
 // welt-id -> Set der Dungeons, die es dort gibt

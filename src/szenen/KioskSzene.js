@@ -2,12 +2,14 @@ import Phaser from 'phaser';
 import { INHALTE } from '../inhalte.js';
 import { erzeugeKnopf, FARBEN } from '../ui/knopf.js';
 import { erzeugeFigur, setzeEbene, figurenBild, FIGUREN_TEXTUR } from '../figur.js';
+import { erzeugeLia, kleideLia, getragenesHaustier, haustierBild } from '../ui/lia.js';
 import { erzeugeMuenzzaehler, MUENZ_TEXTUR } from '../ui/muenzzaehler.js';
 import { vorleser, automatischAn } from '../ui/vorlesen.js';
 
 // Der Kiosk (Issue #23): Artikel ansehen, an Lia anprobieren und mit Münzen kaufen. Reiter je Gruppe (Issue #24).
 // Kaufen ist ein zweiter Schritt (erst antippen und anprobieren, dann "Kaufen"), damit nichts aus Versehen passiert.
 // Mit Server geht Kaufen nur online; ohne Verbindung hat der Kiosk zu (Ingos Wahl).
+// Lia kommt so angezogen, wie sie ist; Gekauftes zieht sie gleich an (Issue #25).
 
 const SCHRIFT = 'Verdana, sans-serif';
 const DUNKEL = '#3b2a1a';
@@ -46,13 +48,14 @@ export class KioskSzene extends Phaser.Scene {
     this.muenzzaehler = erzeugeMuenzzaehler(this, this.spielstand.muenzen);
 
     // Lia zum Anprobieren links, die Verkäuferin rechts hinter der Theke
-    this.lia = erzeugeFigur(this, LAGE.liaX, LAGE.liaY, INHALTE.figur).setScale(4).setDepth(12);
+    this.lia = erzeugeLia(this, LAGE.liaX, LAGE.liaY, this.spielstand.aussehen).setScale(4).setDepth(12);
     const verkaeuferin = { ...INHALTE.figur, name: 'Verkäuferin', ebenen: this.kiosk.verkaeuferin };
     this.verkaeuferin = erzeugeFigur(this, LAGE.verkaeuferinX, LAGE.verkaeuferinY, verkaeuferin).setScale(3).setDepth(4);
 
     this.erzeugeVorleseKnopf();
     this.zeigeReiter();
     this.zeigeRegal();
+    this.probiereAn(null);
     this.sageAutomatisch(this.kiosk.texte.begruessung);
 
     // Mit Server: erst schauen, ob er da ist, und die Münzen von dort holen
@@ -152,23 +155,22 @@ export class KioskSzene extends Phaser.Scene {
 
   // Bild eines Artikels: Haustiere aus dem eigenen Bild, alles andere aus dem Figuren-Spritesheet
   artikelBild(artikel, x, y) {
-    if (artikel.art === 'haustier') return this.add.image(x, y, 'haustiere', artikel.grafik.spalte);
+    if (artikel.art === 'haustier') return haustierBild(this, x, y, artikel);
     return this.add.image(x, y, FIGUREN_TEXTUR, figurenBild(this, INHALTE.figur, artikel.grafik));
   }
 
-  // Anprobieren: Lia trägt nur den gewählten Artikel; ein Haustier sitzt neben ihr. null = wie immer.
+  // Anprobieren: Lia trägt, was sie anhat, und dazu den gewählten Artikel (statt des Teils derselben Art).
+  // Ein Haustier sitzt neben ihr. null = so, wie sie gekommen ist.
   probiereAn(artikel) {
-    const figur = INHALTE.figur;
-    for (const ebene of ['hut', 'oberteil']) setzeEbene(this, this.lia, figur, ebene, figur.ebenen[ebene]);
+    kleideLia(this, this.lia, this.spielstand.aussehen);
     this.haustier?.destroy();
     this.haustier = null;
-    if (!artikel) return;
-    if (artikel.art === 'haustier') {
-      this.haustier = this.artikelBild(artikel, LAGE.tierX, LAGE.liaY + 16).setOrigin(0.5, 1).setScale(3).setDepth(12);
+    const tier = artikel?.art === 'haustier' ? artikel : getragenesHaustier(this.spielstand.aussehen);
+    if (tier) {
+      this.haustier = this.artikelBild(tier, LAGE.tierX, LAGE.liaY + 16).setOrigin(0.5, 1).setScale(3).setDepth(12);
       this.tweens.add({ targets: this.haustier, angle: { from: -5, to: 5 }, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    } else {
-      setzeEbene(this, this.lia, figur, artikel.art, artikel.grafik);
     }
+    if (artikel && artikel.art !== 'haustier') setzeEbene(this, this.lia, INHALTE.figur, artikel.art, artikel.grafik);
   }
 
   waehle(artikel) {
@@ -251,6 +253,8 @@ export class KioskSzene extends Phaser.Scene {
       this.sageAutomatisch(this.ansage());
       return;
     }
+    // Gekauftes gleich anziehen (Issue #25, Ingos Wahl)
+    if (!ergebnis.schon) this.spielstand.zieheAn(artikel.art, artikel.id);
     this.bezahlt(vorher, this.spielstand.muenzen);
     this.zeigeRegal();
     this.zeigeDetail();

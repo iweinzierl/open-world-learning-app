@@ -298,6 +298,63 @@ for (const art of speicherArten()) {
   });
 }
 
+for (const art of speicherArten()) {
+  test(`Aussehen: umziehen auch ohne Netz, später gesendet, zweites Gerät sieht es (Issue #25, ${art.name})`, async () => {
+    await mitServer(art, async (app, token) => {
+      const netz = netzZu(app, token);
+      const speicher = speicherImArbeitsspeicher();
+      const stand = await erzeugeSpielstand(speicher, { abrufen: netz.abrufen });
+      for (const s of [1, 2, 3]) stand.levelGeschafft({ ...ergebnis(s), dungeon: 'lesen' });
+      for (const s of [1, 2, 3]) stand.levelGeschafft(ergebnis(s)); // 42
+      assert.equal((await stand.kaufe({ id: 'hut-orange', preis: 15 })).ok, true);
+      assert.equal((await stand.kaufe({ id: 'hemd-gruen', preis: 20 })).ok, true);
+      const ohne = { hut: null, oberteil: null, haustier: null };
+      assert.deepEqual(stand.aussehen, ohne);
+
+      // Nicht Gekauftes oder unbekannte Art geht nicht
+      assert.equal(stand.zieheAn('haustier', 'katze'), false);
+      assert.equal(stand.zieheAn('schuhe', 'hut-orange'), false);
+
+      assert.equal(stand.zieheAn('hut', 'hut-orange'), true);
+      await stand.sende();
+      assert.deepEqual((await standAufServer(app, token)).aussehen, { ...ohne, hut: 'hut-orange' });
+
+      // WLAN weg: umziehen geht trotzdem, auch nach dem Neuladen bleibt es
+      netz.an = false;
+      assert.equal(stand.zieheAn('oberteil', 'hemd-gruen'), true);
+      assert.equal(stand.zieheAn('hut', null), true);
+      assert.equal(await stand.sende(), false);
+      const nachNeuladen = await erzeugeSpielstand(speicher, { abrufen: netz.abrufen });
+      assert.deepEqual(nachNeuladen.aussehen, { ...ohne, oberteil: 'hemd-gruen' });
+      assert.deepEqual((await standAufServer(app, token)).aussehen, { ...ohne, hut: 'hut-orange' }, 'Server hat noch das Alte');
+
+      // WLAN wieder da: Laden überschreibt das Offene nicht, es wird zuerst gesendet (zuletzt eingestellt gilt)
+      netz.an = true;
+      assert.equal(await nachNeuladen.aktualisiere(), true);
+      assert.deepEqual(nachNeuladen.aussehen, { ...ohne, oberteil: 'hemd-gruen' });
+      assert.equal(nachNeuladen.daten.aussehenOffen, undefined);
+      assert.deepEqual((await standAufServer(app, token)).aussehen, { ...ohne, oberteil: 'hemd-gruen' });
+
+      // Ein anderes Gerät sieht Lia genauso
+      const anderes = await erzeugeSpielstand(speicherImArbeitsspeicher(), { abrufen: netzZu(app, token).abrufen });
+      assert.deepEqual(anderes.aussehen, { ...ohne, oberteil: 'hemd-gruen' });
+    });
+  });
+}
+
+test('Aussehen ohne Server: bleibt auf dem Gerät, nur Gekauftes', async () => {
+  const speicher = speicherImArbeitsspeicher();
+  const stand = new Spielstand(speicher);
+  for (const s of [1, 2, 3]) stand.levelGeschafft(ergebnis(s));
+  await stand.kaufe({ id: 'katze', preis: 20 });
+  assert.equal(stand.zieheAn('hut', 'hut-orange'), false);
+  assert.equal(stand.zieheAn('haustier', 'katze'), true);
+  assert.deepEqual(new Spielstand(speicher).aussehen, { hut: null, oberteil: null, haustier: 'katze' });
+  // Kaputte Daten: nicht Gekauftes fällt weg
+  speicher.schreiben(SPEICHER_SCHLUESSEL, JSON.stringify({ muenzen: 3, inventar: [], aussehen: { hut: 'hut-lila', haustier: 5 } }));
+  assert.deepEqual(new Spielstand(speicher).aussehen, { hut: null, oberteil: null, haustier: null });
+});
+
 test('Kiosk ohne Server: kaufen nur auf dem Gerät', async () => {
   const speicher = speicherImArbeitsspeicher();
   const stand = new Spielstand(speicher);

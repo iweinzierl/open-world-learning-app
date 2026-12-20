@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { INHALTE } from '../inhalte.js';
-import { erzeugeFigur } from '../figur.js';
+import { erzeugeLia, kleideLia, getragenesHaustier, haustierBild } from '../ui/lia.js';
 import { rasterAusTiled } from '../karte/wegsuche.js';
 import { orteAusTiled, bestimmeZiel } from '../karte/ziel.js';
 import { SPIELBARE_DUNGEONS } from './DungeonSzene.js';
@@ -21,12 +21,13 @@ const STERN_GRAU = '#b5ad9f';
 // Zeigt die Weltkarte. Antippen (oder Klicken) lässt Lia dorthin laufen (Issue #6).
 // An der Tür eines spielbaren Dungeons öffnet der Knopf ▶ den Dungeon (Issue #7).
 // Über jedem Dungeon zeigen drei Sterne, welche Stufen sie geschafft hat (Issue #20).
+// Lia trägt, was sie angezogen hat; ihr Haustier läuft ein Feld hinter ihr (Issue #25). 🎒 öffnet den Kleiderschrank.
 export class KartenSzene extends Phaser.Scene {
   constructor() {
     super('KartenSzene');
   }
 
-  create({ weltId, ortId = 'start' }) {
+  create({ weltId, ortId = 'start', feld = null }) {
     this.weltId = weltId;
     const daten = INHALTE.welten[weltId];
     const karte = this.make.tilemap({ key: 'karte-' + weltId });
@@ -46,16 +47,21 @@ export class KartenSzene extends Phaser.Scene {
     this.raster = rasterAusTiled(daten.karte);
     this.orte = orteAusTiled(daten.karte);
 
-    // Lia steht vor ihrem Haus oder vor dem Ort, aus dem sie gerade kommt
-    const start = (this.orte.find((o) => o.id === ortId) ?? this.orte.find((o) => o.id === 'start')).eingang;
+    // Lia steht vor ihrem Haus, vor dem Ort, aus dem sie gerade kommt, oder wieder dort, wo sie den Schrank geöffnet hat
+    const start = feld && this.raster.imFeld(feld.x, feld.y)
+      ? feld
+      : (this.orte.find((o) => o.id === ortId) ?? this.orte.find((o) => o.id === 'start')).eingang;
     this.feld = { ...start }; // Feld, auf dem Lia steht oder zu dem sie gerade läuft
     this.weg = [];
     this.laeuft = false;
     this.zielOrt = null;
 
     const mitte = this.feldMitte(start);
-    this.figur = erzeugeFigur(this, mitte.x, mitte.y, INHALTE.figur);
+    const spielstand = this.registry.get('spielstand');
+    this.figur = erzeugeLia(this, mitte.x, mitte.y, spielstand.aussehen);
     this.figur.setDepth(10);
+    this.tierFeld = null; // null: sitzt neben Lia auf ihrem Feld
+    this.zeigeHaustier();
 
     this.zielMarke = this.erzeugeZielMarke();
     this.schild = null;
@@ -63,7 +69,11 @@ export class KartenSzene extends Phaser.Scene {
     this.input.on('pointerdown', (zeiger, getroffen) => {
       if (getroffen.length === 0) this.angetippt(zeiger); // Knöpfe haben Vorrang
     });
-    this.muenzzaehler = erzeugeMuenzzaehler(this, this.registry.get('spielstand').muenzen);
+    this.muenzzaehler = erzeugeMuenzzaehler(this, spielstand.muenzen);
+    // Unten links, damit er oben links die Sterne der Lese-Höhle nicht verdeckt
+    erzeugeKnopf(this, 20, 236, 28, 28, '🎒', () => {
+      this.scene.start('SchrankSzene', { weltId: this.weltId, feld: { ...this.feld } });
+    }, { schrift: 14 }).setDepth(30);
     this.zeigeSterne();
 
     // Neuer Stand vom Server, z. B. von einem anderen Gerät (Issue #22): Münzen und Sterne neu zeichnen
@@ -103,6 +113,7 @@ export class KartenSzene extends Phaser.Scene {
     const feld = this.weg.shift();
     if (!feld) {
       this.laeuft = false;
+      this.haustierSetztSich();
       this.zielMarke.setVisible(false);
       if (this.zielOrt) this.zeigeSchild(this.zielOrt);
       return;
@@ -110,6 +121,7 @@ export class KartenSzene extends Phaser.Scene {
     this.laeuft = true;
     const richtung = feld.x - this.feld.x;
     if (richtung !== 0) for (const teil of this.figur.list) teil.setFlipX(richtung < 0);
+    this.folgeHaustier(this.feld);
     this.feld = feld;
     const mitte = this.feldMitte(feld);
     this.tweens.add({
@@ -123,6 +135,52 @@ export class KartenSzene extends Phaser.Scene {
       },
       onComplete: () => this.naechsterSchritt(),
     });
+  }
+
+  // ---------- Haustier (Issue #25) ----------
+
+  // Wo das Tier sitzt: auf dem Feld hinter Lia, oder (am Anfang) neben ihr
+  tierLage() {
+    if (this.tierFeld) return this.feldMitte(this.tierFeld);
+    const lia = this.feldMitte(this.feld);
+    return { x: lia.x - 9, y: lia.y + 3 };
+  }
+
+  zeigeHaustier() {
+    this.haustier?.destroy();
+    this.haustier = null;
+    const tier = getragenesHaustier(this.registry.get('spielstand').aussehen);
+    this.haustierId = tier?.id ?? null;
+    if (!tier) return;
+    const lage = this.tierLage();
+    this.haustier = haustierBild(this, lage.x, lage.y + 4, tier).setOrigin(0.5, 1).setScale(0.75).setDepth(9);
+  }
+
+  // Ein Schritt hinterher auf das Feld, das Lia gerade verlässt, mit kleinen Hüpfern wie sie
+  folgeHaustier(feld) {
+    if (!this.haustier) return;
+    const von = this.tierLage();
+    this.tierFeld = { ...feld };
+    const ziel = this.feldMitte(feld);
+    // Die Tiere schauen im Bild nach links
+    if (ziel.x !== von.x) this.haustier.setFlipX(ziel.x > von.x);
+    this.tweens.killTweensOf(this.haustier);
+    this.haustier.setScale(0.75);
+    this.tweens.add({
+      targets: this.haustier,
+      x: ziel.x,
+      duration: SCHRITT_MS,
+      onUpdate: (tween) => {
+        const hoehe = Math.round(Math.sin(tween.progress * Math.PI) * HUEPFER);
+        this.haustier.y = von.y + 4 + (ziel.y - von.y) * tween.progress - hoehe;
+      },
+    });
+  }
+
+  // Bleibt Lia stehen, setzt es sich: kurz gestaucht
+  haustierSetztSich() {
+    if (!this.haustier) return;
+    this.tweens.add({ targets: this.haustier, scaleY: 0.62, duration: 120, yoyo: true, ease: 'Quad.easeOut' });
   }
 
   erzeugeZielMarke() {
@@ -170,6 +228,9 @@ export class KartenSzene extends Phaser.Scene {
   zeigeNeuenStand() {
     const spielstand = this.registry.get('spielstand');
     this.muenzzaehler.setWert(spielstand.muenzen);
+    // Auf einem anderen Gerät umgezogen
+    kleideLia(this, this.figur, spielstand.aussehen);
+    if ((getragenesHaustier(spielstand.aussehen)?.id ?? null) !== this.haustierId) this.zeigeHaustier();
     for (const { lernbereich, sterne } of this.sternAnzeigen) {
       const geschafft = geschaffteSterne(spielstand, this.weltId, lernbereich);
       sterne.forEach((stern, i) => stern.setColor(geschafft.has(i + 1) ? STERN_GOLD : STERN_GRAU));

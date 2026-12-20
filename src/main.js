@@ -3,6 +3,7 @@ import { LadeSzene } from './szenen/LadeSzene.js';
 import { KartenSzene } from './szenen/KartenSzene.js';
 import { DungeonSzene } from './szenen/DungeonSzene.js';
 import { KioskSzene } from './szenen/KioskSzene.js';
+import { SchrankSzene } from './szenen/SchrankSzene.js';
 import { browserSpeicher } from './spielstand/spielstand.js';
 import { erzeugeSpielstand } from './spielstand/server.js';
 import { zeigeAnmeldung } from './anmeldung.js';
@@ -23,7 +24,7 @@ const config = {
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
   input: { activePointers: 2 },
-  scene: [LadeSzene, KartenSzene, DungeonSzene, KioskSzene],
+  scene: [LadeSzene, KartenSzene, DungeonSzene, KioskSzene, SchrankSzene],
 };
 
 // Spielstand vom Server, wenn einer da ist (Issue #11), sonst nur auf diesem Gerät.

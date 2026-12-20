@@ -8,9 +8,10 @@ Erste Fassung aus Issue #5, umgesetzt in Issue #11 (`server/`), Login seit #13. 
 | `POST /api/abmelden` | Sitzung löschen, Cookie entfernen |
 | `POST /api/uebernahme` | Münzen aus dem Browser einmal ins Konto übernehmen |
 | `GET /api/ich` | Angemeldetes Konto |
-| `GET /api/spielstand` | Münzen, Ergebnisse je Level, Inventar |
+| `GET /api/spielstand` | Münzen, Ergebnisse je Level, Inventar, Aussehen |
 | `PUT /api/level/:welt/:dungeon/:sterne` | Ergebnis eines gespielten Levels speichern |
 | `POST /api/kauf` | Im Kiosk kaufen (Issue #23) |
+| `PUT /api/aussehen` | Was Lia trägt (Issue #25) |
 | `GET /api/verlauf` | Die letzten geschafften Level, neueste zuerst (Eltern-Seite) |
 | `GET /api/gesund` | Health-Check (prüft auch die Datenbank) |
 
@@ -69,7 +70,8 @@ Hat das Tablet vor dem ersten Anmelden ohne Server gespielt, schickt das Spiel e
   "level": [
     { "welt": "welt-1", "dungeon": "rechnen", "sterne": 1, "besteErsterVersuch": 5, "aufgaben": 5, "anzahlGespielt": 3, "zuletzt": "2026-12-19T15:00:00.000Z" }
   ],
-  "inventar": []
+  "inventar": [],
+  "aussehen": { "hut": null, "oberteil": null, "haustier": null }
 }
 ```
 
@@ -90,6 +92,23 @@ Content-Type: application/json
 - unbekannter Artikel oder weitere Felder: `400`
 
 `GET /api/spielstand` liefert in `inventar` die Ids der gekauften Artikel.
+
+## PUT /api/aussehen
+
+Was Lia trägt (Issue #25): je Art (`hut`, `oberteil`, `haustier`) die Id eines gekauften Artikels oder `null`. Alle drei Felder müssen dabei sein. Gespeichert wird es in `inventar.angezogen`.
+
+```http
+PUT /api/aussehen
+Content-Type: application/json
+
+{ "hut": "hut-orange", "oberteil": null, "haustier": "katze" }
+```
+
+- `200 { "aussehen": { "hut": "hut-orange", "oberteil": null, "haustier": "katze" } }`
+- etwas davon nicht gekauft: `409 { "fehler": "nicht-gekauft", "aussehen": … }` mit dem bisherigen Aussehen, nichts ändert sich
+- Artikel unbekannt oder von einer anderen Art, Felder fehlen oder zu viel: `400`
+
+Umziehen geht im Spiel auch ohne Netz. Das Tablet merkt sich `aussehenOffen` und schickt das zuletzt eingestellte Aussehen, sobald der Server wieder antwortet; bis dahin überschreibt `GET /api/spielstand` es nicht.
 
 ## GET /api/verlauf
 

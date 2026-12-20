@@ -1,5 +1,5 @@
 {
-  "_hinweis": "Artikel im Kiosk (Issue #23, #24). gruppe: Reiter im Kiosk (hut, kleidung, tier). art: Ebene der Figur (content/figur.json) oder 'haustier'. grafik: Spalte und Zeile im Figuren-Spritesheet, bei Haustieren in assets/grafik/eigene/haustiere.png (bild: 'haustiere'). Preise sind Platzhalter bis #26. Der Server nimmt die Preise nur aus dieser Datei.",
+  "_hinweis": "Artikel im Kiosk (Issue #23, #24). gruppe: Reiter im Kiosk (hut, kleidung, tier). art: Ebene der Figur (content/figur.json) oder 'haustier'. grafik: Spalte und Zeile im Figuren-Spritesheet, bei Haustieren in assets/grafik/eigene/haustiere.png (bild: 'haustiere'). Preise sind Platzhalter bis #26. Der Server nimmt die Preise nur aus dieser Datei. schrank: Texte im Kleiderschrank (Issue #25).",
   "gruppen": [
     {
       "id": "hut",
@@ -206,5 +206,13 @@
       },
       "preis": 50
     }
-  ]
+  ],
+  "schrank": {
+    "titel": "Kleiderschrank",
+    "leer": "Im Kiosk gibt es tolle Sachen!",
+    "ohne": "Ohne",
+    "angezogen": "angezogen",
+    "ausgezogen": "ausgezogen",
+    "begruessung": "Was ziehst du an?"
+  }
 }

@@ -5,6 +5,7 @@
 
 import { Spielstand, bereinige, SPEICHER_SCHLUESSEL } from './spielstand.js';
 import { muenzenFuer } from './muenzen.js';
+import { bereinigeAussehen } from '../aussehen.js';
 
 export const SERVER_SCHLUESSEL = 'lernspiel-spielstand-server';
 export const WARTESCHLANGE_SCHLUESSEL = 'lernspiel-warteschlange';
@@ -68,11 +69,14 @@ export class ServerSpielstand extends Spielstand {
     if (!antwort.ok) throw new Error(`Spielstand: ${antwort.status}`);
     const stand = await antwort.json();
     const bisher = bereinige(this.daten);
+    const inventar = bereinige({ inventar: stand.inventar }).inventar;
     this.daten = {
       ...bisher,
       muenzen: Math.max(0, stand.muenzen | 0) + this.offeneMuenzen(),
       level: stand.level ?? [],
-      inventar: bereinige({ inventar: stand.inventar }).inventar,
+      inventar,
+      // Hat sie hier umgezogen und das ist noch nicht beim Server, gilt das von hier (zuletzt eingestellt)
+      aussehen: bereinigeAussehen(bisher.aussehenOffen ? bisher.aussehen : stand.aussehen, inventar),
     };
     this.speichere();
     return this.daten;
@@ -120,12 +124,43 @@ export class ServerSpielstand extends Spielstand {
       const daten = await antwort.json();
       this.daten.muenzen = Math.max(0, daten.muenzen | 0) + this.offeneMuenzen();
       this.daten.inventar = bereinige({ inventar: daten.inventar }).inventar;
+      this.daten.aussehen = bereinigeAussehen(this.daten.aussehen, this.daten.inventar);
       this.speichere();
       if (antwort.status === 409) return { ok: false, grund: 'zu-wenig' };
       return { ok: true, schon: !daten.gekauft };
     } catch {
       return { ok: false, grund: 'offline' };
     }
+  }
+
+  // Umziehen geht auch ohne Netz (Issue #25, Ingos Wahl): hier merken, später an den Server
+  zieheAn(art, id) {
+    if (!super.zieheAn(art, id)) return false;
+    this.daten.aussehenOffen = true;
+    this.speichere();
+    this.sende().catch(() => { /* später noch einmal */ });
+    return true;
+  }
+
+  // Das zuletzt eingestellte Aussehen an den Server; true, wenn nichts mehr offen ist
+  async sendeAussehen() {
+    while (this.daten.aussehenOffen) {
+      const gesendet = JSON.stringify(this.daten.aussehen);
+      const antwort = await mitZeitlimit(this.abrufen, `${this.basis}/api/aussehen`, {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: gesendet,
+      });
+      if (antwort.status >= 500 || antwort.status === 401 || !istJson(antwort)) return false;
+      const daten = await antwort.json();
+      // Während des Sendens nochmal umgezogen: dann gleich das Neue hinterher
+      if (JSON.stringify(this.daten.aussehen) !== gesendet) continue;
+      // 400/409 (z. B. auf einem anderen Gerät nie gekauft): nicht endlos wiederholen, der Server gilt
+      if (daten.aussehen) this.daten.aussehen = bereinigeAussehen(daten.aussehen, this.daten.inventar);
+      delete this.daten.aussehenOffen;
+      this.speichere();
+    }
+    return true;
   }
 
   // Schickt die Warteschlange der Reihe nach. Bei Netzfehlern bleibt der Rest liegen.
@@ -137,7 +172,7 @@ export class ServerSpielstand extends Spielstand {
       try {
         for (;;) {
           const [meldung] = this.warteschlange;
-          if (!meldung) return true;
+          if (!meldung) return await this.sendeAussehen();
           const { id, welt, dungeon, sterne, aufgaben, ersterVersuch, mitHinweis } = meldung;
           const antwort = await mitZeitlimit(this.abrufen, `${this.basis}/api/level/${encodeURIComponent(welt)}/${encodeURIComponent(dungeon)}/${sterne}`, {
             method: 'PUT',

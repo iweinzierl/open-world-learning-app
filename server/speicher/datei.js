@@ -15,6 +15,8 @@
 //   uebernahme(kontoId, muenzen, ergebnisse)   -> { muenzen, neu }  (neu=false, wenn schon übernommen)
 //   kaufe(kontoId, artikel, preis)             -> { grund: 'gekauft'|'schon'|'zu-wenig', muenzen, inventar: [ids] } (Issue #23)
 //   spielstand liefert dazu inventar: [ids]
+//   setzeAussehen(kontoId, [ids])              -> { ok, angezogen: [ids] }  (ok=false, wenn etwas nicht gekauft ist; Issue #25)
+//   spielstand liefert dazu angezogen: [ids]
 //
 // Achtung: Der Server hält die Datei im Arbeitsspeicher. Konten per server/konto.js nur anlegen,
 // während der Server nicht läuft, sonst überschreibt er sie beim nächsten Speichern.
@@ -149,7 +151,21 @@ export async function dateiSpeicher(pfad) {
 
     async spielstand(kontoId) {
       const k = konto(kontoId);
-      return { muenzen: k.muenzen, level: Object.values(k.level), inventar: k.inventar.map((i) => i.artikel) };
+      return {
+        muenzen: k.muenzen,
+        level: Object.values(k.level),
+        inventar: k.inventar.map((i) => i.artikel),
+        angezogen: k.inventar.filter((i) => i.angezogen).map((i) => i.artikel),
+      };
+    },
+
+    async setzeAussehen(kontoId, ids) {
+      const k = konto(kontoId);
+      const angezogen = () => k.inventar.filter((i) => i.angezogen).map((i) => i.artikel);
+      if (!ids.every((id) => k.inventar.some((i) => i.artikel === id))) return { ok: false, angezogen: angezogen() };
+      for (const i of k.inventar) i.angezogen = ids.includes(i.artikel);
+      await speichere();
+      return { ok: true, angezogen: angezogen() };
     },
 
     async levelGeschafft(kontoId, meldung, muenzenNeu) {

@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { INHALTE } from '../inhalte.js';
 import { erzeugeKnopf, FARBEN } from '../ui/knopf.js';
-import { erzeugeFigur, setzeEbene, figurenBild, FIGUREN_TEXTUR } from '../figur.js';
+import { erzeugeFigur, setzeEbene, teilBild } from '../figur.js';
 import { erzeugeLia, kleideLia, getragenesHaustier, haustierBild } from '../ui/lia.js';
 import { erzeugeMuenzzaehler, MUENZ_TEXTUR } from '../ui/muenzzaehler.js';
 import { vorleser, automatischAn } from '../ui/vorlesen.js';
@@ -125,7 +125,8 @@ export class KioskSzene extends Phaser.Scene {
     for (const teil of this.regal ?? []) teil.destroy();
     this.regal = [];
     this.karten = new Map();
-    const artikel = this.kiosk.artikel.filter((a) => a.gruppe === this.gruppe);
+    // Jeder Kiosk hat sein eigenes Angebot (Issue #35); gekauft ist gekauft, in allen Welten
+    const artikel = this.kiosk.artikel.filter((a) => a.gruppe === this.gruppe && a.welt === this.weltId);
     artikel.forEach((a, i) => {
       // Volle Reihen zu 4, die letzte Reihe mittig
       const reihe = Math.floor(i / LAGE.proReihe);
@@ -162,7 +163,7 @@ export class KioskSzene extends Phaser.Scene {
   // Bild eines Artikels: Haustiere aus dem eigenen Bild, alles andere aus dem Figuren-Spritesheet
   artikelBild(artikel, x, y) {
     if (artikel.art === 'haustier') return haustierBild(this, x, y, artikel);
-    return this.add.image(x, y, FIGUREN_TEXTUR, figurenBild(this, INHALTE.figur, artikel.grafik));
+    return teilBild(this, INHALTE.figur, artikel.grafik, x, y);
   }
 
   // Anprobieren: Lia trägt, was sie anhat, und dazu den gewählten Artikel (statt des Teils derselben Art).

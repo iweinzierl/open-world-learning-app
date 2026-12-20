@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { INHALTE } from '../inhalte.js';
 import { erzeugeKnopf, FARBEN } from '../ui/knopf.js';
-import { figurenBild, FIGUREN_TEXTUR } from '../figur.js';
+import { teilBild } from '../figur.js';
 import { erzeugeLia, kleideLia, getragenesHaustier, haustierBild } from '../ui/lia.js';
 import { vorleser, automatischAn } from '../ui/vorlesen.js';
 import { klang } from '../ui/klang.js';
@@ -20,6 +20,9 @@ const LAGE = {
   karteY: 108, karteBreite: 52, karteHoehe: 46, karteAbstand: 58, reihenAbstand: 50, proReihe: 4, karteMitte: 234,
   nameY: 210, liaX: 50, liaY: 194, tierX: 92, bodenY: 230,
 };
+// Mehr als 8 Karten (Sachen aus beiden Kiosken, Issue #35): kleinere Karten, 6 pro Reihe
+const KOMPAKT = { karteBreite: 42, karteHoehe: 40, karteAbstand: 46, reihenAbstand: 46, proReihe: 6, bild: 2, haken: [15, -14] };
+const NORMAL = { karteBreite: LAGE.karteBreite, karteHoehe: LAGE.karteHoehe, karteAbstand: LAGE.karteAbstand, reihenAbstand: LAGE.reihenAbstand, proReihe: LAGE.proReihe, bild: 2.5, haken: [19, -16] };
 
 export class SchrankSzene extends Phaser.Scene {
   constructor() {
@@ -106,23 +109,25 @@ export class SchrankSzene extends Phaser.Scene {
     }
 
     const karten = [null, ...gekauft]; // null = "Ohne"
+    const L = karten.length > 8 ? KOMPAKT : NORMAL;
     karten.forEach((a, i) => {
-      const reihe = Math.floor(i / LAGE.proReihe);
-      const inReihe = Math.min(LAGE.proReihe, karten.length - reihe * LAGE.proReihe);
-      const spalte = i % LAGE.proReihe;
-      const x = LAGE.karteMitte + (spalte - (inReihe - 1) / 2) * LAGE.karteAbstand;
-      const y = LAGE.karteY + reihe * LAGE.reihenAbstand;
+      const reihe = Math.floor(i / L.proReihe);
+      const inReihe = Math.min(L.proReihe, karten.length - reihe * L.proReihe);
+      const spalte = i % L.proReihe;
+      const x = LAGE.karteMitte + (spalte - (inReihe - 1) / 2) * L.karteAbstand;
+      const y = LAGE.karteY + reihe * L.reihenAbstand;
       const an = (a?.id ?? null) === getragen;
-      const karte = erzeugeKnopf(this, x, y, LAGE.karteBreite, LAGE.karteHoehe, a ? '' : this.texte.ohne, () => this.tippe(art, a), {
+      const karte = erzeugeKnopf(this, x, y, L.karteBreite, L.karteHoehe, a ? '' : this.texte.ohne, () => this.tippe(art, a), {
         schrift: 12, farben: an ? FARBEN.aktion : FARBEN.normal,
       }).setDepth(8);
       if (a) {
-        const versatz = { hut: 12, haustier: 0 }[a.art] ?? -2;
-        karte.add(this.artikelBild(a, 0, versatz).setScale(a.art === 'haustier' ? 2 : 2.5));
+        const versatz = ({ hut: 12, haustier: 0 }[a.art] ?? -2) * (L.bild / 2.5);
+        karte.add(this.artikelBild(a, 0, versatz).setScale(a.art === 'haustier' ? L.bild * 0.8 : L.bild));
       }
       if (an) {
-        const haken = this.add.circle(19, -16, 7, 0x8fd16a).setStrokeStyle(1.5, 0x3e7d2a);
-        const zeichen = this.add.text(19, -16, '✓', { fontFamily: SCHRIFT, fontSize: '10px', fontStyle: 'bold', color: '#1f3d14' }).setOrigin(0.5);
+        const [hx, hy] = L.haken;
+        const haken = this.add.circle(hx, hy, 7, 0x8fd16a).setStrokeStyle(1.5, 0x3e7d2a);
+        const zeichen = this.add.text(hx, hy, '✓', { fontFamily: SCHRIFT, fontSize: '10px', fontStyle: 'bold', color: '#1f3d14' }).setOrigin(0.5);
         karte.add([haken, zeichen]);
       }
       this.fach.push(karte);
@@ -137,7 +142,7 @@ export class SchrankSzene extends Phaser.Scene {
 
   artikelBild(artikel, x, y) {
     if (artikel.art === 'haustier') return haustierBild(this, x, y, artikel);
-    return this.add.image(x, y, FIGUREN_TEXTUR, figurenBild(this, INHALTE.figur, artikel.grafik));
+    return teilBild(this, INHALTE.figur, artikel.grafik, x, y);
   }
 
   // Antippen: anziehen; dasselbe nochmal oder "Ohne": ausziehen

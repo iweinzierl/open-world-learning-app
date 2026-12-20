@@ -1,5 +1,5 @@
 {
-  "_hinweis": "Artikel im Kiosk (Issue #23, #24). gruppe: Reiter im Kiosk (hut, kleidung, tier). art: Ebene der Figur (content/figur.json) oder 'haustier'. grafik: Spalte und Zeile im Figuren-Spritesheet, bei Haustieren in assets/grafik/eigene/haustiere.png (bild: 'haustiere'). preis: eine der preisstufen (Issue #26, Ingos Wahl: klein 40 ≈ 6 Level, mittel 60 ≈ 9, groß 100 ≈ 14, Haustiere 150 ≈ 21). Der Server nimmt die Preise nur aus dieser Datei. schrank: Texte im Kleiderschrank (Issue #25).",
+  "_hinweis": "Artikel im Kiosk (Issue #23, #24). welt: in welchem Kiosk es den Artikel gibt (Issue #35, jeder Kiosk hat sein eigenes Angebot); gekauft ist gekauft, anziehen geht in allen Welten. gruppe: Reiter im Kiosk (hut, kleidung, tier). art: Ebene der Figur (content/figur.json) oder 'haustier'. grafik: Spalte und Zeile im Figuren-Spritesheet, bei Haustieren und dem Pilzhut in assets/grafik/eigene/haustiere.png (bild: 'haustiere', nur die Spalte zählt). preis: eine der preisstufen (Issue #26, Ingos Wahl: klein 40 ≈ 6 Level, mittel 60 ≈ 9, groß 100 ≈ 14, Haustiere 150 ≈ 21). Der Server nimmt die Preise nur aus dieser Datei. schrank: Texte im Kleiderschrank (Issue #25).",
   "gruppen": [
     {
       "id": "hut",
@@ -58,6 +58,7 @@
     {
       "id": "hut-orange",
       "name": "Oranger Hut",
+      "welt": "welt-1",
       "gruppe": "hut",
       "art": "hut",
       "grafik": {
@@ -69,6 +70,7 @@
     {
       "id": "hut-tuerkis",
       "name": "Türkiser Hut",
+      "welt": "welt-1",
       "gruppe": "hut",
       "art": "hut",
       "grafik": {
@@ -80,6 +82,7 @@
     {
       "id": "hut-lila",
       "name": "Lila Hut",
+      "welt": "welt-1",
       "gruppe": "hut",
       "art": "hut",
       "grafik": {
@@ -91,6 +94,7 @@
     {
       "id": "hut-gruen",
       "name": "Grüner Hut",
+      "welt": "welt-1",
       "gruppe": "hut",
       "art": "hut",
       "grafik": {
@@ -102,6 +106,7 @@
     {
       "id": "stirnband-lila",
       "name": "Lila Stirnband",
+      "welt": "welt-1",
       "gruppe": "hut",
       "art": "hut",
       "grafik": {
@@ -113,6 +118,7 @@
     {
       "id": "hoernerhelm",
       "name": "Hörnerhelm",
+      "welt": "welt-1",
       "gruppe": "hut",
       "art": "hut",
       "grafik": {
@@ -124,6 +130,7 @@
     {
       "id": "stirnband-tuerkis",
       "name": "Türkises Stirnband",
+      "welt": "welt-1",
       "gruppe": "hut",
       "art": "hut",
       "grafik": {
@@ -135,6 +142,7 @@
     {
       "id": "hemd-gruen",
       "name": "Grünes Hemd",
+      "welt": "welt-1",
       "gruppe": "kleidung",
       "art": "oberteil",
       "grafik": {
@@ -146,6 +154,7 @@
     {
       "id": "pulli-tuerkis",
       "name": "Türkiser Pulli",
+      "welt": "welt-1",
       "gruppe": "kleidung",
       "art": "oberteil",
       "grafik": {
@@ -157,6 +166,7 @@
     {
       "id": "ritterruestung",
       "name": "Ritterrüstung",
+      "welt": "welt-1",
       "gruppe": "kleidung",
       "art": "oberteil",
       "grafik": {
@@ -168,6 +178,7 @@
     {
       "id": "hemd-schwarz",
       "name": "Schwarzes Hemd",
+      "welt": "welt-1",
       "gruppe": "kleidung",
       "art": "oberteil",
       "grafik": {
@@ -179,6 +190,7 @@
     {
       "id": "katze",
       "name": "Katze",
+      "welt": "welt-1",
       "gruppe": "tier",
       "art": "haustier",
       "grafik": {
@@ -191,6 +203,7 @@
     {
       "id": "hund",
       "name": "Hund",
+      "welt": "welt-1",
       "gruppe": "tier",
       "art": "haustier",
       "grafik": {
@@ -203,11 +216,136 @@
     {
       "id": "hase",
       "name": "Hase",
+      "welt": "welt-1",
       "gruppe": "tier",
       "art": "haustier",
       "grafik": {
         "bild": "haustiere",
         "spalte": 2,
+        "zeile": 0
+      },
+      "preis": 150
+    },
+    {
+      "id": "kopftuch-orange",
+      "name": "Oranges Kopftuch",
+      "welt": "welt-2",
+      "gruppe": "hut",
+      "art": "hut",
+      "grafik": {
+        "spalte": 28,
+        "zeile": 2
+      },
+      "preis": 40
+    },
+    {
+      "id": "zipfelmuetze-gruen",
+      "name": "Grüne Zipfelmütze",
+      "welt": "welt-2",
+      "gruppe": "hut",
+      "art": "hut",
+      "grafik": {
+        "spalte": 31,
+        "zeile": 5
+      },
+      "preis": 60
+    },
+    {
+      "id": "federhelm",
+      "name": "Federhelm",
+      "welt": "welt-2",
+      "gruppe": "hut",
+      "art": "hut",
+      "grafik": {
+        "spalte": 31,
+        "zeile": 7
+      },
+      "preis": 100
+    },
+    {
+      "id": "pilzhut",
+      "name": "Pilzhut",
+      "welt": "welt-2",
+      "gruppe": "hut",
+      "art": "hut",
+      "grafik": {
+        "bild": "haustiere",
+        "spalte": 6,
+        "zeile": 0
+      },
+      "preis": 150
+    },
+    {
+      "id": "pulli-orange",
+      "name": "Oranger Pulli",
+      "welt": "welt-2",
+      "gruppe": "kleidung",
+      "art": "oberteil",
+      "grafik": {
+        "spalte": 6,
+        "zeile": 0
+      },
+      "preis": 60
+    },
+    {
+      "id": "foersterweste",
+      "name": "Försterweste",
+      "welt": "welt-2",
+      "gruppe": "kleidung",
+      "art": "oberteil",
+      "grafik": {
+        "spalte": 9,
+        "zeile": 5
+      },
+      "preis": 60
+    },
+    {
+      "id": "herbstweste",
+      "name": "Herbstweste",
+      "welt": "welt-2",
+      "gruppe": "kleidung",
+      "art": "oberteil",
+      "grafik": {
+        "spalte": 9,
+        "zeile": 0
+      },
+      "preis": 100
+    },
+    {
+      "id": "eichhoernchen",
+      "name": "Eichhörnchen",
+      "welt": "welt-2",
+      "gruppe": "tier",
+      "art": "haustier",
+      "grafik": {
+        "bild": "haustiere",
+        "spalte": 3,
+        "zeile": 0
+      },
+      "preis": 150
+    },
+    {
+      "id": "igel",
+      "name": "Igel",
+      "welt": "welt-2",
+      "gruppe": "tier",
+      "art": "haustier",
+      "grafik": {
+        "bild": "haustiere",
+        "spalte": 4,
+        "zeile": 0
+      },
+      "preis": 150
+    },
+    {
+      "id": "eule",
+      "name": "Eule",
+      "welt": "welt-2",
+      "gruppe": "tier",
+      "art": "haustier",
+      "grafik": {
+        "bild": "haustiere",
+        "spalte": 5,
         "zeile": 0
       },
       "preis": 150

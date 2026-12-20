@@ -56,4 +56,21 @@ Ein Level bringt 6 bis 8 Münzen, im Mittel 7; bei etwa 5 Leveln am Tag rund 35 
 Alles zusammen kostet 1170 Münzen, etwa 167 Level.
 
 ![Kiosk mit den neuen Preisen](kiosk-preise.png) Schon Gekauftes bleibt gekauft; ändert sich ein Preis, wird nichts erstattet oder nachberechnet.
-Prüfung: `node tools/kiosk/pruefe-kiosk.mjs` (Teil von `npm test`): 10 bis 15 Artikel, jede Gruppe 1 bis 8, Grafik liegt im Bild und ist nicht doppelt, keine X und Y.
+Prüfung: `node tools/kiosk/pruefe-kiosk.mjs` (Teil von `npm test`): je Welt 8 bis 15 Artikel, jede Gruppe 1 bis 8, im Kleiderschrank höchstens 11 je Gruppe, Grafik liegt im Bild und ist nicht doppelt, keine X und Y.
+
+## Kiosk im Pilzwald (Issue #35)
+
+Jeder Kiosk hat sein eigenes Angebot (Feld `welt` in `content/kiosk.json`). Im Pilzwald gibt es 10 neue Sachen zu den gleichen Preisstufen wie in Blumental, zusammen 1020 Münzen:
+
+| Reiter | Artikel | Preis |
+| --- | --- | --- |
+| Hüte | Oranges Kopftuch, Grüne Zipfelmütze, Federhelm, Pilzhut (selbst gezeichnet) | 40, 60, 100, 150 |
+| Kleidung | Oranger Pulli, Försterweste, Herbstweste | 60, 60, 100 |
+| Tiere | Eichhörnchen, Igel, Eule (selbst gezeichnet) | je 150 |
+
+- Gekauft ist gekauft: Im Kleiderschrank stehen die Sachen aus beiden Kiosken, und sie kann alles in beiden Welten tragen. Bei mehr als 8 Karten werden die Karten im Schrank kleiner (6 pro Reihe).
+- Pilzhut und Waldtiere zeichnet `tools/grafik/zeichne-haustiere.py` in `assets/grafik/eigene/haustiere.png` (Spalten 3 bis 6). Ein Figurenteil mit `"bild": "haustiere"` kommt aus diesem Bild (`teilBild` in `src/figur.js`).
+
+![Pilzhut im Kiosk](kiosk-pilzwald-huete.png)
+![Waldtiere](kiosk-pilzwald-tiere.png)
+![Kleiderschrank mit vielen Hüten](schrank-viele.png)

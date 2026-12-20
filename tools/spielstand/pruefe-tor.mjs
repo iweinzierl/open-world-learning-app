@@ -6,9 +6,10 @@ import { torStand, startWelt, erreichbar, torSchild, schonGefeiert, merkeGefeier
 const lade = (pfad) => JSON.parse(readFileSync(new URL(`../../${pfad}`, import.meta.url)));
 const welt1 = lade('content/welten/welt-1.json');
 const welt2 = lade('content/welten/welt-2.json');
-const echt = { 'welt-1': { welt: welt1 }, 'welt-2': { welt: welt2 } };
-// Wie nach Issue #34: Pilzwald fertig
-const fertig = { ...echt, 'welt-2': { welt: { ...welt2, bereit: true } } };
+// Seit Issue #34 ist der Pilzwald bereit; zum Prüfen der Baustelle gibt es ihn auch noch im Bau
+const fertig = { 'welt-1': { welt: welt1 }, 'welt-2': { welt: welt2 } };
+const echt = { ...fertig, 'welt-2': { welt: { ...welt2, bereit: false } } };
+assert.equal(welt2.bereit, true, 'Pilzwald ist seit #34 bereit');
 const torHin = welt1.orte.find((o) => o.id === 'tor-welt-2');
 const torZurueck = welt2.orte.find((o) => o.id === 'tor-welt-1');
 
@@ -19,7 +20,7 @@ const mitSternen = (n, extra = []) => {
 };
 
 assert.deepEqual(sternDungeons(welt1), ['lesen', 'schreiben', 'rechnen']);
-assert.deepEqual(sternDungeons(welt2), [], 'Dungeons im Bau zählen nicht');
+assert.deepEqual(sternDungeons(welt2), ['lesen'], 'Dungeons im Bau zählen nicht');
 
 // 80 % von 9 Sternen, aufgerundet: 8
 let s = torStand(mitSternen(7), 'welt-1', torHin, fertig);

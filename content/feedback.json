@@ -4,5 +4,6 @@
   "erster_fehler": ["Fast! Probier es nochmal.", "Nochmal! Du schaffst das.", "Nicht ganz. Probier noch eine."],
   "hinweis": "Zähl die Punkte!",
   "hinweis_lesen": "Lies Silbe für Silbe!",
-  "hinweis_schreiben": "Sprich das Wort langsam!"
+  "hinweis_schreiben": "Sprich das Wort langsam!",
+  "hinweis_auftrag": "Lies die bunten Wörter genau!"
 }

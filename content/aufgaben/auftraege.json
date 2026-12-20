@@ -1,0 +1,25 @@
+{
+  "_hinweis": "Aufträge für die Pilz-Höhle im Pilzwald (Issue #34): Lies und tu es. Sie liest einen Auftrag und zieht die passenden Dinge zum Ziel. geschlecht: m (der), w (die), s (das); farbe als Grundform (rot, grün, braun). Dinge mit mehreren Farben (Apfel, Blatt) ergeben die Farb-Aufträge. Keine Wörter mit X oder Y. aufgaben_pro_level muss 5 bleiben, so zählt der Server die Lese-Level.",
+  "aufgaben_pro_level": 5,
+  "dinge": [
+    { "art": "pilz", "bild": "🍄", "farbe": "rot", "geschlecht": "m", "einzahl": "Pilz", "mehrzahl": "Pilze" },
+    { "art": "apfel", "bild": "🍎", "farbe": "rot", "geschlecht": "m", "einzahl": "Apfel", "mehrzahl": "Äpfel" },
+    { "art": "apfel", "bild": "🍏", "farbe": "grün", "geschlecht": "m", "einzahl": "Apfel", "mehrzahl": "Äpfel" },
+    { "art": "nuss", "bild": "🌰", "farbe": "braun", "geschlecht": "w", "einzahl": "Nuss", "mehrzahl": "Nüsse" },
+    { "art": "birne", "bild": "🍐", "farbe": "grün", "geschlecht": "w", "einzahl": "Birne", "mehrzahl": "Birnen" },
+    { "art": "blatt", "bild": "🍁", "farbe": "rot", "geschlecht": "s", "einzahl": "Blatt", "mehrzahl": "Blätter" },
+    { "art": "blatt", "bild": "🍃", "farbe": "grün", "geschlecht": "s", "einzahl": "Blatt", "mehrzahl": "Blätter" },
+    { "art": "blatt", "bild": "🍂", "farbe": "braun", "geschlecht": "s", "einzahl": "Blatt", "mehrzahl": "Blätter" }
+  ],
+  "ziele": [
+    { "id": "korb", "bild": "🧺", "verb": "Lege", "wohin": ["in", "den", "Korb."] },
+    { "id": "igel", "bild": "🦔", "verb": "Bring", "wohin": ["zum", "Igel."] },
+    { "id": "fuchs", "bild": "🦊", "verb": "Bring", "wohin": ["zum", "Fuchs."] }
+  ],
+  "zahlen": { "2": "zwei", "3": "drei" },
+  "stufen": {
+    "1": { "ziele": ["korb"], "arten": ["einfach"], "andere": 3 },
+    "2": { "ziele": ["korb"], "arten": ["farbe", "anzahl"], "andere": 2, "anzahl": [2, 3] },
+    "3": { "ziele": ["korb", "igel", "fuchs"], "arten": ["farbe", "anzahl"], "andere": 2, "anzahl": [2, 3] }
+  }
+}

@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { INHALTE } from '../inhalte.js';
 import { erzeugeLevel, zehnerWeg } from '../aufgaben/aufgaben.js';
-import { Level } from '../dungeon/level.js';
+import { Level, FEHLER_BIS_HINWEIS } from '../dungeon/level.js';
 import { erzeugeKnopf, FARBEN } from '../ui/knopf.js';
 import { LESESCHRIFT } from '../ui/schrift.js';
 import { erzeugeLia, getragenesHaustier, haustierBild } from '../ui/lia.js';
@@ -11,6 +11,7 @@ import { geschaffteSterne } from '../spielstand/sterne.js';
 import { silbenWoerter, silbenFarbe, zeilenUmbruch } from '../dungeon/silben.js';
 import { vorleser, ansage, loesungsAnsage, sprechbar, automatischAn } from '../ui/vorlesen.js';
 import { klang } from '../ui/klang.js';
+import { macheZiehbar, zurueck, liegtIn, festlegen, freigeben } from '../ui/ziehen.js';
 
 // Dungeons, die schon spielbar sind
 export const SPIELBARE_DUNGEONS = new Set(['rechnen', 'lesen', 'schreiben']);
@@ -20,6 +21,7 @@ const BEISPIELE = {
   rechnen: { 1: '3 + 4', 2: '14 + 3', 3: '8 + 5' },
   lesen: { 1: 'Oma', 2: 'Haus', 3: 'Die Maus' },
   schreiben: { 1: 'H_se', 2: '_ose', 3: 'F i s c h' },
+  auftrag: { 1: '🍄 ➜ 🧺', 2: '🍎🍎', 3: '🍁 ➜ 🦊' }, // Pilz-Höhle im Pilzwald (Issue #34)
 };
 
 // Pause nach einer richtigen Antwort, bevor die nächste Aufgabe kommt
@@ -44,6 +46,16 @@ const HINTERGRUND = {
   rechnen: { farbe: 0xe9d8b4, wand: HOLZWAND, bild: MUEHLRAD },
   lesen: { farbe: 0xdcd6ca, wand: STEINWAND, bild: HOEHLE },
   schreiben: { farbe: 0xe4e0d6, wand: STEINWAND, bild: TURM },
+  // Pilz-Höhle: bemooste Felsen wie auf der Karte von Welt 2, Waldboden unten (Issue #34)
+  auftrag: { farbe: 0xe3ead6, wand: kachel(11, 11), bild: [[kachel(54, 20), kachel(55, 20), kachel(56, 20)], [kachel(55, 22), kachel(36, 1), kachel(56, 22)]] },
+};
+
+// Pilz-Höhle (Issue #34): Auftrag oben, Ziele in der Mitte, Dinge unten zum Ziehen
+const AUFTRAG = {
+  textY: 78, groesse: 18, maxBreite: 364, zeilenAbstand: 22,
+  zielY: 124, zielAbstand: 104, zielGroesse: 34,
+  dingGroesse: 26, dingX: [84, 138, 192, 246, 300], dingY: [186, 222],
+  fertigX: 352, fertigY: 180, hinweisY: 164,
 };
 
 // Lese-Höhle: große Druckschrift, Wörter in einer Zeile, Sätze in höchstens zwei
@@ -82,6 +94,8 @@ export class DungeonSzene extends Phaser.Scene {
     this.ortId = ortId;
     const ort = INHALTE.welten[weltId].welt.orte.find((o) => o.id === ortId);
     this.dungeon = ort.lernbereich;
+    // Welche Art Spiel: in Welt 1 wie der Lernbereich, im Pilzwald z. B. 'auftrag' (Issue #34)
+    this.spiel = ort.spiel ?? ort.lernbereich;
     this.titel = ort.name;
     this.inhalt = []; // alles, was beim Wechsel der Ansicht wieder weg muss
 
@@ -128,7 +142,12 @@ export class DungeonSzene extends Phaser.Scene {
   // Liest vor, was gerade zu tun ist
   liesVor() {
     if (this.ansicht === 'sternwahl') return this.vorleser.sage({ text: INHALTE.vorlesen.sternwahl });
-    if (this.ansicht === 'aufgabe') return this.vorleser.sage(ansage(this.level.aufgabe, INHALTE.vorlesen));
+    if (this.ansicht === 'aufgabe') {
+      const aufgabe = this.level.aufgabe;
+      // Pilz-Höhle: den Auftrag selbst erst nach dem Hinweis, damit sie zuerst selbst liest
+      if (aufgabe.art === 'auftrag' && this.level.fehlversuche >= FEHLER_BIS_HINWEIS) return this.vorleser.sage({ text: aufgabe.text });
+      return this.vorleser.sage(ansage(aufgabe, INHALTE.vorlesen));
+    }
     if (this.ansicht === 'geschafft') return this.vorleser.sage({ text: INHALTE.vorlesen.geschafft });
   }
 
@@ -266,7 +285,7 @@ export class DungeonSzene extends Phaser.Scene {
 
   zeichneHintergrund() {
     const { width, height } = this.scale;
-    const { farbe, wand, bild } = HINTERGRUND[this.dungeon];
+    const { farbe, wand, bild } = HINTERGRUND[this.spiel];
     this.add.rectangle(0, 0, width, height, farbe).setOrigin(0);
     for (let x = 0; x < width; x += 16) {
       this.add.image(x, height - 16, 'welt-einzeln', wand).setOrigin(0);
@@ -309,7 +328,7 @@ export class DungeonSzene extends Phaser.Scene {
         schrift: 24, farben: { ...FARBEN.normal, text: '#e0a000' },
       }));
       knopf.text.setY(-16);
-      const beispiel = this.add.text(0, 20, BEISPIELE[this.dungeon]?.[sterne] ?? '', {
+      const beispiel = this.add.text(0, 20, BEISPIELE[this.spiel]?.[sterne] ?? '', {
         fontFamily: this.dungeon === 'rechnen' ? SCHRIFT : LESESCHRIFT, fontSize: '18px', fontStyle: 'bold', color: '#3b2a1a',
       }).setOrigin(0.5);
       if (beispiel.width > 92) beispiel.setScale(92 / beispiel.width);
@@ -328,7 +347,7 @@ export class DungeonSzene extends Phaser.Scene {
   // ---------- Aufgaben ----------
 
   starteLevel(sterne) {
-    this.level = new Level(this.dungeon, sterne, erzeugeLevel(this.dungeon, sterne, INHALTE.aufgaben));
+    this.level = new Level(this.dungeon, sterne, erzeugeLevel(this.spiel, sterne, INHALTE.aufgaben));
     this.zeigeAufgabe();
   }
 
@@ -363,6 +382,7 @@ export class DungeonSzene extends Phaser.Scene {
     }
 
     if (aufgabe.art === 'luecke') return this.zeigeLuecke(aufgabe);
+    if (aufgabe.art === 'auftrag') return this.zeigeAuftrag(aufgabe);
     if (aufgabe.art === 'kacheln') return this.zeigeKacheln(aufgabe);
 
     // Lese-Höhle: Wort oder Satz mit farbigen Silben, darunter drei Bilder zum Antippen
@@ -595,7 +615,7 @@ export class DungeonSzene extends Phaser.Scene {
   // Erster Fehler: freundlicher Satz in Orange
   zeigeErmutigung() {
     this.ermutigung?.destroy();
-    const y = this.dungeon === 'schreiben' ? 156 : 136;
+    const y = this.spiel === 'auftrag' ? AUFTRAG.hinweisY : this.dungeon === 'schreiben' ? 156 : 136;
     const satz = zufaellig(INHALTE.feedback.erster_fehler);
     this.sageAutomatisch({ text: satz });
     this.ermutigung = this.text(this.scale.width / 2, y, satz, 13, ORANGE);
@@ -608,6 +628,7 @@ export class DungeonSzene extends Phaser.Scene {
     const aufgabe = this.level.aufgabe;
     this.sageAutomatisch(this.hinweisAnsage(aufgabe));
     if (aufgabe.art === 'kacheln') return this.zeigeKachelHinweis();
+    if (aufgabe.art === 'auftrag') return this.zeigeAuftragsHinweis();
     if (aufgabe.art === 'rechnen') this.zeigeZwanzigerfeld(aufgabe);
     else if (aufgabe.art === 'luecke') this.hinweisText = this.text(this.scale.width / 2, 156, INHALTE.feedback.hinweis_schreiben, 13, ORANGE);
     else this.zeigeSilbenboegen();
@@ -624,6 +645,7 @@ export class DungeonSzene extends Phaser.Scene {
       return [{ text: feedback.hinweis }, ...(weg ? [{ text: 'Erst bis 10: ' + sprechbar(weg.text) }] : [])];
     }
     if (aufgabe.art === 'luecke' || aufgabe.art === 'kacheln') return [{ text: feedback.hinweis_schreiben }];
+    if (aufgabe.art === 'auftrag') return [{ text: feedback.hinweis_auftrag }, { text: aufgabe.text }];
     return [{ text: feedback.hinweis_lesen }];
   }
 
@@ -697,6 +719,145 @@ export class DungeonSzene extends Phaser.Scene {
       teil.setAlpha(0);
       this.tweens.add({ targets: teil, alpha: ziel, duration: 250 });
     }
+  }
+
+  // ---------- Pilz-Höhle: Lies und tu es (Issue #34) ----------
+
+  zeigeAuftrag(aufgabe) {
+    const mitte = this.scale.width / 2;
+    // Der Auftrag in Leseschrift, Wort für Wort (damit der Hinweis die wichtigen Wörter färben kann)
+    const stil = { fontFamily: LESESCHRIFT, fontSize: AUFTRAG.groesse + 'px', fontStyle: 'bold', color: '#3b2a1a' };
+    this.auftragsWoerter = aufgabe.woerter.map((w) => ({ ...w, text: this.merke(this.add.text(0, 0, w.text, stil).setOrigin(0, 0.5)) }));
+    const leer = Math.round(AUFTRAG.groesse * 0.35);
+    const zeilen = zeilenUmbruch(this.auftragsWoerter.map((w) => w.text.width), leer, AUFTRAG.maxBreite);
+    zeilen.forEach((zeile, z) => {
+      const y = AUFTRAG.textY + (z - (zeilen.length - 1) / 2) * AUFTRAG.zeilenAbstand;
+      const breite = zeile.reduce((summe, i) => summe + this.auftragsWoerter[i].text.width, 0) + (zeile.length - 1) * leer;
+      let x = mitte - breite / 2;
+      for (const i of zeile) {
+        this.auftragsWoerter[i].text.setPosition(Math.round(x), y);
+        x += this.auftragsWoerter[i].text.width + leer;
+      }
+    });
+
+    // Ziele: Korb, Igel, Fuchs; jedes mit einer hellen Fläche, auf die sie die Dinge legt
+    const n = aufgabe.ziele.length;
+    this.auftragsZiele = aufgabe.ziele.map((ziel, i) => {
+      const x = mitte + (i - (n - 1) / 2) * AUFTRAG.zielAbstand;
+      const flaeche = this.merke(this.add.ellipse(x, AUFTRAG.zielY + 6, 84, 52, 0xfff6dc, 0.7).setStrokeStyle(1.5, 0x8a7a5a, 0.8));
+      const bild = this.merke(this.add.text(x, AUFTRAG.zielY, ziel.bild, { fontSize: AUFTRAG.zielGroesse + 'px' }).setOrigin(0.5));
+      return { id: ziel.id, x, flaeche, bild, abgelegt: 0 };
+    });
+
+    // Dinge unten, bis zu 5 pro Reihe
+    this.auftragsDinge = aufgabe.dinge.map((ding, i) => {
+      const reihe = aufgabe.dinge.length > 5 ? Math.floor(i / 5) : 1;
+      const spalte = aufgabe.dinge.length > 5 ? i % 5 : i + Math.floor((5 - aufgabe.dinge.length) / 2);
+      const bild = this.merke(this.add.text(AUFTRAG.dingX[spalte], AUFTRAG.dingY[reihe] ?? AUFTRAG.dingY[1], ding.bild, {
+        fontSize: AUFTRAG.dingGroesse + 'px', padding: { x: 6, y: 6 },
+      }).setOrigin(0.5).setDepth(6));
+      macheZiehbar(this, bild, () => this.dingAbgelegt(i, bild));
+      return bild;
+    });
+
+    // Bei Anzahl-Aufträgen sagt sie selbst, wann sie fertig ist
+    this.fertigKnopf = aufgabe.zaehlen
+      ? this.merke(erzeugeKnopf(this, AUFTRAG.fertigX, AUFTRAG.fertigY, 52, 30, 'Fertig', () => this.auftragFertig(), {
+        schrift: 13, farben: FARBEN.aktion,
+      }))
+      : null;
+  }
+
+  // Gibt true zurück, wenn das Ding liegen bleibt
+  dingAbgelegt(index, bild) {
+    if (this.ansicht !== 'aufgabe' || this.level.aufgabe?.art !== 'auftrag') return false;
+    const ziel = this.auftragsZiele.find((z) => liegtIn(bild, z.flaeche));
+    if (!ziel) return false; // irgendwo hingelegt: einfach zurück, ohne Fehler
+    const aufgabe = this.level.aufgabe;
+    const ergebnis = this.level.lege(index, ziel.id);
+    if (ergebnis === 'falsch' || ergebnis === 'hinweis') {
+      this.auftragFehler(ergebnis);
+      return false;
+    }
+    this.legeAufsZiel(bild, ziel);
+    if (ergebnis === 'abgelegt') {
+      klang().spiele('klick');
+      return true;
+    }
+    this.auftragGeloest(ergebnis, ziel, aufgabe);
+    return true;
+  }
+
+  // Das Ding rückt neben das Ziel, etwas kleiner, und bleibt dort
+  legeAufsZiel(bild, ziel) {
+    festlegen(this, bild);
+    const platz = ziel.abgelegt++;
+    const x = ziel.x - 26 + (platz % 4) * 17;
+    const y = AUFTRAG.zielY + 22 + Math.floor(platz / 4) * 12;
+    this.tweens.add({ targets: bild, x, y, scale: 0.7, duration: 180, ease: 'Quad.easeOut' });
+    bild.setDepth(7);
+  }
+
+  auftragFertig() {
+    if (this.ansicht !== 'aufgabe') return;
+    const aufgabe = this.level.aufgabe;
+    const abgelegt = [...this.level.abgelegt];
+    const ergebnis = this.level.fertigGetippt();
+    if (ergebnis === 'falsch' || ergebnis === 'hinweis') {
+      // Alles kommt zurück, sie legt noch einmal
+      for (const i of abgelegt) {
+        const bild = this.auftragsDinge[i];
+        freigeben(this, bild);
+        zurueck(this, bild);
+      }
+      for (const z of this.auftragsZiele) z.abgelegt = 0;
+      this.auftragFehler(ergebnis);
+      return;
+    }
+    this.fertigKnopf.sperre();
+    this.fertigKnopf.setFarben(FARBEN.richtig);
+    this.auftragGeloest(ergebnis, this.auftragsZiele.find((z) => z.id === aufgabe.soll.ziel), aufgabe);
+  }
+
+  auftragFehler(ergebnis) {
+    this.liaKopfSchief();
+    this.falschGetippt();
+    if (ergebnis === 'falsch') this.zeigeErmutigung();
+    else this.zeigeHinweis();
+  }
+
+  auftragGeloest(ergebnis, ziel, aufgabe) {
+    for (const bild of this.auftragsDinge) festlegen(this, bild);
+    this.fertigKnopf?.sperre();
+    this.ermutigung?.destroy();
+    this.hinweisText?.destroy();
+    this.tweens.killTweensOf(ziel.bild);
+    ziel.bild.setScale(1);
+    ziel.flaeche.setFillStyle(0x8fd16a, 0.8);
+    this.zeigeLob(ziel.x, AUFTRAG.zielY - 34, loesungsAnsage(aufgabe));
+    this.sternenFunken(ziel.x, AUFTRAG.zielY);
+    this.liaHuepft();
+    this.richtigGeloest(ziel.x, AUFTRAG.zielY);
+    this.aktuellerPunkt.setFillStyle(0xf5b800);
+    this.tweens.add({ targets: this.aktuellerPunkt, scale: 1.5, duration: 150, yoyo: true });
+    // Etwas länger als sonst: sie soll sehen, was im Korb liegt
+    this.time.delayedCall(PAUSE_RICHTIG_MS + 300, () => (ergebnis === 'fertig' ? this.zeigeGeschafft() : this.zeigeAufgabe()));
+  }
+
+  // Zweiter Fehler: die wichtigen Wörter werden bunt, das richtige Ziel wackelt
+  zeigeAuftragsHinweis() {
+    const aufgabe = this.level.aufgabe;
+    const farben = ['#c0392b', '#2f6fcf'];
+    let n = 0;
+    for (const w of this.auftragsWoerter) {
+      if (!w.wichtig) continue;
+      w.text.setColor(farben[n++ % 2]);
+      this.tweens.add({ targets: w.text, scale: 1.12, duration: 220, yoyo: true });
+    }
+    const ziel = this.auftragsZiele.find((z) => z.id === aufgabe.soll.ziel);
+    this.tweens.add({ targets: ziel.bild, scale: 1.15, duration: 450, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    this.hinweisText?.destroy();
+    this.hinweisText = this.text(this.scale.width / 2, AUFTRAG.hinweisY, INHALTE.feedback.hinweis_auftrag, 13, ORANGE);
   }
 
   // ---------- Geschafft ----------

@@ -1,8 +1,9 @@
 {
-  "_hinweis": "Ansagen für den Vorlese-Knopf (Issue #21). {wort} wird durch das Wort ersetzt. Das Lösungswort der Lese-Höhle wird erst nach der richtigen Antwort vorgelesen.",
+  "_hinweis": "Ansagen für den Vorlese-Knopf (Issue #21). {wort} wird durch das Wort ersetzt. Das Lösungswort der Lese-Höhle wird erst nach der richtigen Antwort vorgelesen; den Auftrag der Pilz-Höhle liest der Knopf erst nach dem Hinweis vor.",
   "sternwahl": "Wie schwer soll es sein? Tippe auf die Sterne.",
   "lesen_wort": "Lies das Wort. Tippe das passende Bild an.",
   "lesen_satz": "Lies den Satz. Tippe das passende Bild an.",
+  "lesen_auftrag": "Lies den Auftrag. Zieh die Dinge an die richtige Stelle.",
   "schreiben_luecke": "Welcher Buchstabe fehlt?",
   "schreiben_kacheln": "Lege das Wort.",
   "geschafft": "Geschafft!",

@@ -167,7 +167,8 @@ pruefe(typeof feedback.hinweis_lesen === 'string' && feedback.hinweis_lesen.leng
 
 // ---------- Texte ----------
 pruefe(typeof feedback.hinweis_schreiben === 'string' && feedback.hinweis_schreiben.length > 0, 'feedback.json: hinweis_schreiben fehlt');
-const texte = [...feedback.lob, ...feedback.erster_fehler, feedback.hinweis, feedback.hinweis_lesen, feedback.hinweis_schreiben];
+pruefe(typeof feedback.hinweis_auftrag === 'string' && feedback.hinweis_auftrag.length > 0, 'feedback.json: hinweis_auftrag fehlt');
+const texte = [...feedback.lob, ...feedback.erster_fehler, feedback.hinweis, feedback.hinweis_lesen, feedback.hinweis_schreiben, feedback.hinweis_auftrag];
 pruefe(feedback.lob.length > 0 && feedback.erster_fehler.length > 0 && feedback.hinweis, 'feedback.json: Texte fehlen');
 for (const t of texte) pruefe(!/[xy]/i.test(t), `feedback.json: "${t}" enthält X oder Y`);
 

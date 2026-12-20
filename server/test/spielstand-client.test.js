@@ -222,6 +222,44 @@ for (const art of speicherArten()) {
   });
 }
 
+for (const art of speicherArten()) {
+  test(`zweites Gerät: aktualisiere holt Münzen und Sterne vom Server (Issue #22, ${art.name})`, async () => {
+    await mitServer(art, async (app, token) => {
+      const tablet = await erzeugeSpielstand(speicherImArbeitsspeicher(), { abrufen: netzZu(app, token).abrufen });
+      const handyNetz = netzZu(app, token);
+      const handy = await erzeugeSpielstand(speicherImArbeitsspeicher(), { abrufen: handyNetz.abrufen });
+      assert.equal(handy.muenzen, 0);
+
+      // Auf dem Tablet in allen drei Dungeons ein Level
+      for (const [dungeon, sterne] of [['lesen', 1], ['schreiben', 2], ['rechnen', 3]]) {
+        tablet.levelGeschafft({ ...ergebnis(sterne), dungeon });
+      }
+      await tablet.sende();
+      assert.equal(tablet.muenzen, 21);
+
+      // Das Handy wacht auf
+      assert.equal(await handy.aktualisiere(), true);
+      assert.equal(handy.muenzen, 21);
+      const stufen = handy.daten.level.map((l) => `${l.dungeon}/${l.sterne}`).sort();
+      assert.deepEqual(stufen, ['lesen/1', 'rechnen/3', 'schreiben/2']);
+
+      // Ohne Netz: nichts kaputt, Stand bleibt
+      handyNetz.an = false;
+      assert.equal(await handy.aktualisiere(), false);
+      assert.equal(handy.muenzen, 21);
+
+      // Wartet auf dem Handy etwas, wird es zuerst gesendet und danach mitgezählt
+      handy.levelGeschafft({ ...ergebnis(1), dungeon: 'lesen' });
+      assert.equal(handy.muenzen, 27);
+      handyNetz.an = true;
+      assert.equal(await handy.aktualisiere(), true);
+      assert.equal(handy.warteschlange.length, 0);
+      assert.equal(handy.muenzen, 27);
+      assert.equal((await standAufServer(app, token)).muenzen, 27);
+    });
+  });
+}
+
 test('ohne Server oder ohne Anmeldung: Spielstand nur auf dem Gerät', async () => {
   const ohneNetz = await erzeugeSpielstand(speicherImArbeitsspeicher(), { abrufen: async () => { throw new TypeError('kein Netz'); } });
   assert.ok(ohneNetz instanceof Spielstand && !ohneNetz.mitServer);

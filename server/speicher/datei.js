@@ -11,6 +11,7 @@
 //   sitzungLoeschen(tokenHash) / sitzungenLoeschen(kontoId) -> Anzahl
 //   spielstand(kontoId)                        -> { muenzen, level: [...] }
 //   levelGeschafft(kontoId, meldung, m)        -> { muenzen, neu }  (neu=false, wenn die Meldung schon da war)
+//   verlauf(kontoId, anzahl)                   -> die letzten Meldungen, neueste zuerst (Issue #22)
 //   uebernahme(kontoId, muenzen, ergebnisse)   -> { muenzen, neu }  (neu=false, wenn schon übernommen)
 //
 // Achtung: Der Server hält die Datei im Arbeitsspeicher. Konten per server/konto.js nur anlegen,
@@ -20,6 +21,7 @@ import { readFile, writeFile, rename, mkdir } from 'node:fs/promises';
 import { dirname } from 'node:path';
 
 const MERKE_MELDUNGEN = 500; // so viele Meldungs-Ids je Konto merken, um Doppelte zu erkennen
+const MERKE_VERLAUF = 100; // so viele Meldungen je Konto für die Eltern-Seite
 
 function leer() {
   return { version: 2, konten: {}, sitzungen: {} };
@@ -53,6 +55,7 @@ export async function dateiSpeicher(pfad) {
     k.muenzen ??= 0;
     k.level ??= {};
     k.meldungen ??= [];
+    k.verlauf ??= [];
     return k;
   };
   const oeffentlich = (id, k) => ({ id: Number(id), name: k.name, rolle: k.rolle });
@@ -153,8 +156,15 @@ export async function dateiSpeicher(pfad) {
       k.muenzen += muenzenNeu;
       k.meldungen.push(meldung.id);
       if (k.meldungen.length > MERKE_MELDUNGEN) k.meldungen.shift();
+      const { welt, dungeon, sterne, aufgaben, ersterVersuch, mitHinweis } = meldung;
+      k.verlauf.unshift({ welt, dungeon, sterne, aufgaben, ersterVersuch, mitHinweis, muenzen: muenzenNeu, zeit: new Date().toISOString() });
+      k.verlauf.length = Math.min(k.verlauf.length, MERKE_VERLAUF);
       await speichere();
       return { muenzen: k.muenzen, neu: true };
+    },
+
+    async verlauf(kontoId, anzahl) {
+      return konto(kontoId).verlauf.slice(0, anzahl);
     },
 
     async uebernahme(kontoId, muenzen, ergebnisse) {

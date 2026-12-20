@@ -39,6 +39,11 @@ spiel.registry.set('spielstand', spielstand);
 if (spielstand.mitServer) {
   window.addEventListener('online', () => spielstand.sende());
   setInterval(() => spielstand.sende(), 60000);
+  // Tablet entsperrt oder Tab wieder offen (Issue #22): Stand vom Server holen, aber nicht mitten im Level
+  document.addEventListener('visibilitychange', async () => {
+    if (document.visibilityState !== 'visible' || !spiel.scene.isActive('KartenSzene')) return;
+    if (await spielstand.aktualisiere()) spiel.events.emit('spielstand-neu');
+  });
 }
 
 // Kindersicher tippen (Issue #10): kein Menü bei langem Drücken, kein Zoom durch Doppeltippen oder zwei Finger

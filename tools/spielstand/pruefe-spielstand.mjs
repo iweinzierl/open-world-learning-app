@@ -5,6 +5,7 @@
 import { muenzenFuer } from '../../src/spielstand/muenzen.js';
 import { Spielstand, speicherImArbeitsspeicher, SPEICHER_SCHLUESSEL, bereinige } from '../../src/spielstand/spielstand.js';
 import { geschaffteSterne } from '../../src/spielstand/sterne.js';
+import { uebersicht, zelleText, levelSummen } from '../../src/spielstand/uebersicht.js';
 
 const fehler = [];
 const pruefe = (bedingung, text) => { if (!bedingung) fehler.push(text); };
@@ -76,6 +77,21 @@ const gespeichert = speicherImArbeitsspeicher({ [SPEICHER_SCHLUESSEL]: JSON.stri
 pruefe(sterneVon(new Spielstand(gespeichert)) === '2', 'Server-Level sollten nach Neuladen erhalten bleiben');
 // Unsinn wird ignoriert
 pruefe(sterneVon({ daten: { level: [null, { dungeon: 'rechnen', sterne: 7 }, { dungeon: 'rechnen', sterne: '2' }], ergebnisse: 'kaputt' } }) === '2', 'Kaputte Einträge sollten ignoriert werden');
+
+// ---------- Übersicht für die Eltern-Seite (Issue #22) ----------
+const serverLevel = [
+  { welt: 'welt-1', dungeon: 'lesen', sterne: 1, aufgaben: 5, besteErsterVersuch: 5, anzahlGespielt: 3 },
+  { welt: 'welt-1', dungeon: 'rechnen', sterne: 3, aufgaben: 5, besteErsterVersuch: 2, anzahlGespielt: 1 },
+  { welt: 'welt-2', dungeon: 'lesen', sterne: 2, aufgaben: 5, besteErsterVersuch: 1, anzahlGespielt: 1 },
+];
+const tabelle = uebersicht(serverLevel, ['lesen', 'schreiben', 'rechnen']);
+pruefe(tabelle.map((z) => z.dungeon).join() === 'lesen,schreiben,rechnen', 'Übersicht: Reihenfolge der Dungeons');
+pruefe(zelleText(tabelle[0].stufen[0]) === '3× gespielt, bestes: 5 von 5 ohne Fehler', `Übersicht: ${zelleText(tabelle[0].stufen[0])}`);
+pruefe(tabelle[0].stufen[1] === null, 'Übersicht: andere Welt zählt nicht');
+pruefe(zelleText(tabelle[1].stufen[0]) === '–', 'Übersicht: nicht gespielt ist –');
+pruefe(tabelle[2].stufen[2]?.beste === 2, 'Übersicht: Rechnen 3 Sterne');
+const summenL = levelSummen(serverLevel.slice(0, 2));
+pruefe(summenL.gespielt === 4 && summenL.stufen === 2, `Summen: ${JSON.stringify(summenL)}`);
 
 if (fehler.length) {
   console.error(`${fehler.length} Fehler:`);

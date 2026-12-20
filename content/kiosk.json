@@ -1,5 +1,22 @@
 {
-  "_hinweis": "Artikel im Kiosk (Issue #23). grafik: Spalte und Zeile im Figuren-Spritesheet (content/figur.json). art sagt, auf welche Ebene der Figur der Artikel kommt. Preise sind Platzhalter bis #26, die vollen Artikel kommen mit #24. Der Server nimmt die Preise nur aus dieser Datei.",
+  "_hinweis": "Artikel im Kiosk (Issue #23, #24). gruppe: Reiter im Kiosk (hut, kleidung, tier). art: Ebene der Figur (content/figur.json) oder 'haustier'. grafik: Spalte und Zeile im Figuren-Spritesheet, bei Haustieren in assets/grafik/eigene/haustiere.png (bild: 'haustiere'). Preise sind Platzhalter bis #26. Der Server nimmt die Preise nur aus dieser Datei.",
+  "gruppen": [
+    {
+      "id": "hut",
+      "name": "Hüte",
+      "zeichen": "🎩"
+    },
+    {
+      "id": "kleidung",
+      "name": "Kleidung",
+      "zeichen": "👕"
+    },
+    {
+      "id": "tier",
+      "name": "Tiere",
+      "zeichen": "🐾"
+    }
+  ],
   "verkaeuferin": {
     "koerper": {
       "spalte": 0,
@@ -35,6 +52,7 @@
     {
       "id": "hut-orange",
       "name": "Oranger Hut",
+      "gruppe": "hut",
       "art": "hut",
       "grafik": {
         "spalte": 28,
@@ -43,8 +61,20 @@
       "preis": 15
     },
     {
+      "id": "hut-tuerkis",
+      "name": "Türkiser Hut",
+      "gruppe": "hut",
+      "art": "hut",
+      "grafik": {
+        "spalte": 29,
+        "zeile": 8
+      },
+      "preis": 15
+    },
+    {
       "id": "hut-lila",
       "name": "Lila Hut",
+      "gruppe": "hut",
       "art": "hut",
       "grafik": {
         "spalte": 30,
@@ -55,12 +85,126 @@
     {
       "id": "hut-gruen",
       "name": "Grüner Hut",
+      "gruppe": "hut",
       "art": "hut",
       "grafik": {
         "spalte": 31,
         "zeile": 8
       },
       "preis": 30
+    },
+    {
+      "id": "stirnband-lila",
+      "name": "Lila Stirnband",
+      "gruppe": "hut",
+      "art": "hut",
+      "grafik": {
+        "spalte": 30,
+        "zeile": 4
+      },
+      "preis": 15
+    },
+    {
+      "id": "hoernerhelm",
+      "name": "Hörnerhelm",
+      "gruppe": "hut",
+      "art": "hut",
+      "grafik": {
+        "spalte": 28,
+        "zeile": 6
+      },
+      "preis": 30
+    },
+    {
+      "id": "stirnband-tuerkis",
+      "name": "Türkises Stirnband",
+      "gruppe": "hut",
+      "art": "hut",
+      "grafik": {
+        "spalte": 28,
+        "zeile": 3
+      },
+      "preis": 30
+    },
+    {
+      "id": "hemd-gruen",
+      "name": "Grünes Hemd",
+      "gruppe": "kleidung",
+      "art": "oberteil",
+      "grafik": {
+        "spalte": 7,
+        "zeile": 5
+      },
+      "preis": 20
+    },
+    {
+      "id": "pulli-tuerkis",
+      "name": "Türkiser Pulli",
+      "gruppe": "kleidung",
+      "art": "oberteil",
+      "grafik": {
+        "spalte": 11,
+        "zeile": 0
+      },
+      "preis": 20
+    },
+    {
+      "id": "ritterruestung",
+      "name": "Ritterrüstung",
+      "gruppe": "kleidung",
+      "art": "oberteil",
+      "grafik": {
+        "spalte": 10,
+        "zeile": 4
+      },
+      "preis": 40
+    },
+    {
+      "id": "hemd-schwarz",
+      "name": "Schwarzes Hemd",
+      "gruppe": "kleidung",
+      "art": "oberteil",
+      "grafik": {
+        "spalte": 15,
+        "zeile": 5
+      },
+      "preis": 20
+    },
+    {
+      "id": "katze",
+      "name": "Katze",
+      "gruppe": "tier",
+      "art": "haustier",
+      "grafik": {
+        "bild": "haustiere",
+        "spalte": 0,
+        "zeile": 0
+      },
+      "preis": 50
+    },
+    {
+      "id": "hund",
+      "name": "Hund",
+      "gruppe": "tier",
+      "art": "haustier",
+      "grafik": {
+        "bild": "haustiere",
+        "spalte": 1,
+        "zeile": 0
+      },
+      "preis": 50
+    },
+    {
+      "id": "hase",
+      "name": "Hase",
+      "gruppe": "tier",
+      "art": "haustier",
+      "grafik": {
+        "bild": "haustiere",
+        "spalte": 2,
+        "zeile": 0
+      },
+      "preis": 50
     }
   ]
 }

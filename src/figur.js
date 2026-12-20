@@ -8,10 +8,31 @@ function bildNummer(teil, spalten) {
   return teil.zeile * spalten + teil.spalte;
 }
 
-export function erzeugeFigur(szene, x, y, figur) {
+function spaltenIm(szene, figur) {
   const textur = szene.textures.get(FIGUREN_TEXTUR);
   const schritt = figur.spritesheet.kachel + figur.spritesheet.abstand;
-  const spalten = Math.floor((textur.getSourceImage().width + figur.spritesheet.abstand) / schritt);
+  return Math.floor((textur.getSourceImage().width + figur.spritesheet.abstand) / schritt);
+}
+
+// Bildnummer eines Teils (z. B. eines Kiosk-Artikels) im Figuren-Spritesheet
+export function figurenBild(szene, figur, teil) {
+  return bildNummer(teil, spaltenIm(szene, figur));
+}
+
+// Setzt eine Ebene neu (teil = { spalte, zeile }) oder nimmt sie weg (teil = null), z. B. zum Anprobieren im Kiosk.
+// Die Ebenen bleiben in der Reihenfolge aus figur.reihenfolge.
+export function setzeEbene(szene, container, figur, name, teil) {
+  container.getByName(name)?.destroy();
+  if (!teil) return;
+  const bild = szene.add.image(0, 0, FIGUREN_TEXTUR, figurenBild(szene, figur, teil)).setName(name);
+  const rang = figur.reihenfolge.indexOf(name);
+  const nachher = container.list.findIndex((b) => figur.reihenfolge.indexOf(b.name) > rang);
+  if (nachher === -1) container.add(bild);
+  else container.addAt(bild, nachher);
+}
+
+export function erzeugeFigur(szene, x, y, figur) {
+  const spalten = spaltenIm(szene, figur);
   const container = szene.add.container(x, y);
   for (const name of figur.reihenfolge) {
     const teil = figur.ebenen[name];

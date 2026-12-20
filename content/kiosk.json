@@ -1,0 +1,66 @@
+{
+  "_hinweis": "Artikel im Kiosk (Issue #23). grafik: Spalte und Zeile im Figuren-Spritesheet (content/figur.json). art sagt, auf welche Ebene der Figur der Artikel kommt. Preise sind Platzhalter bis #26, die vollen Artikel kommen mit #24. Der Server nimmt die Preise nur aus dieser Datei.",
+  "verkaeuferin": {
+    "koerper": {
+      "spalte": 0,
+      "zeile": 1
+    },
+    "hose": {
+      "spalte": 3,
+      "zeile": 1
+    },
+    "schuhe": {
+      "spalte": 3,
+      "zeile": 9
+    },
+    "oberteil": {
+      "spalte": 7,
+      "zeile": 0
+    },
+    "haare": {
+      "spalte": 24,
+      "zeile": 1
+    },
+    "hut": null
+  },
+  "texte": {
+    "begruessung": "Was möchtest du kaufen?",
+    "noch": "Noch {anzahl} Münzen",
+    "gehoert_dir": "Gehört dir!",
+    "zu": "Der Kiosk hat gerade zu. Probier es später nochmal.",
+    "kaufen": "Kaufen",
+    "danke": "Danke! Viel Spaß damit!"
+  },
+  "artikel": [
+    {
+      "id": "hut-orange",
+      "name": "Oranger Hut",
+      "art": "hut",
+      "grafik": {
+        "spalte": 28,
+        "zeile": 8
+      },
+      "preis": 15
+    },
+    {
+      "id": "hut-lila",
+      "name": "Lila Hut",
+      "art": "hut",
+      "grafik": {
+        "spalte": 30,
+        "zeile": 8
+      },
+      "preis": 20
+    },
+    {
+      "id": "hut-gruen",
+      "name": "Grüner Hut",
+      "art": "hut",
+      "grafik": {
+        "spalte": 31,
+        "zeile": 8
+      },
+      "preis": 30
+    }
+  ]
+}

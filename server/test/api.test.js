@@ -132,6 +132,42 @@ for (const a of speicherArten()) {
       });
     });
 
+    test('Kiosk: kaufen zieht den Preis vom Server ab, zweimal kostet nichts, zu wenig gibt 409 (Issue #23)', async () => {
+      await mitServer({}, async (app) => {
+        const kauf = (artikel) => app.inject({ method: 'POST', url: '/api/kauf', payload: { artikel } });
+        // 3 Level = 21 Münzen
+        for (const sterne of [1, 2, 3]) await melde(app, `welt-1/lesen/${sterne}`, meldung());
+        assert.deepEqual((await app.inject('/api/spielstand')).json().inventar, []);
+
+        const zuTeuer = await kauf('hut-gruen'); // 30
+        assert.equal(zuTeuer.statusCode, 409);
+        assert.equal(zuTeuer.json().fehler, 'zu-wenig');
+        assert.equal(zuTeuer.json().muenzen, 21);
+
+        const r = await kauf('hut-orange'); // 15
+        assert.equal(r.statusCode, 200, r.body);
+        assert.deepEqual(r.json(), { gekauft: true, muenzen: 6, inventar: ['hut-orange'] });
+        const nochmal = await kauf('hut-orange');
+        assert.deepEqual(nochmal.json(), { gekauft: false, muenzen: 6, inventar: ['hut-orange'] });
+
+        const stand = (await app.inject('/api/spielstand')).json();
+        assert.equal(stand.muenzen, 6);
+        assert.deepEqual(stand.inventar, ['hut-orange']);
+        // Weiterspielen zählt wieder hoch
+        assert.equal((await melde(app, 'welt-1/rechnen/1', meldung())).json().muenzen, 12);
+      });
+    });
+
+    test('Kiosk: unbekannter Artikel, Preis vom Tablet und ohne Anmeldung werden abgelehnt', async () => {
+      await mitServer({}, async (client, app) => {
+        const kauf = (payload, wer = client) => wer.inject({ method: 'POST', url: '/api/kauf', payload });
+        assert.equal((await kauf({ artikel: 'goldkrone' })).statusCode, 400);
+        assert.equal((await kauf({ artikel: 'hut-orange', preis: 0 })).statusCode, 400);
+        assert.equal((await kauf({})).statusCode, 400);
+        assert.equal((await kauf({ artikel: 'hut-orange' }, app)).statusCode, 401);
+      });
+    });
+
     test('dieselbe Meldung zweimal zählt nur einmal', async () => {
       await mitServer({}, async (app) => {
         const m = meldung();

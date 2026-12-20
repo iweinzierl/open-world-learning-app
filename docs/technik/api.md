@@ -10,6 +10,7 @@ Erste Fassung aus Issue #5, umgesetzt in Issue #11 (`server/`), Login seit #13. 
 | `GET /api/ich` | Angemeldetes Konto |
 | `GET /api/spielstand` | Münzen, Ergebnisse je Level, Inventar |
 | `PUT /api/level/:welt/:dungeon/:sterne` | Ergebnis eines gespielten Levels speichern |
+| `POST /api/kauf` | Im Kiosk kaufen (Issue #23) |
 | `GET /api/verlauf` | Die letzten geschafften Level, neueste zuerst (Eltern-Seite) |
 | `GET /api/gesund` | Health-Check (prüft auch die Datenbank) |
 
@@ -71,6 +72,24 @@ Hat das Tablet vor dem ersten Anmelden ohne Server gespielt, schickt das Spiel e
   "inventar": []
 }
 ```
+
+## POST /api/kauf
+
+Kauft einen Artikel aus `content/kiosk.json` (Issue #23). Der Server prüft in einer Transaktion, ob die Münzen reichen und ob der Artikel schon gekauft ist, und zieht den Preis ab. Den Preis schickt das Tablet nicht mit.
+
+```http
+POST /api/kauf
+Content-Type: application/json
+
+{ "artikel": "hut-orange" }
+```
+
+- `200 { "gekauft": true, "muenzen": 6, "inventar": ["hut-orange"] }`
+- schon gekauft: `200 { "gekauft": false, … }`, es kostet nichts
+- zu wenig Münzen: `409 { "fehler": "zu-wenig", "muenzen": …, "inventar": […] }`
+- unbekannter Artikel oder weitere Felder: `400`
+
+`GET /api/spielstand` liefert in `inventar` die Ids der gekauften Artikel.
 
 ## GET /api/verlauf
 

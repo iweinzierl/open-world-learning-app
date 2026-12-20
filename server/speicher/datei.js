@@ -13,6 +13,8 @@
 //   levelGeschafft(kontoId, meldung, m)        -> { muenzen, neu }  (neu=false, wenn die Meldung schon da war)
 //   verlauf(kontoId, anzahl)                   -> die letzten Meldungen, neueste zuerst (Issue #22)
 //   uebernahme(kontoId, muenzen, ergebnisse)   -> { muenzen, neu }  (neu=false, wenn schon übernommen)
+//   kaufe(kontoId, artikel, preis)             -> { grund: 'gekauft'|'schon'|'zu-wenig', muenzen, inventar: [ids] } (Issue #23)
+//   spielstand liefert dazu inventar: [ids]
 //
 // Achtung: Der Server hält die Datei im Arbeitsspeicher. Konten per server/konto.js nur anlegen,
 // während der Server nicht läuft, sonst überschreibt er sie beim nächsten Speichern.
@@ -56,6 +58,7 @@ export async function dateiSpeicher(pfad) {
     k.level ??= {};
     k.meldungen ??= [];
     k.verlauf ??= [];
+    k.inventar ??= [];
     return k;
   };
   const oeffentlich = (id, k) => ({ id: Number(id), name: k.name, rolle: k.rolle });
@@ -146,7 +149,7 @@ export async function dateiSpeicher(pfad) {
 
     async spielstand(kontoId) {
       const k = konto(kontoId);
-      return { muenzen: k.muenzen, level: Object.values(k.level) };
+      return { muenzen: k.muenzen, level: Object.values(k.level), inventar: k.inventar.map((i) => i.artikel) };
     },
 
     async levelGeschafft(kontoId, meldung, muenzenNeu) {
@@ -161,6 +164,17 @@ export async function dateiSpeicher(pfad) {
       k.verlauf.length = Math.min(k.verlauf.length, MERKE_VERLAUF);
       await speichere();
       return { muenzen: k.muenzen, neu: true };
+    },
+
+    async kaufe(kontoId, artikel, preis) {
+      const k = konto(kontoId);
+      const ids = () => k.inventar.map((i) => i.artikel);
+      if (k.inventar.some((i) => i.artikel === artikel)) return { grund: 'schon', muenzen: k.muenzen, inventar: ids() };
+      if (k.muenzen < preis) return { grund: 'zu-wenig', muenzen: k.muenzen, inventar: ids() };
+      k.muenzen -= preis;
+      k.inventar.push({ artikel, gekauftAm: new Date().toISOString(), angezogen: false });
+      await speichere();
+      return { grund: 'gekauft', muenzen: k.muenzen, inventar: ids() };
     },
 
     async verlauf(kontoId, anzahl) {

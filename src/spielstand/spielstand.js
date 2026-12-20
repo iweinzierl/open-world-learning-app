@@ -5,6 +5,8 @@
 //   const stand = new Spielstand(browserSpeicher());
 //   stand.muenzen                      -> aktuelle Münzen
 //   stand.levelGeschafft(ergebnis)     -> { aufgaben, bonus, summe } und speichert
+//   stand.inventar                     -> Ids der gekauften Kiosk-Artikel (Issue #23)
+//   await stand.kaufe(artikel)         -> { ok: true } oder { ok: false, grund: 'zu-wenig' | 'offline' }
 
 import { muenzenFuer } from './muenzen.js';
 
@@ -13,7 +15,7 @@ const VERSION = 1;
 const MAX_ERGEBNISSE = 200; // nur die letzten Ergebnisse behalten
 
 function leererStand() {
-  return { version: VERSION, muenzen: 0, ergebnisse: [] };
+  return { version: VERSION, muenzen: 0, ergebnisse: [], inventar: [] };
 }
 
 // Prüft gelesene Daten und repariert, was kaputt ist, statt abzustürzen.
@@ -29,6 +31,9 @@ export function bereinige(daten) {
   if (Array.isArray(daten.level)) {
     stand.level = daten.level.filter((l) => l && typeof l === 'object' && typeof l.dungeon === 'string');
   }
+  // Gekaufte Kiosk-Artikel (Issue #23)
+  if (Array.isArray(daten.inventar)) stand.inventar = [...new Set(daten.inventar.filter((i) => typeof i === 'string'))];
+  else stand.inventar = [];
   return stand;
 }
 
@@ -67,6 +72,24 @@ export class Spielstand {
 
   get ergebnisse() {
     return this.daten.ergebnisse;
+  }
+
+  get inventar() {
+    return this.daten.inventar;
+  }
+
+  hat(artikelId) {
+    return this.daten.inventar.includes(artikelId);
+  }
+
+  // Im Kiosk kaufen (Issue #23). Ohne Server nur auf diesem Gerät; ServerSpielstand fragt den Server.
+  async kaufe(artikel) {
+    if (this.hat(artikel.id)) return { ok: true, schon: true };
+    if (this.daten.muenzen < artikel.preis) return { ok: false, grund: 'zu-wenig' };
+    this.daten.muenzen -= artikel.preis;
+    this.daten.inventar.push(artikel.id);
+    this.speichere();
+    return { ok: true };
   }
 
   // Ein Level ist fertig: Münzen gutschreiben und Ergebnis merken.

@@ -1,0 +1,262 @@
+import Phaser from 'phaser';
+import { INHALTE } from '../inhalte.js';
+import { erzeugeKnopf, FARBEN } from '../ui/knopf.js';
+import { erzeugeFigur, setzeEbene, figurenBild, FIGUREN_TEXTUR } from '../figur.js';
+import { erzeugeMuenzzaehler, MUENZ_TEXTUR } from '../ui/muenzzaehler.js';
+import { vorleser, automatischAn } from '../ui/vorlesen.js';
+
+// Der Kiosk (Issue #23): Artikel ansehen, an Lia anprobieren und mit Münzen kaufen.
+// Kaufen ist ein zweiter Schritt (erst antippen und anprobieren, dann "Kaufen"), damit nichts aus Versehen passiert.
+// Mit Server geht Kaufen nur online; ohne Verbindung hat der Kiosk zu (Ingos Wahl).
+
+const SCHRIFT = 'Verdana, sans-serif';
+const DUNKEL = '#3b2a1a';
+const ORANGE = '#d9730d';
+const GRUEN = '#2e6b1f';
+
+const LAGE = {
+  karteY: 98, karteBreite: 64, karteHoehe: 72, karteAbstand: 72, karteMitte: 212,
+  nameY: 150, knopfY: 190, balkenY: 198,
+  liaX: 50, liaY: 188, verkaeuferinX: 352, verkaeuferinY: 196,
+  thekeY: 214, kasseX: 322,
+};
+
+export class KioskSzene extends Phaser.Scene {
+  constructor() {
+    super('KioskSzene');
+  }
+
+  create({ weltId = 'welt-1', ortId = 'kiosk' } = {}) {
+    this.weltId = weltId;
+    this.ortId = ortId;
+    this.kiosk = INHALTE.kiosk;
+    this.spielstand = this.registry.get('spielstand');
+    this.gewaehlt = null;
+    this.detail = [];
+    this.geschlossen = false;
+
+    this.zeichneLaden();
+    erzeugeKnopf(this, 20, 20, 28, 28, '⌂', () => this.zurKarte(), { schrift: 18 });
+    this.add.text(this.scale.width / 2, 20, 'Kiosk', {
+      fontFamily: SCHRIFT, fontSize: '16px', fontStyle: 'bold', color: DUNKEL,
+    }).setOrigin(0.5).setDepth(31);
+    this.muenzzaehler = erzeugeMuenzzaehler(this, this.spielstand.muenzen);
+
+    // Lia zum Anprobieren links, die Verkäuferin rechts hinter der Theke
+    this.lia = erzeugeFigur(this, LAGE.liaX, LAGE.liaY, INHALTE.figur).setScale(4).setDepth(12);
+    const verkaeuferin = { ...INHALTE.figur, name: 'Verkäuferin', ebenen: this.kiosk.verkaeuferin };
+    this.verkaeuferin = erzeugeFigur(this, LAGE.verkaeuferinX, LAGE.verkaeuferinY, verkaeuferin).setScale(3).setDepth(4);
+
+    this.erzeugeVorleseKnopf();
+    this.zeigeRegal();
+    this.sageAutomatisch(this.kiosk.texte.begruessung);
+
+    // Mit Server: erst schauen, ob er da ist, und die Münzen von dort holen
+    if (this.spielstand.mitServer) {
+      this.spielstand.aktualisiere().then((ok) => {
+        if (!this.scene.isActive()) return;
+        this.geschlossen = !ok;
+        this.muenzzaehler.setWert(this.spielstand.muenzen);
+        this.zeigeRegal();
+        this.zeigeDetail();
+      });
+    }
+  }
+
+  // ---------- Laden ----------
+
+  zeichneLaden() {
+    const { width, height } = this.scale;
+    this.add.rectangle(0, 0, width, height, 0xf3e3c3).setOrigin(0);
+    // Rot-weiße Markise wie auf der Karte, unten mit Bögen
+    const markise = this.add.graphics().setDepth(2);
+    const streifen = 16;
+    for (let i = 0; i * streifen < width; i++) {
+      markise.fillStyle(i % 2 ? 0xfff6dc : 0xd2452f, 1).fillRect(i * streifen, 36, streifen, 16);
+      markise.fillCircle(i * streifen + streifen / 2, 52, streifen / 2);
+    }
+    markise.lineStyle(1, 0x8a2a1a, 0.6).lineBetween(0, 36, width, 36);
+    // Theke unten
+    const theke = this.add.graphics().setDepth(6);
+    theke.fillStyle(0x6b4a2b, 1).fillRect(0, LAGE.thekeY, width, height - LAGE.thekeY);
+    theke.fillStyle(0x8a5a2b, 1).fillRect(0, LAGE.thekeY, width, 6);
+    theke.fillStyle(0xa8743c, 1).fillRect(0, LAGE.thekeY, width, 2);
+    // Kasse auf der Theke
+    this.add.rectangle(LAGE.kasseX, LAGE.thekeY - 7, 26, 14, 0x9aa7b0).setStrokeStyle(1.5, 0x4a5560).setDepth(7);
+    this.add.rectangle(LAGE.kasseX, LAGE.thekeY - 16, 18, 5, 0x4a5560).setDepth(7);
+  }
+
+  // ---------- Regal ----------
+
+  zeigeRegal() {
+    for (const teil of this.regal ?? []) teil.destroy();
+    this.regal = [];
+    this.karten = new Map();
+    const artikel = this.kiosk.artikel;
+    artikel.forEach((a, i) => {
+      const x = LAGE.karteMitte + (i - (artikel.length - 1) / 2) * LAGE.karteAbstand;
+      const karte = erzeugeKnopf(this, x, LAGE.karteY, LAGE.karteBreite, LAGE.karteHoehe, '', () => this.waehle(a), {
+        farben: a.id === this.gewaehlt?.id ? FARBEN.aktion : FARBEN.normal,
+      });
+      const bild = this.add.image(0, 4, FIGUREN_TEXTUR, figurenBild(this, INHALTE.figur, a.grafik)).setScale(3);
+      karte.add(bild);
+      if (this.spielstand.hat(a.id)) {
+        const haken = this.add.circle(24, -28, 9, 0x8fd16a).setStrokeStyle(1.5, 0x3e7d2a);
+        const zeichen = this.add.text(24, -28, '✓', { fontFamily: SCHRIFT, fontSize: '12px', fontStyle: 'bold', color: '#1f3d14' }).setOrigin(0.5);
+        karte.add([haken, zeichen]);
+      } else {
+        const preis = this.add.text(4, 22, String(a.preis), {
+          fontFamily: SCHRIFT, fontSize: '14px', fontStyle: 'bold', color: DUNKEL,
+        }).setOrigin(0, 0.5);
+        const muenze = this.add.image(-6, 22, MUENZ_TEXTUR).setScale(1.2);
+        karte.add([muenze, preis]);
+      }
+      this.karten.set(a.id, karte);
+      this.regal.push(karte);
+    });
+  }
+
+  waehle(artikel) {
+    this.gewaehlt = artikel;
+    // Anprobieren: Lia trägt den Artikel, solange er ausgewählt ist
+    setzeEbene(this, this.lia, INHALTE.figur, artikel.art, artikel.grafik);
+    this.tweens.add({ targets: this.lia, y: LAGE.liaY - 6, duration: 120, yoyo: true });
+    this.zeigeRegal();
+    this.zeigeDetail();
+    this.sageAutomatisch(this.ansage());
+  }
+
+  // Was der Lautsprecher zum gewählten Artikel sagt
+  ansage() {
+    const a = this.gewaehlt;
+    if (!a) return this.kiosk.texte.begruessung;
+    const t = this.kiosk.texte;
+    if (this.spielstand.hat(a.id)) return `${a.name}. ${t.gehoert_dir}`;
+    const fehlt = a.preis - this.spielstand.muenzen;
+    const rest = this.geschlossen ? t.zu : fehlt > 0 ? t.noch.replace('{anzahl}', fehlt) : '';
+    return `${a.name}. ${a.preis} Münzen. ${rest}`.trim();
+  }
+
+  // ---------- Unter dem Regal: Name, Kaufen oder wie viel noch fehlt ----------
+
+  zeigeDetail() {
+    for (const teil of this.detail) teil.destroy();
+    this.detail = [];
+    const a = this.gewaehlt;
+    if (!a) return;
+    const mitte = LAGE.karteMitte;
+    const t = this.kiosk.texte;
+    const text = (y, inhalt, groesse, farbe = DUNKEL) => this.merke(this.add.text(mitte, y, inhalt, {
+      fontFamily: SCHRIFT, fontSize: groesse + 'px', fontStyle: 'bold', color: farbe, align: 'center',
+      wordWrap: { width: 210 },
+    }).setOrigin(0.5).setDepth(8));
+
+    text(LAGE.nameY, a.name, 16);
+    if (this.spielstand.hat(a.id)) {
+      text(LAGE.knopfY - 8, t.gehoert_dir + ' ✓', 16, GRUEN);
+      return;
+    }
+    if (this.geschlossen) {
+      text(LAGE.knopfY - 8, t.zu, 11, ORANGE);
+      return;
+    }
+    const fehlt = a.preis - this.spielstand.muenzen;
+    if (fehlt > 0) {
+      // Spar-Balken: so viel hat sie schon
+      text(LAGE.knopfY - 14, t.noch.replace('{anzahl}', fehlt), 14, ORANGE);
+      const breite = 140;
+      const anteil = Math.max(0, this.spielstand.muenzen) / a.preis;
+      this.merke(this.add.rectangle(mitte, LAGE.balkenY, breite, 12, 0xfff6dc).setStrokeStyle(1.5, 0x8a5a00).setDepth(8));
+      this.merke(this.add.rectangle(mitte - breite / 2 + 1, LAGE.balkenY, (breite - 2) * anteil, 10, 0xf5b800).setOrigin(0, 0.5).setDepth(8));
+      text(LAGE.balkenY + 0.5, `${this.spielstand.muenzen} von ${a.preis}`, 9);
+      return;
+    }
+    this.kaufKnopf = this.merke(erzeugeKnopf(this, mitte, LAGE.knopfY, 130, 34, t.kaufen, (knopf) => this.kaufe(a, knopf), {
+      schrift: 18, farben: FARBEN.richtig,
+    }).setDepth(8));
+    this.tweens.add({ targets: this.kaufKnopf, scale: 1.06, duration: 450, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+  }
+
+  merke(teil) {
+    this.detail.push(teil);
+    return teil;
+  }
+
+  // ---------- Kaufen ----------
+
+  async kaufe(artikel, knopf) {
+    knopf.sperre(); // bleibt gesperrt, solange der Server antwortet
+    const vorher = this.spielstand.muenzen;
+    const ergebnis = await this.spielstand.kaufe(artikel);
+    if (!this.scene.isActive()) return;
+    if (!ergebnis.ok) {
+      if (ergebnis.grund === 'offline') this.geschlossen = true;
+      this.muenzzaehler.setWert(this.spielstand.muenzen);
+      this.zeigeRegal();
+      this.zeigeDetail();
+      this.sageAutomatisch(this.ansage());
+      return;
+    }
+    this.bezahlt(vorher, this.spielstand.muenzen);
+    this.zeigeRegal();
+    this.zeigeDetail();
+    this.sageAutomatisch(`${this.kiosk.texte.danke}`);
+  }
+
+  // Münzen fliegen aus dem Zähler in die Kasse, der Zähler zählt herunter, Lia hüpft
+  bezahlt(vorher, nachher) {
+    const start = this.muenzzaehler.ziel();
+    const anzahl = Math.min(10, Math.max(1, vorher - nachher));
+    const schritt = (vorher - nachher) / anzahl;
+    for (let i = 0; i < anzahl; i++) {
+      const muenze = this.add.image(start.x, start.y, MUENZ_TEXTUR).setScale(1.5).setDepth(40);
+      this.tweens.add({
+        targets: muenze, x: LAGE.kasseX, y: LAGE.thekeY - 14, scale: 1, delay: i * 70, duration: 380, ease: 'Quad.easeIn',
+        onStart: () => this.muenzzaehler.setWert(Math.round(vorher - schritt * (i + 1))),
+        onComplete: () => muenze.destroy(),
+      });
+    }
+    this.time.delayedCall(anzahl * 70 + 400, () => {
+      this.muenzzaehler.setWert(nachher);
+      this.tweens.add({ targets: this.lia, y: LAGE.liaY - 14, duration: 140, yoyo: true, repeat: 1, ease: 'Quad.easeOut' });
+      this.funken(LAGE.liaX, LAGE.liaY - 40);
+    });
+  }
+
+  funken(x, y) {
+    for (let i = 0; i < 8; i++) {
+      const winkel = (i / 8) * Math.PI * 2;
+      const stern = this.add.text(x, y, '★', { fontFamily: SCHRIFT, fontSize: '12px', color: '#e0a000' }).setOrigin(0.5).setDepth(41);
+      this.tweens.add({
+        targets: stern, x: x + Math.cos(winkel) * 34, y: y + Math.sin(winkel) * 34, alpha: 0, duration: 600,
+        onComplete: () => stern.destroy(),
+      });
+    }
+  }
+
+  // ---------- Vorlesen (wie im Dungeon, Issue #21) ----------
+
+  erzeugeVorleseKnopf() {
+    this.vorleser = vorleser(INHALTE.vorlesen);
+    this.automatisch = automatischAn(globalThis.localStorage);
+    const knopf = erzeugeKnopf(this, 54, 20, 28, 28, '🔊', () => this.vorleser.sage({ text: this.ansage() }), { schrift: 14 });
+    const pruefe = () => {
+      this.vorleser.waehleStimme();
+      if (knopf.active) knopf.setVisible(this.vorleser.verfuegbar);
+    };
+    pruefe();
+    globalThis.speechSynthesis?.addEventListener?.('voiceschanged', pruefe);
+    this.events.once('shutdown', () => {
+      globalThis.speechSynthesis?.removeEventListener?.('voiceschanged', pruefe);
+      this.vorleser.stopp();
+    });
+  }
+
+  sageAutomatisch(text) {
+    if (this.automatisch) this.vorleser.sage({ text });
+  }
+
+  zurKarte() {
+    this.scene.start('KartenSzene', { weltId: this.weltId, ortId: this.ortId });
+  }
+}

@@ -68,7 +68,12 @@ export class ServerSpielstand extends Spielstand {
     if (!antwort.ok) throw new Error(`Spielstand: ${antwort.status}`);
     const stand = await antwort.json();
     const bisher = bereinige(this.daten);
-    this.daten = { ...bisher, muenzen: Math.max(0, stand.muenzen | 0) + this.offeneMuenzen(), level: stand.level ?? [] };
+    this.daten = {
+      ...bisher,
+      muenzen: Math.max(0, stand.muenzen | 0) + this.offeneMuenzen(),
+      level: stand.level ?? [],
+      inventar: bereinige({ inventar: stand.inventar }).inventar,
+    };
     this.speichere();
     return this.daten;
   }
@@ -100,6 +105,27 @@ export class ServerSpielstand extends Spielstand {
       }
     })();
     return this.aktualisiert;
+  }
+
+  // Kaufen geht nur mit Server (Issue #23, Ingos Wahl): erst alles Wartende senden, damit die Münzen dort stimmen.
+  async kaufe(artikel) {
+    try {
+      if (!(await this.sende()) || this.warteschlange.length) return { ok: false, grund: 'offline' };
+      const antwort = await mitZeitlimit(this.abrufen, `${this.basis}/api/kauf`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ artikel: artikel.id }),
+      });
+      if (!istJson(antwort) || (!antwort.ok && antwort.status !== 409)) return { ok: false, grund: 'offline' };
+      const daten = await antwort.json();
+      this.daten.muenzen = Math.max(0, daten.muenzen | 0) + this.offeneMuenzen();
+      this.daten.inventar = bereinige({ inventar: daten.inventar }).inventar;
+      this.speichere();
+      if (antwort.status === 409) return { ok: false, grund: 'zu-wenig' };
+      return { ok: true, schon: !daten.gekauft };
+    } catch {
+      return { ok: false, grund: 'offline' };
+    }
   }
 
   // Schickt die Warteschlange der Reihe nach. Bei Netzfehlern bleibt der Rest liegen.

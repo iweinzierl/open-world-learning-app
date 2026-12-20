@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Prüft Wegsuche und Zielwahl auf der Karte von Welt 1 (Issue #6).
+// Prüft Wegsuche und Zielwahl auf den Karten von Welt 1 (Issue #6) und Welt 2 (Issue #33).
 // Aufruf im Repo-Ordner:  node tools/karte/pruefe-wegsuche.mjs
 
 import { readFileSync } from 'node:fs';
@@ -9,10 +9,7 @@ import { rasterAusTiled, erzeugeRaster, findeWeg, erreichbareFelder } from '../.
 import { orteAusTiled, bestimmeZiel } from '../../src/karte/ziel.js';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const tiled = JSON.parse(readFileSync(join(REPO, 'content/welten/welt-1-karte.json'), 'utf8'));
-const raster = rasterAusTiled(tiled);
-const orte = orteAusTiled(tiled);
-const start = orte.find((o) => o.id === 'start').eingang;
+const lade = (pfad) => JSON.parse(readFileSync(join(REPO, pfad), 'utf8'));
 
 const fehler = [];
 const pruefe = (bedingung, text) => { if (!bedingung) fehler.push(text); };
@@ -20,7 +17,7 @@ const gleich = (a, b) => a.x === b.x && a.y === b.y;
 const text = (f) => `(${f.x}|${f.y})`;
 
 // Ein Weg ist gültig, wenn jeder Schritt genau ein Feld weit geht und nur begehbare Felder betritt.
-function pruefeWeg(weg, von, beschreibung) {
+function pruefeWeg(raster, weg, von, beschreibung) {
   let vorher = von;
   for (const feld of weg) {
     const schritt = Math.abs(feld.x - vorher.x) + Math.abs(feld.y - vorher.y);
@@ -30,50 +27,69 @@ function pruefeWeg(weg, von, beschreibung) {
   }
 }
 
-// ---------- Orte ----------
-pruefe(orte.length === 6, `Erwartet 6 Orte, gefunden ${orte.length}`);
-const erreichbar = erreichbareFelder(raster, start);
-for (const ort of orte) {
-  pruefe(Number.isInteger(ort.bereich.links) && ort.bereich.breite > 0 && ort.bereich.hoehe > 0,
-    `${ort.id}: Bereich fehlt in der Karte (Generator neu laufen lassen)`);
-  pruefe(raster.begehbar(ort.eingang.x, ort.eingang.y), `${ort.id}: Eingang ist nicht begehbar`);
-  const weg = findeWeg(raster, start, ort.eingang);
-  pruefe(weg !== null, `${ort.id}: vom Start aus nicht erreichbar`);
-  if (weg) {
-    pruefeWeg(weg, start, `Weg zu ${ort.id}`);
-    console.log(`  ${ort.titel.padEnd(14)} ${String(weg.length).padStart(2)} Schritte`);
+function pruefeWelt(weltId) {
+  const tiled = lade(`content/welten/${weltId}-karte.json`);
+  const welt = lade(`content/welten/${weltId}.json`);
+  const raster = rasterAusTiled(tiled);
+  const orte = orteAusTiled(tiled);
+  const start = orte.find((o) => o.id === 'start').eingang;
+  pruefe(tiled.properties?.find((p) => p.name === 'welt')?.value === weltId, `${weltId}: Karte gehört zu einer anderen Welt`);
+  // Jedes Tor nennt eine Welt und einen Ort dort, an dem Lia ankommt
+  for (const tor of welt.orte.filter((o) => o.art === 'tor')) {
+    const ziel = lade(`content/welten/${tor.ziel}.json`);
+    pruefe(ziel.orte.some((o) => o.id === tor.zielOrt), `${weltId} ${tor.id}: Ankunft ${tor.zielOrt} fehlt in ${tor.ziel}`);
   }
-  // Jedes Feld des Gebäudes führt zur Tür
-  const b = ort.bereich;
-  for (let y = b.oben; y < b.oben + b.hoehe; y++) {
-    for (let x = b.links; x < b.links + b.breite; x++) {
-      const z = bestimmeZiel(raster, orte, start, { x, y });
-      pruefe(z.ort?.id === ort.id && gleich(z.ziel, ort.eingang),
-        `Antippen von ${text({ x, y })} sollte zu ${ort.id} führen`);
+  // ---------- Orte ----------
+  pruefe(orte.length === 6, `${weltId}: erwartet 6 Orte, gefunden ${orte.length}`);
+  const erreichbar = erreichbareFelder(raster, start);
+  for (const ort of orte) {
+    pruefe(Number.isInteger(ort.bereich.links) && ort.bereich.breite > 0 && ort.bereich.hoehe > 0,
+      `${weltId} ${ort.id}: Bereich fehlt in der Karte (Generator neu laufen lassen)`);
+    pruefe(raster.begehbar(ort.eingang.x, ort.eingang.y), `${weltId} ${ort.id}: Eingang ist nicht begehbar`);
+    const weg = findeWeg(raster, start, ort.eingang);
+    pruefe(weg !== null, `${weltId} ${ort.id}: vom Start aus nicht erreichbar`);
+    if (weg) {
+      pruefeWeg(raster, weg, start, `Weg zu ${ort.id}`);
+      console.log(`  ${weltId} ${ort.titel.padEnd(14)} ${String(weg.length).padStart(2)} Schritte`);
+    }
+    // Jedes Feld des Gebäudes führt zur Tür
+    const b = ort.bereich;
+    for (let y = b.oben; y < b.oben + b.hoehe; y++) {
+      for (let x = b.links; x < b.links + b.breite; x++) {
+        const z = bestimmeZiel(raster, orte, start, { x, y });
+        pruefe(z.ort?.id === ort.id && gleich(z.ziel, ort.eingang),
+          `${weltId}: Antippen von ${text({ x, y })} sollte zu ${ort.id} führen`);
+      }
     }
   }
+
+  // ---------- Jedes Feld der Karte antippen ----------
+  let gebaeude = 0;
+  let umgeleitet = 0;
+  for (let y = 0; y < raster.hoehe; y++) {
+    for (let x = 0; x < raster.breite; x++) {
+      const z = bestimmeZiel(raster, orte, start, { x, y });
+      const beschreibung = `${weltId}: Antippen ${text({ x, y })}`;
+      pruefe(z.weg !== null, `${beschreibung}: kein Weg`);
+      pruefeWeg(raster, z.weg, start, beschreibung);
+      const ende = z.weg.length ? z.weg[z.weg.length - 1] : start;
+      pruefe(gleich(ende, z.ziel), `${beschreibung}: Weg endet nicht am Ziel`);
+      const kuerzest = erreichbar.get(z.ziel.y * 10000 + z.ziel.x)?.schritte;
+      pruefe(z.weg.length === kuerzest, `${beschreibung}: Weg ist nicht der kürzeste`);
+      if (z.ort) gebaeude++;
+      else if (!gleich(z.ziel, { x, y })) umgeleitet++;
+      if (!z.ort && raster.begehbar(x, y) && erreichbar.has(y * 10000 + x)) {
+        pruefe(gleich(z.ziel, { x, y }), `${beschreibung}: freies Feld, aber anderes Ziel`);
+      }
+    }
+  }
+  console.log(`  ${weltId}: ${raster.breite * raster.hoehe} Felder angetippt: ${gebaeude} führen zu einem Ort, `
+    + `${umgeleitet} zum nächsten erreichbaren Feld.`);
+  return { raster, orte, start };
 }
 
-// ---------- Jedes Feld der Karte antippen ----------
-let gebaeude = 0;
-let umgeleitet = 0;
-for (let y = 0; y < raster.hoehe; y++) {
-  for (let x = 0; x < raster.breite; x++) {
-    const z = bestimmeZiel(raster, orte, start, { x, y });
-    const beschreibung = `Antippen ${text({ x, y })}`;
-    pruefe(z.weg !== null, `${beschreibung}: kein Weg`);
-    pruefeWeg(z.weg, start, beschreibung);
-    const ende = z.weg.length ? z.weg[z.weg.length - 1] : start;
-    pruefe(gleich(ende, z.ziel), `${beschreibung}: Weg endet nicht am Ziel`);
-    const kuerzest = erreichbar.get(z.ziel.y * 10000 + z.ziel.x)?.schritte;
-    pruefe(z.weg.length === kuerzest, `${beschreibung}: Weg ist nicht der kürzeste`);
-    if (z.ort) gebaeude++;
-    else if (!gleich(z.ziel, { x, y })) umgeleitet++;
-    if (!z.ort && raster.begehbar(x, y) && erreichbar.has(y * 10000 + x)) {
-      pruefe(gleich(z.ziel, { x, y }), `${beschreibung}: freies Feld, aber anderes Ziel`);
-    }
-  }
-}
+const { raster, orte, start } = pruefeWelt('welt-1');
+pruefeWelt('welt-2');
 
 // ---------- Einzelfälle ----------
 const fall = (angetippt, erwartet, beschreibung) => {
@@ -89,8 +105,6 @@ fall({ x: 0, y: 0 }, { x: 1, y: 1 }, 'Baum in der Ecke');
 const mini = erzeugeRaster(3, 1, [false, true, false]);
 pruefe(findeWeg(mini, { x: 0, y: 0 }, { x: 2, y: 0 }) === null, 'Abgeschnittenes Ziel sollte null liefern');
 
-console.log(`  ${raster.breite * raster.hoehe} Felder angetippt: ${gebaeude} führen zu einem Ort, `
-  + `${umgeleitet} zum nächsten erreichbaren Feld.`);
 if (fehler.length) {
   console.error(`\n${fehler.length} Fehler:`);
   for (const f of fehler.slice(0, 30)) console.error('  - ' + f);

@@ -69,7 +69,8 @@
       "id": "tor-welt-2",
       "name": "Tor zu Welt 2",
       "art": "tor",
-      "ziel": "welt-2"
+      "ziel": "welt-2",
+      "zielOrt": "tor-welt-1"
     }
   ]
 }

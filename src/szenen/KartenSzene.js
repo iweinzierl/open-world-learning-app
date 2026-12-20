@@ -16,6 +16,12 @@ const HUEPFER = 2;
 // So lange bleibt das Namensschild eines Ortes stehen.
 const SCHILD_MS = 2500;
 // Sterne über den Dungeons (Issue #20): geschafft gold, offen grau
+const BAUSTELLE_TEXT = 'Hier wird noch gebaut';
+
+// Kann sie hier hinein? Dungeons, die es schon gibt und die nicht mehr im Bau sind.
+export const dungeonOffen = (weltOrt) => SPIELBARE_DUNGEONS.has(weltOrt?.lernbereich) && !weltOrt?.baustelle;
+// Tore (Issue #33): das Tor zurück nach Blumental ist immer offen, das Tor zu Welt 2 öffnet erst Issue #32
+export const torOffen = (weltOrt) => weltOrt?.art === 'tor' && weltOrt.ziel === 'welt-1';
 const STERN_GOLD = '#f2b600';
 const STERN_GRAU = '#b5ad9f';
 
@@ -23,6 +29,7 @@ const STERN_GRAU = '#b5ad9f';
 // An der Tür eines spielbaren Dungeons öffnet der Knopf ▶ den Dungeon (Issue #7).
 // Über jedem Dungeon zeigen drei Sterne, welche Stufen sie geschafft hat (Issue #20).
 // Lia trägt, was sie angezogen hat; ihr Haustier läuft ein Feld hinter ihr (Issue #25). 🎒 öffnet den Kleiderschrank.
+// Ein offenes Tor führt in eine andere Welt (Issue #33); Dungeons mit baustelle: true sind noch zu.
 export class KartenSzene extends Phaser.Scene {
   constructor() {
     super('KartenSzene');
@@ -82,7 +89,7 @@ export class KartenSzene extends Phaser.Scene {
     this.game.events.on('spielstand-neu', neuerStand);
     this.events.once('shutdown', () => this.game.events.off('spielstand-neu', neuerStand));
     this.cameras.main.setBounds(0, 0, karte.widthInPixels, karte.heightInPixels);
-    klang().musik(true); // Issue #29
+    klang().musik(true, this.weltId); // Issue #29, eigene Melodie je Welt (#33)
   }
 
   feldMitte(feld) {
@@ -210,8 +217,9 @@ export class KartenSzene extends Phaser.Scene {
     const kachel = this.karte.tileWidth;
     this.sternAnzeigen = [];
     for (const ort of this.orte) {
-      const lernbereich = this.welt.orte.find((o) => o.id === ort.id)?.lernbereich;
-      if (!SPIELBARE_DUNGEONS.has(lernbereich)) continue;
+      const weltOrt = this.welt.orte.find((o) => o.id === ort.id);
+      if (!dungeonOffen(weltOrt)) continue;
+      const lernbereich = weltOrt.lernbereich;
       const geschafft = geschaffteSterne(spielstand, this.weltId, lernbereich);
       const b = ort.bereich;
       const x = Math.round((b.links + b.breite / 2) * kachel);
@@ -262,8 +270,10 @@ export class KartenSzene extends Phaser.Scene {
     this.versteckeSchild();
     const breite = this.karte.widthInPixels;
     const kachel = this.karte.tileHeight;
-    const text = this.add.text(0, 0, ort.titel, {
-      fontFamily: 'Verdana, sans-serif', fontSize: '10px', fontStyle: 'bold', color: '#3b2a1a',
+    const weltOrt = this.welt.orte.find((o) => o.id === ort.id);
+    const imBau = Boolean(weltOrt?.baustelle);
+    const text = this.add.text(0, 0, imBau ? `${ort.titel}\n${BAUSTELLE_TEXT} 🚧` : ort.titel, {
+      fontFamily: 'Verdana, sans-serif', fontSize: '10px', fontStyle: 'bold', color: '#3b2a1a', align: 'center',
     }).setOrigin(0.5);
     const rand = 4;
     const kasten = this.add.rectangle(0, 0, text.width + 2 * rand, text.height + rand, 0xfff6dc)
@@ -278,12 +288,16 @@ export class KartenSzene extends Phaser.Scene {
     this.schild.setScale(0.6);
     this.tweens.add({ targets: this.schild, scale: 1, duration: 180, ease: 'Back.easeOut' });
 
-    const weltOrt = this.welt.orte.find((o) => o.id === ort.id);
-    const lernbereich = weltOrt?.lernbereich;
     const istKiosk = weltOrt?.art === 'kiosk'; // Issue #23
-    if (SPIELBARE_DUNGEONS.has(lernbereich) || istKiosk) {
+    const istTor = torOffen(weltOrt); // Issue #33
+    if (dungeonOffen(weltOrt) || istKiosk || istTor) {
       // Knopf ▶ neben dem Schild; das Schild bleibt stehen, bis sie woanders hintippt
       const knopf = erzeugeKnopf(this, kasten.width / 2 + 16, 0, 26, 26, '▶', () => {
+        if (istTor) {
+          klang().spiele('wusch');
+          this.scene.start('KartenSzene', { weltId: weltOrt.ziel, ortId: weltOrt.zielOrt });
+          return;
+        }
         this.scene.start(istKiosk ? 'KioskSzene' : 'DungeonSzene', { weltId: this.weltId, ortId: ort.id });
       }, { schrift: 13, farben: FARBEN.aktion, radius: 13 });
       this.schild.add(knopf);
@@ -292,7 +306,7 @@ export class KartenSzene extends Phaser.Scene {
       return;
     }
     const schild = this.schild;
-    this.time.delayedCall(SCHILD_MS, () => { if (this.schild === schild) this.versteckeSchild(); });
+    this.time.delayedCall(imBau ? SCHILD_MS * 1.5 : SCHILD_MS, () => { if (this.schild === schild) this.versteckeSchild(); });
   }
 
   versteckeSchild() {

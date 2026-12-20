@@ -47,7 +47,7 @@ jobs:
       - name: Karte neu erzeugen und vergleichen
         run: |
           python3 tools/karte/erzeuge-karte.py
-          git diff --exit-code content/welten/welt-1-karte.json
+          git diff --exit-code content/welten/welt-1-karte.json content/welten/welt-2-karte.json
       - name: Spiel bauen
         run: npm run build
       # Das Image wie im Cluster: Nicht-root, schreibgeschützt, ohne Capabilities, gegen PostgreSQL (Issue #14)

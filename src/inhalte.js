@@ -6,6 +6,8 @@ import kiosk from '../content/kiosk.json';
 import klang from '../content/klang.json';
 import welt1 from '../content/welten/welt-1.json';
 import karteWelt1 from '../content/welten/welt-1-karte.json';
+import welt2 from '../content/welten/welt-2.json';
+import karteWelt2 from '../content/welten/welt-2-karte.json';
 import woerter from '../content/aufgaben/woerter.json';
 import saetze from '../content/aufgaben/saetze.json';
 import schreiben from '../content/aufgaben/schreiben.json';
@@ -20,7 +22,10 @@ export const INHALTE = {
   vorlesen,
   kiosk,
   klang,
-  welten: { 'welt-1': { welt: welt1, karte: karteWelt1 } },
+  welten: {
+    'welt-1': { welt: welt1, karte: karteWelt1 },
+    'welt-2': { welt: welt2, karte: karteWelt2 }, // Pilzwald (Issue #33)
+  },
   aufgaben: { woerter, saetze, schreiben, rechnen },
 };
 

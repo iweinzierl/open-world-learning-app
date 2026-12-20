@@ -43,7 +43,7 @@ export class SchrankSzene extends Phaser.Scene {
 
     this.lia = erzeugeLia(this, LAGE.liaX, LAGE.liaY, this.spielstand.aussehen).setScale(4).setDepth(12);
     this.zeigeHaustier();
-    klang().musik(true); // Issue #29
+    klang().musik(true, this.weltId); // Issue #29, eigene Melodie je Welt (#33)
     this.erzeugeVorleseKnopf();
     this.zeigeReiter();
     this.zeigeFach();

@@ -1,0 +1,45 @@
+TPT.ZZZZZGGZZZZ.~~TPUTPT
+P.U.....m==..T..~~...m.P
+.LLL...T.==.....~~..UU.T
+.LLL.....==..U..~~.T...T
+.m==========,,,.~~...T..
+SSS..T...==.,,l.~~.,,..P
+SSS......==..P..~~MMM..T
+SSS..U...==.....~~MMM.UT
+SSS......=======##====.P
+.=....P..==.....~~...U.T
+.==========..T..~~..m..P
+.,,..T...==..HH.DD.....T
+l,KKK....==..HH.o~.T.,,.
+..KKK..U.==.....~~.....P
+.m.=============~o..m..T
+TPT.TPUT.TPT,,..~~TPTUPT
+---
+Karte von Welt 2 (Pilzwald, Issue #33): 24 Zeichen breit, 16 Zeilen hoch, ein Zeichen pro Kachel.
+Nach einer Änderung im Repo-Ordner ausführen:  python3 tools/karte/erzeuge-karte.py welt-2
+
+Legende
+  .  Waldboden
+  ,  Laub
+  l  Blatt (begehbar)
+  m  Pilz (begehbar)
+  =  Waldweg
+  ~  Fluss
+  #  Brücke über den Fluss
+  o  Stein im Fluss
+  D  Stamm vom Biberdamm im Fluss
+  T  Herbstbaum
+  U  Grüner Baum
+  P  Tanne
+  R  Felsen
+  Z  Zaun
+
+Orte (Blöcke aus Großbuchstaben, Größe muss genau passen; die Tür ist unten in der Mitte):
+  H  Lias Zelt, Start (2 breit, 2 hoch, Eingang unter der linken Hälfte)
+  K  Kiosk (3 breit, 2 hoch)
+  L  Pilz-Höhle (3 breit, 2 hoch)
+  S  Baumhaus (3 breit, 4 hoch)
+  M  Biber-Damm (3 breit, 2 hoch)
+  G  Tor nach Blumental im Zaun (2 breit, 1 hoch, Eingang darunter)
+
+Vor jeder Tür muss ein begehbares Feld liegen (Weg, Waldboden, Laub, Pilz, Blatt oder Brücke).

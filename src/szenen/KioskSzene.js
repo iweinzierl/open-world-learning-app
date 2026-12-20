@@ -53,7 +53,7 @@ export class KioskSzene extends Phaser.Scene {
     const verkaeuferin = { ...INHALTE.figur, name: 'Verkäuferin', ebenen: this.kiosk.verkaeuferin };
     this.verkaeuferin = erzeugeFigur(this, LAGE.verkaeuferinX, LAGE.verkaeuferinY, verkaeuferin).setScale(3).setDepth(4);
 
-    klang().musik(true); // Issue #29
+    klang().musik(true, this.weltId); // Issue #29, eigene Melodie je Welt (#33)
     this.erzeugeVorleseKnopf();
     this.zeigeReiter();
     this.zeigeRegal();

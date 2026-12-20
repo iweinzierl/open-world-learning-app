@@ -207,6 +207,15 @@ for (const a of speicherArten()) {
       });
     });
 
+    test('Welt 2 (Pilzwald) kennt der Server, ihre Sterne zählen getrennt (Issue #33)', async () => {
+      await mitServer({}, async (app) => {
+        assert.equal((await melde(app, 'welt-1/rechnen/1', meldung())).json().muenzen, 6);
+        assert.equal((await melde(app, 'welt-2/rechnen/1', meldung())).json().muenzen, 12);
+        const level = (await app.inject('/api/spielstand')).json().level;
+        assert.deepEqual(level.map((l) => l.welt).sort(), ['welt-1', 'welt-2']);
+      });
+    });
+
     test('ungültige Meldungen ergeben 400', async () => {
       await mitServer({}, async (app) => {
         const faelle = [

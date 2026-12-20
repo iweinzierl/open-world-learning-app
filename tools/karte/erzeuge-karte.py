@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""Erzeugt die Tiled-Karte von Welt 1 aus der Textskizze.
+"""Erzeugt die Tiled-Karten der Welten aus ihren Textskizzen.
 
 Aufruf im Repo-Ordner:
-    python3 tools/karte/erzeuge-karte.py
+    python3 tools/karte/erzeuge-karte.py            # alle Welten
+    python3 tools/karte/erzeuge-karte.py welt-2     # nur eine
 
-Liest  content/welten/welt-1-karte.txt  und  content/welten/welt-1.json
-und schreibt  content/welten/welt-1-karte.json  (Tiled-JSON, lädt direkt in Phaser).
+Liest  content/welten/<welt>-karte.txt  und  content/welten/<welt>.json
+und schreibt  content/welten/<welt>-karte.json  (Tiled-JSON, lädt direkt in Phaser).
+Welt 1 ist Blumental, Welt 2 der Pilzwald (Issue #33). Jede Welt hat unten
+in WELTEN ihre eigene Legende: Boden, Wasser, Weg, Dinge und Gebäude.
 
 Das Script prüft außerdem, dass jeder Ort vom Start aus über begehbare
 Felder erreichbar ist, und bricht sonst mit einer Fehlermeldung ab.
@@ -18,9 +21,6 @@ from collections import deque
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-SKIZZE = REPO / "content/welten/welt-1-karte.txt"
-WELT = REPO / "content/welten/welt-1.json"
-ZIEL = REPO / "content/welten/welt-1-karte.json"
 
 BREITE, HOEHE = 24, 16
 KACHEL = 16
@@ -92,7 +92,7 @@ def _muehle():
     ]
 
 
-GEBAEUDE = {
+GEBAEUDE_WELT_1 = {
     "H": {"ort": "start", "groesse": (3, 3), "kacheln": _haus(), "tuer_spalte": 1},
     "K": {
         "ort": "kiosk",
@@ -122,16 +122,128 @@ GEBAEUDE = {
     },
 }
 
-BEGEHBAR = set(".,=#")
-EINFACH = {".", ",", "=", "~", "#", "T", "P", "R", "Z"}
+# ---------- Welt 2: Pilzwald (Issue #33) ----------
+WALDBODEN = (11, 11)
+LAUB = (0, 18)
+BLATT = (43, 23)
+PILZ = (48, 6)
+HERBSTBAUM = (14, 10)
+GRUENER_BAUM = (13, 10)
+WALDTANNE = (18, 10)
+BRAUNER_FELS = (54, 19)
+STEIN_IM_WASSER = (55, 21)
+BIBERSTAMM = (53, 18)
+# Heller Waldweg: 3x3-Satz mit Rand (Spalten 7-9, Zeilen 21-23)
+WALDWEG_SPALTE0, WALDWEG_ZEILE0 = 7, 21
+
+
+def _baumhaus():
+    oben, unten = dach(DACH_BRAUN)
+    krone = (15, 9)
+    return [
+        [[krone], [krone], [krone]],
+        [k[0] for k in oben],
+        [k[0] for k in unten],
+        [[HOLZWAND, FENSTER_HOLZ], [HOLZWAND, HOLZTUER], [HOLZWAND, FENSTER_HOLZ]],
+    ]
+
+
+GEBAEUDE_WELT_2 = {
+    "H": {
+        "ort": "start",
+        "groesse": (2, 2),
+        "kacheln": [[[(48, 10)], [(49, 10)]], [[(48, 11)], [(49, 11)]]],
+        "tuer_spalte": 0,
+    },
+    "K": {
+        "ort": "kiosk",
+        "groesse": (3, 2),
+        "kacheln": [
+            [[(11, 2)], [(11, 2)], [(11, 2)]],
+            [[(10, 4)], [(11, 4)], [(12, 4)]],
+        ],
+        "tuer_spalte": 1,
+    },
+    "L": {
+        "ort": "dungeon-lesen",
+        "groesse": (3, 2),
+        "kacheln": [
+            [[(54, 20)], [(55, 20)], [(56, 20)]],
+            [[(55, 22)], [(36, 1)], [(56, 22)]],
+        ],
+        "tuer_spalte": 1,
+    },
+    "S": {"ort": "dungeon-schreiben", "groesse": (3, 4), "kacheln": _baumhaus(), "tuer_spalte": 1},
+    "M": {
+        "ort": "dungeon-rechnen",
+        "groesse": (3, 2),
+        "kacheln": [
+            [[(24, 23)], [(25, 23)], [(26, 23)]],
+            [[HOLZWAND, FENSTER_HOLZ], [HOLZWAND, HOLZTUER], [HOLZWAND, FENSTER_HOLZ]],
+        ],
+        "tuer_spalte": 1,
+    },
+    "G": {
+        "ort": "tor-welt-1",
+        "groesse": (2, 1),
+        "kacheln": [[[(45, 23)], [(46, 23)]]],
+        "tuer_spalte": 0,
+    },
+}
+
+# Legende je Welt.
+#   boden:     Kachel für alle Felder ohne eigenen Boden
+#   bodenarten: Zeichen mit anderem Boden (z. B. Blumen, Laub)
+#   wasser:    Zeichen auf Wasser (Ufer wird passend gewählt), Satz-Ursprung im Spritesheet;
+#              wasser_ohne_ufer: stattdessen überall dieselbe Wasserkachel
+#   weg:       Zeichen und Satz-Ursprung des Weges, bruecke: Zeichen und Kachel
+#   deko:      begehbare Dinge auf dem Boden (Pilze, Blätter)
+#   dinge:     nicht begehbare Dinge (Bäume, Felsen, Zaun, Steine im Fluss)
+WELTEN = {
+    "welt-1": {
+        "boden": WIESE,
+        "bodenarten": {",": BLUMEN},
+        "wasser": ("~#", (BACH_SPALTE0, BACH_ZEILE0)),
+        "weg": ("=", (WEG_SPALTE0, WEG_ZEILE0)),
+        "bruecke": ("#", BRUECKE),
+        "deko": {},
+        "dinge": {"T": LAUBBAUM, "P": TANNE, "R": FELSEN, "Z": ZAUN},
+        "gebaeude": GEBAEUDE_WELT_1,
+    },
+    "welt-2": {
+        "boden": WALDBODEN,
+        "bodenarten": {",": LAUB},
+        "wasser": ("~#oD", (BACH_SPALTE0, BACH_ZEILE0)),
+        "wasser_ohne_ufer": (0, 0),  # das Ufer der Bach-Kacheln ist hellgrün und passt nicht zum Waldboden
+        "weg": ("=", (WALDWEG_SPALTE0, WALDWEG_ZEILE0)),
+        "bruecke": ("#", BRUECKE),
+        "deko": {"m": PILZ, "l": BLATT},
+        "dinge": {
+            "T": HERBSTBAUM, "U": GRUENER_BAUM, "P": WALDTANNE, "R": BRAUNER_FELS, "Z": ZAUN,
+            "o": STEIN_IM_WASSER, "D": BIBERSTAMM,
+        },
+        "gebaeude": GEBAEUDE_WELT_2,
+    },
+}
+
+
+def begehbar_fuer(legende):
+    """Wiese/Boden, Bodenarten, Deko, Weg und Brücke sind begehbar."""
+    return set(".") | set(legende["bodenarten"]) | set(legende["deko"]) | set(legende["weg"][0]) | set(legende["bruecke"][0])
+
+
+def einfach_fuer(legende):
+    return begehbar_fuer(legende) | set(legende["wasser"][0]) | set(legende["dinge"])
 
 
 def fehler(text):
     sys.exit("Fehler: " + text)
 
 
-def lies_skizze():
-    zeilen = SKIZZE.read_text(encoding="utf-8").split("\n")
+def lies_skizze(skizze, legende):
+    einfach = einfach_fuer(legende)
+    gebaeude = legende["gebaeude"]
+    zeilen = skizze.read_text(encoding="utf-8").split("\n")
     karte = []
     for zeile in zeilen:
         if zeile.strip() == "---":
@@ -143,14 +255,14 @@ def lies_skizze():
         if len(zeile) != BREITE:
             fehler(f"Zeile {y + 1} hat {len(zeile)} Zeichen, erwartet sind {BREITE}.")
         for x, z in enumerate(zeile):
-            if z not in EINFACH and z not in GEBAEUDE:
+            if z not in einfach and z not in gebaeude:
                 fehler(f"Unbekanntes Zeichen '{z}' in Zeile {y + 1}, Spalte {x + 1}.")
     return karte
 
 
-def finde_gebaeude(karte):
+def finde_gebaeude(karte, legende):
     gefunden = {}
-    for buchstabe, info in GEBAEUDE.items():
+    for buchstabe, info in legende["gebaeude"].items():
         felder = [(x, y) for y in range(HOEHE) for x in range(BREITE) if karte[y][x] == buchstabe]
         if not felder:
             fehler(f"Ort '{buchstabe}' ({info['ort']}) fehlt in der Skizze.")
@@ -181,35 +293,37 @@ def randkachel(karte, x, y, zeichen, rand, spalte0, zeile0):
     return (spalte0 + dx, zeile0 + dy)
 
 
-def baue_ebenen(karte, gebaeude):
+def baue_ebenen(karte, gebaeude, legende):
     leer = lambda: [0] * (BREITE * HOEHE)
     boden, wege, objekte, details, kollision = leer(), leer(), leer(), leer(), leer()
+    wasser, (wasser_spalte0, wasser_zeile0) = legende["wasser"]
+    weg, (weg_spalte0, weg_zeile0) = legende["weg"]
+    bruecke, bruecke_kachel = legende["bruecke"]
+    begehbar = begehbar_fuer(legende)
     for y in range(HOEHE):
         for x in range(BREITE):
             i = y * BREITE + x
             z = karte[y][x]
-            if z in "~#":
-                boden[i] = gid(*randkachel(karte, x, y, "~#", True, BACH_SPALTE0, BACH_ZEILE0))
-            elif z == ",":
-                boden[i] = gid(*BLUMEN)
+            if z in wasser and legende.get("wasser_ohne_ufer"):
+                boden[i] = gid(*legende["wasser_ohne_ufer"])
+            elif z in wasser:
+                boden[i] = gid(*randkachel(karte, x, y, wasser, True, wasser_spalte0, wasser_zeile0))
+            elif z in legende["bodenarten"]:
+                boden[i] = gid(*legende["bodenarten"][z])
             else:
-                boden[i] = gid(*WIESE)
-            if z == "=":
-                wege[i] = gid(*randkachel(karte, x, y, "=", False, WEG_SPALTE0, WEG_ZEILE0))
-            elif z == "#":
-                wege[i] = gid(*BRUECKE)
-            elif z == "T":
-                objekte[i] = gid(*LAUBBAUM)
-            elif z == "P":
-                objekte[i] = gid(*TANNE)
-            elif z == "R":
-                objekte[i] = gid(*FELSEN)
-            elif z == "Z":
-                objekte[i] = gid(*ZAUN)
-            if z not in BEGEHBAR:
+                boden[i] = gid(*legende["boden"])
+            if z in weg:
+                wege[i] = gid(*randkachel(karte, x, y, weg, False, weg_spalte0, weg_zeile0))
+            elif z in bruecke:
+                wege[i] = gid(*bruecke_kachel)
+            elif z in legende["deko"]:
+                wege[i] = gid(*legende["deko"][z])
+            elif z in legende["dinge"]:
+                objekte[i] = gid(*legende["dinge"][z])
+            if z not in begehbar:
                 kollision[i] = gid(*WIESE)
     for buchstabe, (x0, y0) in gebaeude.items():
-        for dy, reihe in enumerate(GEBAEUDE[buchstabe]["kacheln"]):
+        for dy, reihe in enumerate(legende["gebaeude"][buchstabe]["kacheln"]):
             for dx, stapel in enumerate(reihe):
                 if not stapel:
                     continue
@@ -220,14 +334,15 @@ def baue_ebenen(karte, gebaeude):
     return boden, wege, objekte, details, kollision
 
 
-def eingaenge(karte, gebaeude):
+def eingaenge(karte, gebaeude, legende):
     ergebnis = {}
+    begehbar = begehbar_fuer(legende)
     for buchstabe, (x0, y0) in gebaeude.items():
-        info = GEBAEUDE[buchstabe]
+        info = legende["gebaeude"][buchstabe]
         b, h = info["groesse"]
         tx, ty = x0 + info["tuer_spalte"], y0 + h - 1
         ex, ey = tx, ty + 1
-        if not ist(karte, ex, ey, BEGEHBAR, False):
+        if not ist(karte, ex, ey, begehbar, False):
             fehler(f"Vor der Tür von '{buchstabe}' ({info['ort']}) liegt kein begehbares Feld.")
         ergebnis[info["ort"]] = {
             "tuer": (tx, ty), "eingang": (ex, ey), "oben": y0, "links": x0, "groesse": (b, h),
@@ -235,14 +350,14 @@ def eingaenge(karte, gebaeude):
     return ergebnis
 
 
-def pruefe_erreichbar(karte, orte):
+def pruefe_erreichbar(karte, orte, begehbar):
     start = orte["start"]["eingang"]
     gesehen = {start}
     schlange = deque([start])
     while schlange:
         x, y = schlange.popleft()
         for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
-            if (nx, ny) not in gesehen and ist(karte, nx, ny, BEGEHBAR, False):
+            if (nx, ny) not in gesehen and ist(karte, nx, ny, begehbar, False):
                 gesehen.add((nx, ny))
                 schlange.append((nx, ny))
     for ort, daten in orte.items():
@@ -258,19 +373,22 @@ def kachel_ebene(name, daten, sichtbar=True):
     }
 
 
-def main():
-    karte = lies_skizze()
-    welt = json.loads(WELT.read_text(encoding="utf-8"))
+def erzeuge(welt_id):
+    legende = WELTEN[welt_id]
+    skizze = REPO / f"content/welten/{welt_id}-karte.txt"
+    ziel = REPO / f"content/welten/{welt_id}-karte.json"
+    karte = lies_skizze(skizze, legende)
+    welt = json.loads((REPO / f"content/welten/{welt_id}.json").read_text(encoding="utf-8"))
     namen = {o["id"]: o for o in welt["orte"]}
-    gebaeude = finde_gebaeude(karte)
-    orte = eingaenge(karte, gebaeude)
-    pruefe_erreichbar(karte, orte)
-    boden, wege, objekte, details, kollision = baue_ebenen(karte, gebaeude)
+    gebaeude = finde_gebaeude(karte, legende)
+    orte = eingaenge(karte, gebaeude, legende)
+    pruefe_erreichbar(karte, orte, begehbar_fuer(legende))
+    boden, wege, objekte, details, kollision = baue_ebenen(karte, gebaeude, legende)
 
     objekt_liste = []
     for nummer, (ort, daten) in enumerate(sorted(orte.items()), start=1):
         if ort not in namen:
-            fehler(f"Ort '{ort}' fehlt in welt-1.json.")
+            fehler(f"Ort '{ort}' fehlt in {welt_id}.json.")
         ex, ey = daten["eingang"]
         tx, ty = daten["tuer"]
         objekt_liste.append({
@@ -311,8 +429,16 @@ def main():
              "visible": True, "draworder": "topdown", "objects": objekt_liste},
         ],
     }
-    ZIEL.write_text(json.dumps(tiled, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
-    print(f"Karte geschrieben: {ZIEL.relative_to(REPO)} ({len(objekt_liste)} Orte, alle erreichbar)")
+    ziel.write_text(json.dumps(tiled, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+    print(f"Karte geschrieben: {ziel.relative_to(REPO)} ({len(objekt_liste)} Orte, alle erreichbar)")
+
+
+def main():
+    gewuenscht = sys.argv[1:] or list(WELTEN)
+    for welt_id in gewuenscht:
+        if welt_id not in WELTEN:
+            fehler(f"Unbekannte Welt '{welt_id}'. Bekannt: {', '.join(WELTEN)}")
+        erzeuge(welt_id)
 
 
 if __name__ == "__main__":

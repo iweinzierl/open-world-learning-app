@@ -15,23 +15,29 @@ assert.throws(() => frequenz('H4'));
 
 const C4 = frequenz('C4');
 const C7 = frequenz('C7');
-for (const stimme of ['noten', 'bass']) {
-  const liste = klang[stimme];
-  pruefe(Array.isArray(liste) && liste.length > 0, `${stimme} fehlt`);
-  let schlaege = 0;
-  for (const [t, s] of liste ?? []) {
-    let f;
-    try { f = frequenz(t); } catch { pruefe(false, `${stimme}: unbekannter Ton ${t}`); continue; }
-    pruefe(f === null || (f >= C4 - 0.01 && f <= C7 + 0.01), `${stimme}: ${t} liegt nicht zwischen C4 und C7`);
-    pruefe(s > 0 && s <= 8, `${stimme}: ${t} mit ${s} Schlägen`);
-    schlaege += s;
+// Die Melodie von Welt 1 und die eigenen Melodien weiterer Welten (Issue #33)
+const stuecke = [['welt-1', klang], ...Object.entries(klang.welten ?? {}).map(([id, w]) => [id, { ...klang, ...w }])];
+let melodie;
+for (const [id, stueck] of stuecke) {
+  for (const stimme of ['noten', 'bass']) {
+    const liste = stueck[stimme];
+    pruefe(Array.isArray(liste) && liste.length > 0, `${id} ${stimme} fehlt`);
+    let schlaege = 0;
+    for (const [t, s] of liste ?? []) {
+      let f;
+      try { f = frequenz(t); } catch { pruefe(false, `${id} ${stimme}: unbekannter Ton ${t}`); continue; }
+      pruefe(f === null || (f >= C4 - 0.01 && f <= C7 + 0.01), `${id} ${stimme}: ${t} liegt nicht zwischen C4 und C7`);
+      pruefe(s > 0 && s <= 8, `${id} ${stimme}: ${t} mit ${s} Schlägen`);
+      schlaege += s;
+    }
+    pruefe(schlaege % 4 === 0, `${id} ${stimme}: ${schlaege} Schläge sind keine ganzen Takte`);
   }
-  pruefe(schlaege % 4 === 0, `${stimme}: ${schlaege} Schläge sind keine ganzen Takte`);
+  const m = notenplan(stueck.noten, stueck.tempo);
+  const bass = notenplan(stueck.bass, stueck.tempo);
+  pruefe(Math.abs(m.laenge - bass.laenge) < 1e-9, `${id}: Bass und Melodie sind verschieden lang`);
+  pruefe(stueck.tempo >= 50 && stueck.tempo <= 140, `${id}: Tempo ${stueck.tempo}: ruhig soll es sein`);
+  melodie ??= m;
 }
-const melodie = notenplan(klang.noten, klang.tempo);
-const bass = notenplan(klang.bass, klang.tempo);
-pruefe(Math.abs(melodie.laenge - bass.laenge) < 1e-9, 'Bass und Melodie sind verschieden lang');
-pruefe(klang.tempo >= 50 && klang.tempo <= 140, `Tempo ${klang.tempo}: ruhig soll es sein`);
 pruefe(klang.lautstaerke > 0 && klang.lautstaerke <= 0.15, `Musik-Lautstärke ${klang.lautstaerke}: leise soll sie sein`);
 
 // Jedes Geräusch kurz und nicht zu laut
@@ -60,4 +66,4 @@ if (fehler.length) {
   for (const f of fehler) console.error('  - ' + f);
   process.exit(1);
 }
-console.log(`Klang: ${Object.keys(GERAEUSCHE).length} Geräusche, Melodie ${melodie.laenge.toFixed(1)} s, alles in Ordnung.`);
+console.log(`Klang: ${Object.keys(GERAEUSCHE).length} Geräusche, ${stuecke.length} Melodien, alles in Ordnung.`);

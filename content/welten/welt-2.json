@@ -1,0 +1,56 @@
+{
+  "id": "welt-2",
+  "name": "Pilzwald",
+  "silben": [
+    "Pilz",
+    "wald"
+  ],
+  "thema": "Herbstwald mit Pilzen, Laub, einem Fluss mit Biberdamm und Lias Zelt",
+  "klassenstufe": 2,
+  "_hinweis": "Welt 2 (Issue #33). Die Dungeons sind noch im Bau (baustelle: true), bis die Aufgaben der 2. Klasse kommen (Issue #34). Bis dahin kommt man nur mit ?welt=2 hinein (Tor erst mit Issue #32).",
+  "farben": {
+    "wiese": "#6fae3c",
+    "himmel": "#f6d9a8",
+    "bach": "#5ec7e6"
+  },
+  "orte": [
+    {
+      "id": "start",
+      "name": "Lias Zelt",
+      "art": "start"
+    },
+    {
+      "id": "dungeon-lesen",
+      "name": "Pilz-Höhle",
+      "art": "dungeon",
+      "lernbereich": "lesen",
+      "baustelle": true
+    },
+    {
+      "id": "dungeon-schreiben",
+      "name": "Baumhaus",
+      "art": "dungeon",
+      "lernbereich": "schreiben",
+      "baustelle": true
+    },
+    {
+      "id": "dungeon-rechnen",
+      "name": "Biber-Damm",
+      "art": "dungeon",
+      "lernbereich": "rechnen",
+      "baustelle": true
+    },
+    {
+      "id": "kiosk",
+      "name": "Kiosk",
+      "art": "kiosk"
+    },
+    {
+      "id": "tor-welt-1",
+      "name": "Tor nach Blumental",
+      "art": "tor",
+      "ziel": "welt-1",
+      "zielOrt": "tor-welt-2"
+    }
+  ]
+}

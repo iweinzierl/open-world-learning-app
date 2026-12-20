@@ -1,7 +1,8 @@
 // Geräusche und Musik (Issue #29), im Code erzeugt mit der Web Audio API, im 8-Bit-Stil. Keine Audiodateien.
 //
 //   klang().spiele('richtig')   -> kurzes Geräusch (Namen in GERAEUSCHE)
-//   klang().musik(true|false)   -> Spieluhr aus content/klang.json an oder aus (Karte, Kiosk, Schrank: an; Dungeon: aus)
+//   klang().musik(true|false, weltId) -> Spieluhr aus content/klang.json an oder aus (Karte, Kiosk, Schrank: an; Dungeon: aus).
+//                                         Jede Welt kann unter welten.<id> eine eigene Melodie haben (Issue #33).
 //   klang().entsperre()         -> beim ersten Antippen: Tablets spielen Ton erst nach einer Berührung
 //
 // Eltern schalten Geräusche und Musik je Gerät auf der Eltern-Seite ab (localStorage).
@@ -68,6 +69,12 @@ class Klang {
     this.ctx = null;
     this.musikGewuenscht = false;
     this.musikLaeuft = false;
+    this.stueck = null; // Welt, deren Melodie gerade läuft
+  }
+
+  // Melodie einer Welt; ohne eigene die aus Welt 1
+  stueckDaten(weltId) {
+    return { ...this.daten, ...(this.daten.welten?.[weltId] ?? {}) };
   }
 
   get geraeuscheAn() {
@@ -144,17 +151,22 @@ class Klang {
     quelle.stop(zeit + dauer + 0.02);
   }
 
-  musik(ja) {
+  musik(ja, weltId = this.gewuenschtesStueck ?? 'welt-1') {
     this.musikGewuenscht = ja;
-    if (ja) this.starteMusik();
-    else this.stoppeMusik();
+    if (ja) {
+      if (this.musikLaeuft && this.stueck !== weltId) this.stoppeMusik();
+      this.gewuenschtesStueck = weltId;
+      this.starteMusik();
+    } else this.stoppeMusik();
   }
 
   starteMusik() {
     if (this.musikLaeuft || !musikAn(this.speicher) || !this.ctx) return;
     this.musikLaeuft = true;
-    const melodie = notenplan(this.daten.noten, this.daten.tempo);
-    const bass = notenplan(this.daten.bass, this.daten.tempo);
+    this.stueck = this.gewuenschtesStueck ?? 'welt-1';
+    const daten = this.stueckDaten(this.stueck);
+    const melodie = notenplan(daten.noten, daten.tempo);
+    const bass = notenplan(daten.bass, daten.tempo);
     // Melodie und Bass als eine Liste nach Startzeit; ein Durchgang dauert so lange wie die Melodie
     const noten = [
       ...melodie.plan.map((n) => ({ ...n, welle: 'triangle', laut: 0.9 })),
@@ -163,7 +175,8 @@ class Klang {
     if (!noten.length) return;
     this.musikPegel.gain.cancelScheduledValues(this.ctx.currentTime);
     this.musikPegel.gain.setValueAtTime(this.daten.lautstaerke, this.ctx.currentTime);
-    let anfang = this.ctx.currentTime + 0.1;
+    // Nach einem Wechsel der Welt erst beginnen, wenn die schon geplanten Noten verklungen sind
+    let anfang = this.ctx.currentTime + VORAUS + 0.1;
     let i = 0;
     const plane = () => {
       // Beim Vorlesen leiser, damit sie die Stimme gut versteht

@@ -122,7 +122,7 @@ Ziel: Münzen bekommen einen sichtbaren Sinn.
 - [ ] Kiosk-Gebäude auf der Karte mit Verkaufsfenster
 - [ ] 10 bis 15 Artikel: Hüte, Kleidung, ein Haustier, das der Figur folgt
 - [ ] Gekaufte Dinge an der Figur sichtbar, Inventar zum Wechseln
-- [ ] Preise so wählen, dass ein Artikel nach 2 bis 4 Leveln erreichbar ist
+- [ ] Preise in Stufen: das erste Teil nach etwa einem Spieltag (40 Münzen), ein Haustier nach etwa 21 Leveln (150 Münzen)
 
 Ergebnis: Sie spart gezielt auf Dinge und zeigt ihre Figur gern her.
 

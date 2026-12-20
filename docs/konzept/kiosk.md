@@ -40,5 +40,20 @@ Hüte und Kleidung kommen aus dem Kenney-Paket. Die Haustiere sind selbst gezeic
 ## Inhalte
 
 `content/kiosk.json`: Gruppen (Reiter), Artikel (Id, Name, Gruppe, Art = Ebene der Figur oder `haustier`, Grafik, Preis), Texte und die Verkäuferin.
-Preise sind Platzhalter bis #26. Tragen auf der Karte, Inventar und das Haustier, das Lia folgt, kommen mit #25.
+Tragen, Kleiderschrank und das Haustier, das Lia folgt: siehe [kleiderschrank.md](kleiderschrank.md) (#25).
+
+## Preise (Issue #26)
+
+Ein Level bringt 6 bis 8 Münzen, im Mittel 7; bei etwa 5 Leveln am Tag rund 35 Münzen. Ingo wollte die Preise bewusst höher als „2 bis 4 Level“, damit nicht alles schnell gekauft ist. Die Stufen stehen in `content/kiosk.json` unter `preisstufen`, jeder Preis muss eine davon sein (`npm test` prüft das).
+
+| Stufe | Preis | Level | Artikel |
+| --- | --- | --- | --- |
+| Klein | 40 | etwa 6 | Oranger Hut, Türkiser Hut, Lila Stirnband |
+| Mittel | 60 | etwa 9 | Lila Hut, Türkises Stirnband, Grünes Hemd, Türkiser Pulli, Schwarzes Hemd |
+| Groß | 100 | etwa 14 | Grüner Hut, Hörnerhelm, Ritterrüstung |
+| Großer Wunsch | 150 | etwa 21 | Katze, Hund, Hase |
+
+Alles zusammen kostet 1170 Münzen, etwa 167 Level.
+
+![Kiosk mit den neuen Preisen](kiosk-preise.png) Schon Gekauftes bleibt gekauft; ändert sich ein Preis, wird nichts erstattet oder nachberechnet.
 Prüfung: `node tools/kiosk/pruefe-kiosk.mjs` (Teil von `npm test`): 10 bis 15 Artikel, jede Gruppe 1 bis 8, Grafik liegt im Bild und ist nicht doppelt, keine X und Y.

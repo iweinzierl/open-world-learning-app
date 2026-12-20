@@ -81,17 +81,17 @@ describe('PostgreSQL', { skip: !TEST_DATENBANK && 'BLUMENTAL_TEST_DATENBANK ist 
     const app = erzeugeServer({ speicher });
     try {
       const lia = await angemeldet(app, speicher);
-      for (const [i, sterne] of [1, 2, 3].entries()) {
-        await melde(lia, `welt-1/rechnen/${sterne}`, { id: `kauf-vorher-${i}`, aufgaben: 5, ersterVersuch: 5, mitHinweis: 0 });
+      for (let i = 0; i < 8; i++) {
+        await melde(lia, 'welt-1/rechnen/3', { id: `kauf-vorher-${i}`, aufgaben: 5, ersterVersuch: 5, mitHinweis: 0 });
       }
-      // 21 Münzen: Lila (20) oder Orange (15), aber nicht beides
+      // 64 Münzen: Lila (60) oder Orange (40), aber nicht beides
       const antworten = await Promise.all(['hut-lila', 'hut-orange', 'hut-lila', 'hut-orange'].map((artikel) =>
         lia.inject({ method: 'POST', url: '/api/kauf', payload: { artikel } })));
       const gekauft = antworten.filter((r) => r.statusCode === 200 && r.json().gekauft);
       assert.equal(gekauft.length, 1, antworten.map((r) => r.body).join('\n'));
       const stand = (await lia.inject('/api/spielstand')).json();
       assert.equal(stand.inventar.length, 1);
-      assert.equal(stand.muenzen, stand.inventar[0] === 'hut-lila' ? 1 : 6);
+      assert.equal(stand.muenzen, stand.inventar[0] === 'hut-lila' ? 4 : 24);
     } finally {
       await app.close();
     }

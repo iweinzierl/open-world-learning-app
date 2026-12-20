@@ -266,34 +266,34 @@ for (const art of speicherArten()) {
       const netz = netzZu(app, token);
       const speicher = speicherImArbeitsspeicher();
       const stand = await erzeugeSpielstand(speicher, { abrufen: netz.abrufen });
-      const hut = { id: 'hut-orange', preis: 15 };
-      const teuer = { id: 'hut-gruen', preis: 30 };
+      const hut = { id: 'hut-orange', preis: 40 };
+      const teuer = { id: 'hut-gruen', preis: 100 };
       stand.levelGeschafft({ ...ergebnis(3), dungeon: 'lesen' }); // 8
       assert.deepEqual(await stand.kaufe(hut), { ok: false, grund: 'zu-wenig' }, 'Ergebnis wird erst gesendet');
       assert.equal(stand.muenzen, 8);
-      stand.levelGeschafft(ergebnis(3)); // 16
+      for (let i = 0; i < 4; i++) stand.levelGeschafft(ergebnis(3)); // 40
 
-      // WLAN weg: der Kiosk hat zu, nichts wird abgezogen, das Ergebnis wartet weiter
+      // WLAN weg: der Kiosk hat zu, nichts wird abgezogen, die Ergebnisse warten weiter
       netz.an = false;
       assert.deepEqual(await stand.kaufe(hut), { ok: false, grund: 'offline' });
-      assert.equal(stand.muenzen, 16);
-      assert.equal(stand.warteschlange.length, 1);
+      assert.equal(stand.muenzen, 40);
+      assert.equal(stand.warteschlange.length, 4);
 
       netz.an = true;
       assert.deepEqual(await stand.kaufe(hut), { ok: true, schon: false });
-      assert.equal(stand.muenzen, 1);
+      assert.equal(stand.muenzen, 0);
       assert.deepEqual(stand.inventar, ['hut-orange']);
       assert.equal(stand.warteschlange.length, 0);
       assert.deepEqual(await stand.kaufe(teuer), { ok: false, grund: 'zu-wenig' });
       assert.deepEqual(await stand.kaufe(hut), { ok: true, schon: true });
-      assert.equal(stand.muenzen, 1);
+      assert.equal(stand.muenzen, 0);
 
       // Nach dem Neustart kommt das Inventar vom Server, auch auf einem anderen Gerät
       const neu = await erzeugeSpielstand(speicher, { abrufen: netz.abrufen });
       assert.deepEqual(neu.inventar, ['hut-orange']);
       const anderes = await erzeugeSpielstand(speicherImArbeitsspeicher(), { abrufen: netzZu(app, token).abrufen });
       assert.deepEqual(anderes.inventar, ['hut-orange']);
-      assert.equal(anderes.muenzen, 1);
+      assert.equal(anderes.muenzen, 0);
     });
   });
 }
@@ -304,10 +304,9 @@ for (const art of speicherArten()) {
       const netz = netzZu(app, token);
       const speicher = speicherImArbeitsspeicher();
       const stand = await erzeugeSpielstand(speicher, { abrufen: netz.abrufen });
-      for (const s of [1, 2, 3]) stand.levelGeschafft({ ...ergebnis(s), dungeon: 'lesen' });
-      for (const s of [1, 2, 3]) stand.levelGeschafft(ergebnis(s)); // 42
-      assert.equal((await stand.kaufe({ id: 'hut-orange', preis: 15 })).ok, true);
-      assert.equal((await stand.kaufe({ id: 'hemd-gruen', preis: 20 })).ok, true);
+      for (let i = 0; i < 13; i++) stand.levelGeschafft(ergebnis(3)); // 104
+      assert.equal((await stand.kaufe({ id: 'hut-orange', preis: 40 })).ok, true);
+      assert.equal((await stand.kaufe({ id: 'hemd-gruen', preis: 60 })).ok, true);
       const ohne = { hut: null, oberteil: null, haustier: null };
       assert.deepEqual(stand.aussehen, ohne);
 

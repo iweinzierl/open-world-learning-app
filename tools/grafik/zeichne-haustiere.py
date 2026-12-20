@@ -1,4 +1,4 @@
-# Zeichnet die Haustiere für den Kiosk (Issue #24): python3 tools/grafik/zeichne-haustiere.py
+# Zeichnet die Haustiere für den Kiosk (Issue #24, Waldtiere und Pilzhut #35): python3 tools/grafik/zeichne-haustiere.py
 # Ergebnis: assets/grafik/eigene/haustiere.png, 16x16 Pixel je Tier mit 1 Pixel Abstand wie das Kenney-Paket.
 # Selbst gezeichnet, gleiche Lizenz wie das Spiel. Zeichen: siehe FARBEN; "." ist durchsichtig.
 from pathlib import Path
@@ -59,6 +59,79 @@ TIERE = {
         '................',
         '................',
     ],
+    'eichhoernchen': [
+        '................',
+        '................',
+        '..e.e.......ee..',
+        '..eeee.....eeee.',
+        '..ekek....eeeee.',
+        '..eeee....eeeee.',
+        '..eenee...eeee..',
+        '...eeee...eee...',
+        '...eeeeee.ee....',
+        '...eeeeeeeee....',
+        '...ehheeeeee....',
+        '...ehheeeee.....',
+        '...ee.ee.ee.....',
+        '................',
+        '................',
+        '................',
+    ],
+    'igel': [
+        '................',
+        '................',
+        '................',
+        '................',
+        '.......g.g.g....',
+        '.....g.ggggg.g..',
+        '....gggggggggg..',
+        '...hhgggggggggg.',
+        '..hkhhggggggggg.',
+        '.nhhhhggggggggg.',
+        '..hhhhhggggggg..',
+        '...hh..hh..hh...',
+        '................',
+        '................',
+        '................',
+        '................',
+    ],
+    'eule': [
+        '................',
+        '................',
+        '...u........u...',
+        '...uu......uu...',
+        '...uuuuuuuuuu...',
+        '...uccuuuuccu...',
+        '...ckccuucckc...',
+        '...uccuaauccu...',
+        '...uuuuaauuuu...',
+        '...uuhhhhhhuu...',
+        '...uuhuhhuhuu...',
+        '...uuhhhhhhuu...',
+        '....uuuuuuuu....',
+        '.....a....a.....',
+        '................',
+        '................',
+    ],
+    # Kein Tier: der Pilzhut für Lia (Issue #35). Er sitzt wie die Hüte aus dem Kenney-Paket oben auf dem Kopf.
+    'pilzhut': [
+        '......rrrr......',
+        '....rrwwrrrr....',
+        '...rrrrrrwwrr...',
+        '..rwwrrrrrrrwr..',
+        '.rrrrrrwwrrrrrr.',
+        '...hh......hh...',
+        '................',
+        '................',
+        '................',
+        '................',
+        '................',
+        '................',
+        '................',
+        '................',
+        '................',
+        '................',
+    ],
 }
 
 FARBEN = {
@@ -68,6 +141,13 @@ FARBEN = {
     'n': (60, 40, 30, 255),     # Nase
     'k': (40, 30, 25, 255),     # Augen
     'p': (240, 150, 170, 255),  # rosa Nase
+    'e': (205, 115, 50, 255),   # rotbraun (Eichhörnchen)
+    'g': (115, 88, 66, 255),    # Stacheln (Igel)
+    'h': (232, 208, 172, 255),  # hell (Bauch, Gesicht)
+    'u': (150, 105, 70, 255),   # braun (Eule)
+    'c': (246, 236, 204, 255),  # creme (Augenringe)
+    'a': (240, 160, 40, 255),   # orange (Schnabel, Füße)
+    'r': (215, 55, 45, 255),    # rot (Pilzhut)
 }
 RAND = (90, 60, 40, 255)  # dunkler Umriss wie bei Kenney
 

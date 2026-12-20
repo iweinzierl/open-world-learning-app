@@ -790,6 +790,531 @@
       "sterne": 2,
       "thema": "koerper",
       "lautgetreu": false
+    },
+    {
+      "wort": "Mofa",
+      "bild": "🛵",
+      "silben": [
+        "Mo",
+        "fa"
+      ],
+      "sterne": 1,
+      "thema": "fahrzeuge",
+      "lautgetreu": true
+    },
+    {
+      "wort": "Nudel",
+      "bild": "🍝",
+      "silben": [
+        "Nu",
+        "del"
+      ],
+      "sterne": 1,
+      "thema": "essen",
+      "lautgetreu": true
+    },
+    {
+      "wort": "Pudel",
+      "bild": "🐩",
+      "silben": [
+        "Pu",
+        "del"
+      ],
+      "sterne": 1,
+      "thema": "tiere",
+      "lautgetreu": true
+    },
+    {
+      "wort": "Wolke",
+      "bild": "☁️",
+      "silben": [
+        "Wol",
+        "ke"
+      ],
+      "sterne": 1,
+      "thema": "natur",
+      "lautgetreu": true
+    },
+    {
+      "wort": "Limo",
+      "bild": "🥤",
+      "silben": [
+        "Li",
+        "mo"
+      ],
+      "sterne": 1,
+      "thema": "essen",
+      "lautgetreu": true
+    },
+    {
+      "wort": "Ananas",
+      "bild": "🍍",
+      "silben": [
+        "A",
+        "na",
+        "nas"
+      ],
+      "sterne": 1,
+      "thema": "essen",
+      "lautgetreu": true
+    },
+    {
+      "wort": "Wolf",
+      "bild": "🐺",
+      "silben": [
+        "Wolf"
+      ],
+      "sterne": 1,
+      "thema": "tiere",
+      "lautgetreu": true
+    },
+    {
+      "wort": "Krake",
+      "bild": "🐙",
+      "silben": [
+        "Kra",
+        "ke"
+      ],
+      "sterne": 1,
+      "thema": "tiere",
+      "lautgetreu": true
+    },
+    {
+      "wort": "Gabel",
+      "bild": "🍴",
+      "silben": [
+        "Ga",
+        "bel"
+      ],
+      "sterne": 1,
+      "thema": "dinge",
+      "lautgetreu": true
+    },
+    {
+      "wort": "Maske",
+      "bild": "🎭",
+      "silben": [
+        "Mas",
+        "ke"
+      ],
+      "sterne": 1,
+      "thema": "dinge",
+      "lautgetreu": true
+    },
+    {
+      "wort": "Note",
+      "bild": "🎵",
+      "silben": [
+        "No",
+        "te"
+      ],
+      "sterne": 1,
+      "thema": "dinge",
+      "lautgetreu": true
+    },
+    {
+      "wort": "Krone",
+      "bild": "👑",
+      "silben": [
+        "Kro",
+        "ne"
+      ],
+      "sterne": 1,
+      "thema": "dinge",
+      "lautgetreu": true
+    },
+    {
+      "wort": "Insel",
+      "bild": "🏝️",
+      "silben": [
+        "In",
+        "sel"
+      ],
+      "sterne": 1,
+      "thema": "natur",
+      "lautgetreu": true
+    },
+    {
+      "wort": "Palme",
+      "bild": "🌴",
+      "silben": [
+        "Pal",
+        "me"
+      ],
+      "sterne": 1,
+      "thema": "natur",
+      "lautgetreu": true
+    },
+    {
+      "wort": "Kaktus",
+      "bild": "🌵",
+      "silben": [
+        "Kak",
+        "tus"
+      ],
+      "sterne": 1,
+      "thema": "natur",
+      "lautgetreu": true
+    },
+    {
+      "wort": "Blitz",
+      "bild": "⚡",
+      "silben": [
+        "Blitz"
+      ],
+      "sterne": 1,
+      "thema": "natur",
+      "lautgetreu": true
+    },
+    {
+      "wort": "Koala",
+      "bild": "🐨",
+      "silben": [
+        "Ko",
+        "a",
+        "la"
+      ],
+      "sterne": 1,
+      "thema": "tiere",
+      "lautgetreu": true
+    },
+    {
+      "wort": "Delfin",
+      "bild": "🐬",
+      "silben": [
+        "Del",
+        "fin"
+      ],
+      "sterne": 1,
+      "thema": "tiere",
+      "lautgetreu": true
+    },
+    {
+      "wort": "Pinsel",
+      "bild": "🖌️",
+      "silben": [
+        "Pin",
+        "sel"
+      ],
+      "sterne": 1,
+      "thema": "dinge",
+      "lautgetreu": true
+    },
+    {
+      "wort": "Kamera",
+      "bild": "📷",
+      "silben": [
+        "Ka",
+        "me",
+        "ra"
+      ],
+      "sterne": 1,
+      "thema": "dinge",
+      "lautgetreu": true
+    },
+    {
+      "wort": "Torte",
+      "bild": "🎂",
+      "silben": [
+        "Tor",
+        "te"
+      ],
+      "sterne": 1,
+      "thema": "essen",
+      "lautgetreu": false
+    },
+    {
+      "wort": "Gurke",
+      "bild": "🥒",
+      "silben": [
+        "Gur",
+        "ke"
+      ],
+      "sterne": 1,
+      "thema": "essen",
+      "lautgetreu": false
+    },
+    {
+      "wort": "Burg",
+      "bild": "🏰",
+      "silben": [
+        "Burg"
+      ],
+      "sterne": 1,
+      "thema": "dinge",
+      "lautgetreu": false
+    },
+    {
+      "wort": "Ameise",
+      "bild": "🐜",
+      "silben": [
+        "A",
+        "mei",
+        "se"
+      ],
+      "sterne": 2,
+      "thema": "tiere",
+      "lautgetreu": false
+    },
+    {
+      "wort": "Papagei",
+      "bild": "🦜",
+      "silben": [
+        "Pa",
+        "pa",
+        "gei"
+      ],
+      "sterne": 2,
+      "thema": "tiere",
+      "lautgetreu": false
+    },
+    {
+      "wort": "Butter",
+      "bild": "🧈",
+      "silben": [
+        "But",
+        "ter"
+      ],
+      "sterne": 2,
+      "thema": "essen",
+      "lautgetreu": false
+    },
+    {
+      "wort": "Brezel",
+      "bild": "🥨",
+      "silben": [
+        "Bre",
+        "zel"
+      ],
+      "sterne": 2,
+      "thema": "essen",
+      "lautgetreu": false
+    },
+    {
+      "wort": "Pizza",
+      "bild": "🍕",
+      "silben": [
+        "Piz",
+        "za"
+      ],
+      "sterne": 2,
+      "thema": "essen",
+      "lautgetreu": false
+    },
+    {
+      "wort": "Hai",
+      "bild": "🦈",
+      "silben": [
+        "Hai"
+      ],
+      "sterne": 2,
+      "thema": "tiere",
+      "lautgetreu": false
+    },
+    {
+      "wort": "Robbe",
+      "bild": "🦭",
+      "silben": [
+        "Rob",
+        "be"
+      ],
+      "sterne": 2,
+      "thema": "tiere",
+      "lautgetreu": false
+    },
+    {
+      "wort": "Glocke",
+      "bild": "🔔",
+      "silben": [
+        "Glo",
+        "cke"
+      ],
+      "sterne": 2,
+      "thema": "dinge",
+      "lautgetreu": false
+    },
+    {
+      "wort": "Trommel",
+      "bild": "🥁",
+      "silben": [
+        "Trom",
+        "mel"
+      ],
+      "sterne": 2,
+      "thema": "dinge",
+      "lautgetreu": false
+    },
+    {
+      "wort": "Geige",
+      "bild": "🎻",
+      "silben": [
+        "Gei",
+        "ge"
+      ],
+      "sterne": 2,
+      "thema": "dinge",
+      "lautgetreu": false
+    },
+    {
+      "wort": "Drache",
+      "bild": "🐉",
+      "silben": [
+        "Dra",
+        "che"
+      ],
+      "sterne": 2,
+      "thema": "tiere",
+      "lautgetreu": false
+    },
+    {
+      "wort": "Schnee",
+      "bild": "❄️",
+      "silben": [
+        "Schnee"
+      ],
+      "sterne": 2,
+      "thema": "natur",
+      "lautgetreu": false
+    },
+    {
+      "wort": "Wasser",
+      "bild": "💧",
+      "silben": [
+        "Was",
+        "ser"
+      ],
+      "sterne": 2,
+      "thema": "natur",
+      "lautgetreu": false
+    },
+    {
+      "wort": "Ratte",
+      "bild": "🐀",
+      "silben": [
+        "Rat",
+        "te"
+      ],
+      "sterne": 2,
+      "thema": "tiere",
+      "lautgetreu": false
+    },
+    {
+      "wort": "Spinne",
+      "bild": "🕷️",
+      "silben": [
+        "Spin",
+        "ne"
+      ],
+      "sterne": 2,
+      "thema": "tiere",
+      "lautgetreu": false
+    },
+    {
+      "wort": "Hamster",
+      "bild": "🐹",
+      "silben": [
+        "Hams",
+        "ter"
+      ],
+      "sterne": 2,
+      "thema": "tiere",
+      "lautgetreu": false
+    },
+    {
+      "wort": "Ballon",
+      "bild": "🎈",
+      "silben": [
+        "Bal",
+        "lon"
+      ],
+      "sterne": 2,
+      "thema": "dinge",
+      "lautgetreu": false
+    },
+    {
+      "wort": "Roller",
+      "bild": "🛴",
+      "silben": [
+        "Rol",
+        "ler"
+      ],
+      "sterne": 2,
+      "thema": "fahrzeuge",
+      "lautgetreu": false
+    },
+    {
+      "wort": "Traktor",
+      "bild": "🚜",
+      "silben": [
+        "Trak",
+        "tor"
+      ],
+      "sterne": 2,
+      "thema": "fahrzeuge",
+      "lautgetreu": true
+    },
+    {
+      "wort": "Muschel",
+      "bild": "🐚",
+      "silben": [
+        "Mu",
+        "schel"
+      ],
+      "sterne": 2,
+      "thema": "natur",
+      "lautgetreu": false
+    },
+    {
+      "wort": "Kirsche",
+      "bild": "🍒",
+      "silben": [
+        "Kir",
+        "sche"
+      ],
+      "sterne": 2,
+      "thema": "essen",
+      "lautgetreu": false
+    },
+    {
+      "wort": "Löwe",
+      "bild": "🦁",
+      "silben": [
+        "Lö",
+        "we"
+      ],
+      "sterne": 2,
+      "thema": "tiere",
+      "lautgetreu": false
+    },
+    {
+      "wort": "Bär",
+      "bild": "🐻",
+      "silben": [
+        "Bär"
+      ],
+      "sterne": 2,
+      "thema": "tiere",
+      "lautgetreu": false
+    },
+    {
+      "wort": "Mais",
+      "bild": "🌽",
+      "silben": [
+        "Mais"
+      ],
+      "sterne": 2,
+      "thema": "essen",
+      "lautgetreu": false
+    },
+    {
+      "wort": "Stuhl",
+      "bild": "🪑",
+      "silben": [
+        "Stuhl"
+      ],
+      "sterne": 2,
+      "thema": "dinge",
+      "lautgetreu": false
     }
   ]
 }

@@ -133,7 +133,7 @@ Ziel: Das Spiel passt zu ihr, nicht zur Vorstellung der Erwachsenen.
 - [ ] Zwei Wochen gemeinsam spielen und beobachten: Wo hängt sie, was überspringt sie?
 - [ ] Aufgaben, Schwierigkeit und Preise anpassen
 - [ ] Geräusche, Musik und Lob-Animationen ergänzen
-- [ ] Elternbereich (eigenes Eltern-Konto): Fortschritt je Lernbereich ansehen
+- [x] Elternbereich (eigenes Eltern-Konto): Fortschritt je Lernbereich ansehen
 
 Ergebnis: Stabile Version 1.0 von Welt 1.
 

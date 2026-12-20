@@ -127,6 +127,9 @@ Das Passwort wird abgefragt (ohne Anzeige, mindestens 4 Zeichen) und nur als Arg
 | `node server/konto.js liste` | Konten und Zahl der angemeldeten Geräte |
 | `node server/konto.js passwort Lia` | Neues Passwort; meldet alle Geräte des Kontos ab |
 | `node server/konto.js abmelden Lia` | Alle Geräte des Kontos abmelden, z. B. wenn ein Tablet verloren ging |
+| `node server/konto.js verbinde Mama Lia` | Eltern-Konto mit einem Kind verbinden (Issue #30), dann sieht Mama Lias Fortschritt auf `/eltern.html` |
+
+Ein Eltern-Konto legt `anlegen Mama --rolle eltern` an. Es meldet sich auf der Eltern-Seite mit eigenem Cookie (`eltern-sitzung`) an, das Tablet bleibt dabei als Kind angemeldet.
 
 Ein Tablet bleibt 1 Jahr angemeldet, jede Nutzung verlängert das. Abmelden lässt es sich auch auf der Elternseite (`/eltern.html`).
 

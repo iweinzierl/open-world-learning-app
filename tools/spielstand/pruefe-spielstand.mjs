@@ -5,7 +5,7 @@
 import { muenzenFuer } from '../../src/spielstand/muenzen.js';
 import { Spielstand, speicherImArbeitsspeicher, SPEICHER_SCHLUESSEL, bereinige } from '../../src/spielstand/spielstand.js';
 import { geschaffteSterne } from '../../src/spielstand/sterne.js';
-import { uebersicht, zelleText, levelSummen } from '../../src/spielstand/uebersicht.js';
+import { uebersicht, zelleText, levelSummen, trendText, wannText, stufenSterne } from '../../src/spielstand/uebersicht.js';
 
 const fehler = [];
 const pruefe = (bedingung, text) => { if (!bedingung) fehler.push(text); };
@@ -92,6 +92,16 @@ pruefe(zelleText(tabelle[1].stufen[0]) === '–', 'Übersicht: nicht gespielt is
 pruefe(tabelle[2].stufen[2]?.beste === 2, 'Übersicht: Rechnen 3 Sterne');
 const summenL = levelSummen(serverLevel.slice(0, 2));
 pruefe(summenL.gespielt === 4 && summenL.stufen === 2, `Summen: ${JSON.stringify(summenL)}`);
+
+// ---------- Fortschritt je Lernbereich (Issue #30) ----------
+pruefe(trendText({ ohneFehler: 80, trend: 'hoch' }) === '80 % ohne Fehler ↑', 'Trend hoch');
+pruefe(trendText({ ohneFehler: 60, trend: null }) === '60 % ohne Fehler', 'ohne Trend');
+pruefe(trendText({ ohneFehler: null }) === 'noch nicht gespielt', 'nicht gespielt');
+pruefe(wannText('2026-12-20', '2026-12-20') === 'heute', 'heute');
+pruefe(wannText('2026-12-19', '2026-12-20') === 'gestern', 'gestern');
+pruefe(wannText('2026-11-30', '2026-12-20') === 'vor 20 Tagen', 'vor Tagen');
+pruefe(wannText(null, '2026-12-20') === 'noch nie', 'noch nie');
+pruefe(stufenSterne([1, 3]) === '★☆★', 'Sterne');
 
 if (fehler.length) {
   console.error(`${fehler.length} Fehler:`);

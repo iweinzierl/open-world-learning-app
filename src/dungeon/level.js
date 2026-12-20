@@ -21,7 +21,13 @@
 // Diktat im Baumhaus (Issue #73): level.tippe('h') statt antworte, Buchstabe für Buchstabe.
 //   'buchstabe' -> richtig, das Wort ist noch nicht fertig; 'richtig' | 'fertig' beim letzten Buchstaben
 //   'falsch' | 'hinweis' -> falscher Buchstabe; Fehler zählen wie beim Kachellegen für das ganze Wort
+//
+// Zahlenmauern im Biber-Damm (Issue #74): level.setze(stein, zahl) legt ein Holzstück auf einen leeren Stein.
+//   'stein' -> passt, es sind noch Steine leer; 'richtig' | 'fertig' -> Mauer voll
+//   'falsch' | 'hinweis' -> falsche Zahl; 'schon-gewaehlt' -> der Stein ist nicht leer
+// level.rechenweg -> Rechnung für einen Stein, der sich gerade ausrechnen lässt (Hinweis)
 import { passt } from '../aufgaben/auftraege.js';
+import { rechenweg } from '../aufgaben/mauern.js';
 
 // Ab so vielen Fehlversuchen bei einer Aufgabe gibt es einen Hinweis
 export const FEHLER_BIS_HINWEIS = 2;
@@ -45,6 +51,8 @@ export class Level {
     this.gelegt = [];                // Kacheln, die schon im Wort liegen (Nummern, in Reihenfolge; beim Diktat die Buchstaben)
     this.abgelegt = [];              // Dinge, die beim Auftrag schon am Ziel liegen (Nummern)
     this.auftragFehler = 0;
+    this.gefuellt = [];              // Steine der Zahlenmauer, die schon ein Holzstück haben
+    this.mauerFehler = 0;
   }
 
   get aufgabe() {
@@ -62,6 +70,7 @@ export class Level {
     if (aufgabe.art === 'kacheln') return this.legeKachel(index);
     if (aufgabe.art === 'auftrag') throw new Error('Aufträge gehen mit lege(ding, ziel).');
     if (aufgabe.art === 'diktat') throw new Error('Diktat geht mit tippe(buchstabe).');
+    if (aufgabe.art === 'mauer') throw new Error('Zahlenmauern gehen mit setze(stein, zahl).');
     if (!Number.isInteger(index) || index < 0 || index >= aufgabe.antworten.length) {
       throw new Error('Ungültige Antwort: ' + index);
     }
@@ -97,6 +106,30 @@ export class Level {
     }
     this.gelegt.push(buchstabe.toLowerCase());
     return this.gelegt.length < aufgabe.buchstaben.length ? 'buchstabe' : this.geloest();
+  }
+
+  setze(stein, zahl) {
+    const aufgabe = this.aufgabe;
+    if (aufgabe?.art !== 'mauer') throw new Error('setze() gibt es nur bei Zahlenmauern.');
+    if (!aufgabe.leer.includes(stein) || this.gefuellt.includes(stein)) return 'schon-gewaehlt';
+    if (zahl !== aufgabe.werte[stein]) {
+      this.mauerFehler++;
+      return this.fehlversuche === FEHLER_BIS_HINWEIS ? 'hinweis' : 'falsch';
+    }
+    this.gefuellt.push(stein);
+    return this.gefuellt.length < aufgabe.leer.length ? 'stein' : this.geloest();
+  }
+
+  // Steine der Mauer, deren Zahl man sieht
+  get bekannteSteine() {
+    const aufgabe = this.aufgabe;
+    if (aufgabe?.art !== 'mauer') return [];
+    return [0, 1, 2, 3, 4, 5].filter((i) => !aufgabe.leer.includes(i) || this.gefuellt.includes(i));
+  }
+
+  get rechenweg() {
+    const aufgabe = this.aufgabe;
+    return aufgabe?.art === 'mauer' ? rechenweg(aufgabe.werte, this.bekannteSteine) : null;
   }
 
   lege(ding, ziel) {
@@ -156,7 +189,7 @@ export class Level {
 
   // Fehlversuche bei der aktuellen Aufgabe
   get fehlversuche() {
-    return this.falschGewaehlt.size + this.kachelFehler + this.auftragFehler;
+    return this.falschGewaehlt.size + this.kachelFehler + this.auftragFehler + this.mauerFehler;
   }
 
   get ergebnis() {

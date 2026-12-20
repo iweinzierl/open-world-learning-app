@@ -20,7 +20,7 @@ const mitSternen = (n, extra = []) => {
 };
 
 assert.deepEqual(sternDungeons(welt1), ['lesen', 'schreiben', 'rechnen']);
-assert.deepEqual(sternDungeons(welt2), ['lesen', 'schreiben'], 'Dungeons im Bau zählen nicht');
+assert.deepEqual(sternDungeons(welt2), ['lesen', 'schreiben', 'rechnen'], 'alle drei Dungeons sind fertig');
 
 // 80 % von 9 Sternen, aufgerundet: 8
 let s = torStand(mitSternen(7), 'welt-1', torHin, fertig);

@@ -1,0 +1,10 @@
+{
+  "_hinweis": "Zahlenmauern für den Biber-Damm im Pilzwald (Issue #74). Jeder Stein ist die Summe der zwei Steine darunter. 3 Reihen: unten 3 Steine, in der Mitte 2, oben 1. zahlenraum: größte Zahl (der oberste Stein). oben_mindestens: kleinster oberster Stein, damit bei 2 und 3 Sternen über 10 gerechnet wird. luecken: leere Steine (höchstens 3, sonst ist die Mauer nicht eindeutig), davon unten_luecken unten. zehneruebergang: false = keine Rechnung geht über die 10. zehneruebergang: true = mindestens eine Rechnung geht über die 10. extra_holz: Holzstücke mit falschen Zahlen. Keine 0, die Mauer ist immer lösbar.",
+  "aufgaben_pro_level": 5,
+  "extra_holz": 2,
+  "stufen": {
+    "1": { "zahlenraum": 10, "oben_mindestens": 4, "luecken": 3, "unten_luecken": [0], "zehneruebergang": null },
+    "2": { "zahlenraum": 20, "oben_mindestens": 11, "luecken": 3, "unten_luecken": [1], "zehneruebergang": false },
+    "3": { "zahlenraum": 20, "oben_mindestens": 11, "luecken": 3, "unten_luecken": [1, 2], "zehneruebergang": true }
+  }
+}

@@ -1,9 +1,10 @@
 // Erzeugt die Aufgaben für die Dungeons von Welt 1 aus den JSON-Dateien in content/aufgaben/.
 // Läuft im Browser und in Node, ohne Abhängigkeiten. Spiel, Vorschau und Prüf-Script nutzen dieselbe Datei.
 //
-// daten = { woerter, saetze, schreiben, rechnen, auftraege, diktat }  (Inhalt der JSON-Dateien)
-// erzeugeLevel('lesen' | 'schreiben' | 'rechnen' | 'auftrag' | 'diktat', sterne 1..3, daten, zufall?) -> Liste von Aufgaben
-// ('auftrag' ist die Pilz-Höhle im Pilzwald, src/aufgaben/auftraege.js; 'diktat' das Baumhaus, src/aufgaben/diktat.js)
+// daten = { woerter, saetze, schreiben, rechnen, auftraege, diktat, mauern }  (Inhalt der JSON-Dateien)
+// erzeugeLevel('lesen' | 'schreiben' | 'rechnen' | 'auftrag' | 'diktat' | 'mauer', sterne 1..3, daten, zufall?) -> Liste von Aufgaben
+// ('auftrag' ist die Pilz-Höhle im Pilzwald, src/aufgaben/auftraege.js; 'diktat' das Baumhaus, src/aufgaben/diktat.js;
+// 'mauer' der Biber-Damm, src/aufgaben/mauern.js)
 //
 // Jede Aufgabe hat eine "art". Auswahl-Aufgaben haben "antworten" (3 Stück) und "richtig" (Index).
 // Lese-Aufgaben bringen ihre Silben mit: "wort-bild" in "silben", "satz-bild" je Wort in "woerter".
@@ -11,6 +12,7 @@
 import { aufgabenProLevel } from './anzahl.js';
 import { erzeugeAuftragsLevel } from './auftraege.js';
 import { erzeugeDiktatLevel } from './diktat.js';
+import { erzeugeMauerLevel } from './mauern.js';
 
 const SELBSTLAUTE = new Set(['a', 'e', 'i', 'o', 'u', 'ä', 'ö', 'ü']);
 
@@ -197,6 +199,7 @@ export function erzeugeLevel(dungeon, sterne, daten, zufall = Math.random) {
   // Pilz-Höhle im Pilzwald: Lies und tu es (Issue #34)
   if (dungeon === 'auftrag') return erzeugeAuftragsLevel(sterne, daten.auftraege, zufall);
   if (dungeon === 'diktat') return erzeugeDiktatLevel(sterne, daten.diktat, zufall);
+  if (dungeon === 'mauer') return erzeugeMauerLevel(sterne, daten.mauern, zufall);
   const erzeuger = ERZEUGER[dungeon];
   if (!erzeuger) throw new Error('Unbekannter Dungeon: ' + dungeon);
   const anzahl = aufgabenProLevel(dungeon, daten);

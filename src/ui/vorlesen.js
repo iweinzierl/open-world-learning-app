@@ -38,7 +38,7 @@ export function ansage(aufgabe, texte) {
 
 // Nach der richtigen Antwort in der Lese-Höhle: jetzt darf das Wort (oder der Satz) vorgelesen werden
 export function loesungsAnsage(aufgabe) {
-  if (aufgabe.art === 'wort-bild' || aufgabe.art === 'satz-bild') return [{ text: aufgabe.text }];
+  if (aufgabe?.art === 'wort-bild' || aufgabe?.art === 'satz-bild') return [{ text: aufgabe.text }];
   return [];
 }
 

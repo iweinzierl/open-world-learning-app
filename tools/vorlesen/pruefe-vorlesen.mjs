@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ansage, loesungsAnsage, sprechbar, automatischAn, setzeAutomatisch, Vorleser } from '../../src/ui/vorlesen.js';
 import { erzeugeLevel } from '../../src/aufgaben/aufgaben.js';
+import { Level } from '../../src/dungeon/level.js';
 
 const lies = (datei) => JSON.parse(readFileSync(new URL('../../content/' + datei, import.meta.url)));
 const texte = lies('vorlesen.json');
@@ -48,6 +49,31 @@ pruefe('Lese-Höhle verrät das Wort nicht, erst nach der richtigen Antwort', ()
         }
         assert.deepEqual(loesungsAnsage(aufgabe), [{ text: aufgabe.text }]);
       }
+    }
+  }
+});
+
+// Fehler aus #21: Die Szene fragte level.aufgabe erst nach level.antworte() ab. Nach der letzten
+// Antwort ist das null, loesungsAnsage stürzte ab und "Geschafft!" kam nie.
+pruefe('nach der letzten Antwort geht es weiter zu "Geschafft!"', () => {
+  assert.deepEqual(loesungsAnsage(null), []);
+  assert.deepEqual(loesungsAnsage(undefined), []);
+  for (const dungeon of ['rechnen', 'lesen', 'schreiben']) {
+    for (const sterne of [1, 2, 3]) {
+      const level = new Level(dungeon, sterne, erzeugeLevel(dungeon, sterne, aufgaben));
+      let ergebnis;
+      while (!level.fertig) {
+        const aufgabe = level.aufgabe; // so wie in DungeonSzene.antworte: vor dem Antworten merken
+        if (aufgabe.art === 'kacheln') {
+          do ergebnis = level.antworte(level.naechsteKachel); while (ergebnis === 'buchstabe');
+        } else {
+          ergebnis = level.antworte(aufgabe.richtig);
+        }
+        const gesagt = loesungsAnsage(aufgabe);
+        if (aufgabe.art === 'wort-bild' || aufgabe.art === 'satz-bild') assert.deepEqual(gesagt, [{ text: aufgabe.text }]);
+      }
+      assert.equal(ergebnis, 'fertig');
+      assert.ok(level.ergebnis);
     }
   }
 });

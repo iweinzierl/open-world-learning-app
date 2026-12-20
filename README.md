@@ -141,7 +141,7 @@ Ergebnis: Stabile Version 1.0 von Welt 1.
 
 Ziel: Neue Herausforderung, wenn Welt 1 zu leicht wird.
 
-- [ ] Tor zu Welt 2 öffnet sich bei 80 % der Sterne in Welt 1
+- [x] Tor zu Welt 2 öffnet sich bei 80 % der Sterne in Welt 1 ([Tor](docs/konzept/tor-welt-2.md))
 - [x] Neue Karte mit eigenem Thema: Pilzwald, ein Herbstwald ([Karte](docs/konzept/karte-welt-2.md))
 - [ ] Rechnen bis 100, Einmaleins-Einstieg; längere Sätze lesen; Wörter frei schreiben
 - [ ] Neue Kiosk-Artikel

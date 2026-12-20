@@ -3,13 +3,7 @@ import { INHALTE, BILDER } from '../inhalte.js';
 import { FIGUREN_TEXTUR } from '../figur.js';
 import { erzeugeMuenzTextur } from '../ui/muenzzaehler.js';
 import { Spielstand, browserSpeicher } from '../spielstand/spielstand.js';
-
-// Mit ?welt=2 in der Adresse beginnt das Spiel im Pilzwald (Issue #33, zum Ausprobieren, bis das Tor mit #32 aufgeht)
-export function startWelt(suche = '') {
-  const nummer = new URLSearchParams(suche ?? '').get('welt');
-  const id = `welt-${nummer}`;
-  return nummer && INHALTE.welten[id] ? id : 'welt-1';
-}
+import { startWelt, WELT_SCHLUESSEL } from '../spielstand/tor.js';
 
 // Lädt Grafiken und Karte und zeigt dabei einen Ladebalken.
 export class LadeSzene extends Phaser.Scene {
@@ -41,6 +35,12 @@ export class LadeSzene extends Phaser.Scene {
     erzeugeMuenzTextur(this);
     // Ein Spielstand für das ganze Spiel; main.js legt ihn an (Server oder Browser)
     if (!this.registry.has('spielstand')) this.registry.set('spielstand', new Spielstand(browserSpeicher()));
-    this.scene.start('KartenSzene', { weltId: startWelt(globalThis.location?.search) });
+    // ?welt=2 zum Ausprobieren, sonst die Welt vom letzten Mal, wenn das Tor dorthin offen ist (Issue #32, #33)
+    let gespeichert = null;
+    try { gespeichert = globalThis.localStorage?.getItem(WELT_SCHLUESSEL); } catch { /* egal */ }
+    const weltId = startWelt({
+      suche: globalThis.location?.search, gespeichert, spielstand: this.registry.get('spielstand'), welten: INHALTE.welten,
+    });
+    this.scene.start('KartenSzene', { weltId });
   }
 }

@@ -1,0 +1,276 @@
+{
+  "_hinweis": "Wörter für das Baumhaus im Pilzwald, \"Hör zu und schreib\" (Issue #73). Lia sagt das Wort, das Bild hilft, und sie schreibt es auf der Buchstaben-Tastatur. 1 Stern: kurz und lautgetreu. 2 Sterne: mit au, ei, eu, sch oder ch. 3 Sterne: mit doppeltem Mitlaut (ll, nn, ss, ff, tt, mm, pp, zz, rr, bb). Nur Buchstaben der Tastatur, also kein X, kein Y und keine Umlaute.",
+  "aufgaben_pro_level": 5,
+  "tastatur": [
+    [
+      "a",
+      "b",
+      "c",
+      "d",
+      "e",
+      "f",
+      "g",
+      "h"
+    ],
+    [
+      "i",
+      "j",
+      "k",
+      "l",
+      "m",
+      "n",
+      "o",
+      "p"
+    ],
+    [
+      "q",
+      "r",
+      "s",
+      "t",
+      "u",
+      "v",
+      "w",
+      "z"
+    ]
+  ],
+  "stufen": {
+    "1": [
+      {
+        "wort": "Oma",
+        "bild": "👵"
+      },
+      {
+        "wort": "Opa",
+        "bild": "👴"
+      },
+      {
+        "wort": "Hut",
+        "bild": "🎩"
+      },
+      {
+        "wort": "Hase",
+        "bild": "🐇"
+      },
+      {
+        "wort": "Nase",
+        "bild": "👃"
+      },
+      {
+        "wort": "Dose",
+        "bild": "🥫"
+      },
+      {
+        "wort": "Sofa",
+        "bild": "🛋️"
+      },
+      {
+        "wort": "Ufo",
+        "bild": "🛸"
+      },
+      {
+        "wort": "Kiwi",
+        "bild": "🥝"
+      },
+      {
+        "wort": "Lupe",
+        "bild": "🔍"
+      },
+      {
+        "wort": "Lama",
+        "bild": "🦙"
+      },
+      {
+        "wort": "Wal",
+        "bild": "🐳"
+      },
+      {
+        "wort": "Ente",
+        "bild": "🦆"
+      },
+      {
+        "wort": "Bus",
+        "bild": "🚌"
+      },
+      {
+        "wort": "Zelt",
+        "bild": "⛺"
+      },
+      {
+        "wort": "Hose",
+        "bild": "👖"
+      },
+      {
+        "wort": "Dino",
+        "bild": "🦕"
+      },
+      {
+        "wort": "Pilz",
+        "bild": "🍄"
+      },
+      {
+        "wort": "Rose",
+        "bild": "🌹"
+      },
+      {
+        "wort": "Tomate",
+        "bild": "🍅"
+      }
+    ],
+    "2": [
+      {
+        "wort": "Maus",
+        "bild": "🐭"
+      },
+      {
+        "wort": "Haus",
+        "bild": "🏠"
+      },
+      {
+        "wort": "Auto",
+        "bild": "🚗"
+      },
+      {
+        "wort": "Baum",
+        "bild": "🌳"
+      },
+      {
+        "wort": "Schaf",
+        "bild": "🐑"
+      },
+      {
+        "wort": "Fisch",
+        "bild": "🐟"
+      },
+      {
+        "wort": "Eis",
+        "bild": "🍦"
+      },
+      {
+        "wort": "Bein",
+        "bild": "🦵"
+      },
+      {
+        "wort": "Buch",
+        "bild": "📖"
+      },
+      {
+        "wort": "Frosch",
+        "bild": "🐸"
+      },
+      {
+        "wort": "Eule",
+        "bild": "🦉"
+      },
+      {
+        "wort": "Kuchen",
+        "bild": "🍰"
+      },
+      {
+        "wort": "Feuer",
+        "bild": "🔥"
+      },
+      {
+        "wort": "Seife",
+        "bild": "🧼"
+      },
+      {
+        "wort": "Raupe",
+        "bild": "🐛"
+      },
+      {
+        "wort": "Schal",
+        "bild": "🧣"
+      },
+      {
+        "wort": "Tasche",
+        "bild": "👜"
+      },
+      {
+        "wort": "Kirsche",
+        "bild": "🍒"
+      },
+      {
+        "wort": "Muschel",
+        "bild": "🐚"
+      },
+      {
+        "wort": "Eimer",
+        "bild": "🪣"
+      }
+    ],
+    "3": [
+      {
+        "wort": "Ball",
+        "bild": "⚽"
+      },
+      {
+        "wort": "Sonne",
+        "bild": "☀️"
+      },
+      {
+        "wort": "Brille",
+        "bild": "👓"
+      },
+      {
+        "wort": "Tasse",
+        "bild": "☕"
+      },
+      {
+        "wort": "Affe",
+        "bild": "🐒"
+      },
+      {
+        "wort": "Robbe",
+        "bild": "🦭"
+      },
+      {
+        "wort": "Schiff",
+        "bild": "🚢"
+      },
+      {
+        "wort": "Bett",
+        "bild": "🛏️"
+      },
+      {
+        "wort": "Hammer",
+        "bild": "🔨"
+      },
+      {
+        "wort": "Koffer",
+        "bild": "🧳"
+      },
+      {
+        "wort": "Teller",
+        "bild": "🍽️"
+      },
+      {
+        "wort": "Pizza",
+        "bild": "🍕"
+      },
+      {
+        "wort": "Wolle",
+        "bild": "🧶"
+      },
+      {
+        "wort": "Tanne",
+        "bild": "🌲"
+      },
+      {
+        "wort": "Giraffe",
+        "bild": "🦒"
+      },
+      {
+        "wort": "Gitarre",
+        "bild": "🎸"
+      },
+      {
+        "wort": "Karotte",
+        "bild": "🥕"
+      },
+      {
+        "wort": "Puppe",
+        "bild": "🪆"
+      }
+    ]
+  }
+}

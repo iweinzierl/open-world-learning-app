@@ -7,7 +7,9 @@
   ],
   "thema": "Herbstwald mit Pilzen, Laub, einem Fluss mit Biberdamm und Lias Zelt",
   "klassenstufe": 2,
-  "_hinweis": "Welt 2 (Issue #33). Die Dungeons sind noch im Bau (baustelle: true), bis die Aufgaben der 2. Klasse kommen (Issue #34). Bis dahin kommt man nur mit ?welt=2 hinein (Tor erst mit Issue #32).",
+  "bereit": false,
+  "baustelleText": "Der Pilzwald wird noch gebaut.",
+  "_hinweis": "Welt 2 (Issue #33). Die Dungeons sind noch im Bau (baustelle: true), bis die Aufgaben der 2. Klasse kommen (Issue #34). Bis dahin bleibt das Tor in Blumental zu (bereit: false, Issue #32); zum Ausprobieren gibt es ?welt=2.",
   "farben": {
     "wiese": "#6fae3c",
     "himmel": "#f6d9a8",

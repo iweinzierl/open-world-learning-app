@@ -70,7 +70,8 @@
       "name": "Tor zu Welt 2",
       "art": "tor",
       "ziel": "welt-2",
-      "zielOrt": "tor-welt-1"
+      "zielOrt": "tor-welt-1",
+      "sterneProzent": 80
     }
   ]
 }

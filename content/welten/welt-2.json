@@ -6,10 +6,10 @@
     "wald"
   ],
   "thema": "Herbstwald mit Pilzen, Laub, einem Fluss mit Biberdamm und Lias Zelt",
-  "klassenstufe": 2,
-  "bereit": false,
+  "klassenstufe": 1,
+  "bereit": true,
   "baustelleText": "Der Pilzwald wird noch gebaut.",
-  "_hinweis": "Welt 2 (Issue #33). Die Dungeons sind noch im Bau (baustelle: true), bis die Aufgaben der 2. Klasse kommen (Issue #34). Bis dahin bleibt das Tor in Blumental zu (bereit: false, Issue #32); zum Ausprobieren gibt es ?welt=2.",
+  "_hinweis": "Welt 2 (Issue #33). 1. Klasse, etwas schwerer als Blumental, mit eigenen Spielen (spiel). Pilz-Höhle: Lies und tu es (Issue #34). Baumhaus (#73) und Biber-Damm (#74) sind noch im Bau (baustelle: true). bereit: true öffnet das Tor in Blumental ab 8 Sternen (Issue #32); zum Ausprobieren gibt es ?welt=2.",
   "farben": {
     "wiese": "#6fae3c",
     "himmel": "#f6d9a8",
@@ -26,7 +26,7 @@
       "name": "Pilz-Höhle",
       "art": "dungeon",
       "lernbereich": "lesen",
-      "baustelle": true
+      "spiel": "auftrag"
     },
     {
       "id": "dungeon-schreiben",

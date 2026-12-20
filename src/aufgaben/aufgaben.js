@@ -1,13 +1,15 @@
 // Erzeugt die Aufgaben für die Dungeons von Welt 1 aus den JSON-Dateien in content/aufgaben/.
 // Läuft im Browser und in Node, ohne Abhängigkeiten. Spiel, Vorschau und Prüf-Script nutzen dieselbe Datei.
 //
-// daten = { woerter, saetze, schreiben, rechnen }  (Inhalt der vier JSON-Dateien)
-// erzeugeLevel('lesen' | 'schreiben' | 'rechnen', sterne 1..3, daten, zufall?) -> Liste von Aufgaben
+// daten = { woerter, saetze, schreiben, rechnen, auftraege }  (Inhalt der JSON-Dateien)
+// erzeugeLevel('lesen' | 'schreiben' | 'rechnen' | 'auftrag', sterne 1..3, daten, zufall?) -> Liste von Aufgaben
+// ('auftrag' ist die Pilz-Höhle im Pilzwald, src/aufgaben/auftraege.js)
 //
 // Jede Aufgabe hat eine "art". Auswahl-Aufgaben haben "antworten" (3 Stück) und "richtig" (Index).
 // Lese-Aufgaben bringen ihre Silben mit: "wort-bild" in "silben", "satz-bild" je Wort in "woerter".
 // Kachel-Aufgaben haben "kacheln", "loesung" und "buchstaben" (die Lösung als Kacheln, erster Buchstabe groß).
 import { aufgabenProLevel } from './anzahl.js';
+import { erzeugeAuftragsLevel } from './auftraege.js';
 
 const SELBSTLAUTE = new Set(['a', 'e', 'i', 'o', 'u', 'ä', 'ö', 'ü']);
 
@@ -191,6 +193,8 @@ function rechenAufgabe(sterne, daten, zufall, schonGenutzt, { op: festesOp, luec
 const ERZEUGER = { lesen: leseAufgabe, schreiben: schreibAufgabe, rechnen: rechenAufgabe };
 
 export function erzeugeLevel(dungeon, sterne, daten, zufall = Math.random) {
+  // Pilz-Höhle im Pilzwald: Lies und tu es (Issue #34)
+  if (dungeon === 'auftrag') return erzeugeAuftragsLevel(sterne, daten.auftraege, zufall);
   const erzeuger = ERZEUGER[dungeon];
   if (!erzeuger) throw new Error('Unbekannter Dungeon: ' + dungeon);
   const anzahl = aufgabenProLevel(dungeon, daten);

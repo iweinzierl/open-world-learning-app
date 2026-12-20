@@ -4,7 +4,7 @@ _Stand: 18.12.2026_
 
 ## Vision und Ziele
 
-Ein Abenteuerspiel für eine Erstklässlerin: Sie läuft mit ihrer eigenen Figur durch eine Welt, löst in Dungeons Lese-, Schreib- und Rechenaufgaben und gibt die verdienten Münzen im Kiosk aus. Später schaltet sie eine zweite Welt mit Aufgaben auf Niveau der 2. Klasse frei.
+Ein Abenteuerspiel für eine Erstklässlerin: Sie läuft mit ihrer eigenen Figur durch eine Welt, löst in Dungeons Lese-, Schreib- und Rechenaufgaben und gibt die verdienten Münzen im Kiosk aus. Später schaltet sie eine zweite Welt frei, den Pilzwald, mit etwas schwereren Aufgaben der 1. Klasse und neuen Spielarten. Aufgaben für die 2. Klasse kommen in späteren Welten.
 
 **Ziele**
 
@@ -45,7 +45,7 @@ flowchart TD
     P2["Phase 2 · Welt 1 vollständig<br/>Lesen, Schreiben, Rechnen mit Sternen"]
     P3["Phase 3 · Kiosk und Belohnungen<br/>Hüte, Kleidung, Haustier kaufen und an der Figur zeigen"]
     P4["Phase 4 · Testen und Feinschliff<br/>Zwei Wochen gemeinsam testen, danach Version 1.0"]
-    P5["Phase 5 · Welt 2<br/>Aufgaben für die 2. Klasse, neue Karte und Kiosk-Artikel"]
+    P5["Phase 5 · Welt 2<br/>Pilzwald: neue Dungeon-Spielarten, neue Karte und Kiosk-Artikel"]
     P6["Phase 6 · Ausbau (optional)<br/>Weitere Welten, Aufgaben-Editor für Eltern"]
 
     P0 -->|"Karte und Aufgabenliste stehen"| P1
@@ -137,13 +137,15 @@ Ziel: Das Spiel passt zu ihr, nicht zur Vorstellung der Erwachsenen.
 
 Ergebnis: Stabile Version 1.0 von Welt 1.
 
-### Phase 5: Welt 2 (Niveau 2. Klasse)
+### Phase 5: Welt 2 (Pilzwald, 1. Klasse etwas schwerer)
 
-Ziel: Neue Herausforderung, wenn Welt 1 zu leicht wird.
+Ziel: Neue Herausforderung, wenn Welt 1 zu leicht wird. Seit dem 20.12.2026 bleibt der Pilzwald bei der 1. Klasse, ist aber etwas schwerer, und jeder Dungeon hat ein eigenes Spiel. Der Stoff der 2. Klasse kommt in spätere Welten (#36).
 
 - [x] Tor zu Welt 2 öffnet sich bei 80 % der Sterne in Welt 1 ([Tor](docs/konzept/tor-welt-2.md))
 - [x] Neue Karte mit eigenem Thema: Pilzwald, ein Herbstwald ([Karte](docs/konzept/karte-welt-2.md))
-- [ ] Rechnen bis 100, Einmaleins-Einstieg; längere Sätze lesen; Wörter frei schreiben
+- [x] Pilz-Höhle: Lies und tu es, Aufträge lesen und Dinge ziehen ([Pilz-Höhle](docs/konzept/dungeon-pilz-hoehle.md))
+- [ ] Baumhaus: Hör zu und schreib, Wörter frei schreiben auf einer Buchstaben-Tastatur
+- [ ] Biber-Damm: Zahlenmauern bis 20
 - [ ] Neue Kiosk-Artikel
 
 Ergebnis: Zwei Welten, Fortschritt zwischen ihnen bleibt erhalten.

@@ -45,9 +45,15 @@ for (const g of gruppen) {
   pruefe(anzahl >= 1 && anzahl <= 8, `Gruppe ${g}: ${anzahl} Artikel, passen 1 bis 8 ins Regal`);
 }
 // Sie kennt X und Y noch nicht
-const texte = [...Object.values(kiosk.texte), ...kiosk.artikel.map((a) => a.name), ...kiosk.gruppen.map((g) => g.name)];
+const texte = [...Object.values(kiosk.texte), ...Object.values(kiosk.schrank ?? {}), ...kiosk.artikel.map((a) => a.name), ...kiosk.gruppen.map((g) => g.name)];
 for (const t of texte) pruefe(!/[xy]/i.test(t), `Text mit X oder Y: ${t}`);
 pruefe(kiosk.texte.noch.includes('{anzahl}'), 'texte.noch braucht {anzahl}');
+// Kleiderschrank (Issue #25): alle Texte da, und jede Gruppe hat genau eine Art (ein Reiter = eine Sache an Lia)
+for (const t of ['titel', 'leer', 'ohne', 'angezogen', 'ausgezogen', 'begruessung']) pruefe(kiosk.schrank?.[t], `schrank.${t} fehlt`);
+for (const g of gruppen) {
+  const arten = new Set(kiosk.artikel.filter((a) => a.gruppe === g).map((a) => a.art));
+  pruefe(arten.size === 1, `Gruppe ${g}: Artikel mit verschiedenen Arten (${[...arten].join(', ')})`);
+}
 for (const ebene of figur.reihenfolge) pruefe(ebene in kiosk.verkaeuferin, `Verkäuferin: Ebene ${ebene} fehlt`);
 
 if (fehler.length) {

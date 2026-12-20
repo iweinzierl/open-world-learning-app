@@ -7,15 +7,18 @@
 //   stand.levelGeschafft(ergebnis)     -> { aufgaben, bonus, summe } und speichert
 //   stand.inventar                     -> Ids der gekauften Kiosk-Artikel (Issue #23)
 //   await stand.kaufe(artikel)         -> { ok: true } oder { ok: false, grund: 'zu-wenig' | 'offline' }
+//   stand.aussehen                     -> { hut, oberteil, haustier }, was Lia trägt (Issue #25)
+//   stand.zieheAn(art, id | null)      -> zieht an oder aus, auch ohne Netz
 
 import { muenzenFuer } from './muenzen.js';
+import { ARTEN, leeresAussehen, bereinigeAussehen } from '../aussehen.js';
 
 export const SPEICHER_SCHLUESSEL = 'lernspiel-spielstand';
 const VERSION = 1;
 const MAX_ERGEBNISSE = 200; // nur die letzten Ergebnisse behalten
 
 function leererStand() {
-  return { version: VERSION, muenzen: 0, ergebnisse: [], inventar: [] };
+  return { version: VERSION, muenzen: 0, ergebnisse: [], inventar: [], aussehen: leeresAussehen() };
 }
 
 // Prüft gelesene Daten und repariert, was kaputt ist, statt abzustürzen.
@@ -34,6 +37,9 @@ export function bereinige(daten) {
   // Gekaufte Kiosk-Artikel (Issue #23)
   if (Array.isArray(daten.inventar)) stand.inventar = [...new Set(daten.inventar.filter((i) => typeof i === 'string'))];
   else stand.inventar = [];
+  // Was sie trägt (Issue #25); aussehenOffen: noch nicht an den Server geschickt
+  stand.aussehen = bereinigeAussehen(daten.aussehen, stand.inventar);
+  if (daten.aussehenOffen === true) stand.aussehenOffen = true;
   return stand;
 }
 
@@ -76,6 +82,19 @@ export class Spielstand {
 
   get inventar() {
     return this.daten.inventar;
+  }
+
+  get aussehen() {
+    return this.daten.aussehen;
+  }
+
+  // Anziehen (id) oder ausziehen (null). Nur Gekauftes; false, wenn es nicht geht.
+  zieheAn(art, id) {
+    if (!ARTEN.includes(art)) return false;
+    if (id !== null && !this.hat(id)) return false;
+    this.daten.aussehen = { ...this.daten.aussehen, [art]: id };
+    this.speichere();
+    return true;
   }
 
   hat(artikelId) {

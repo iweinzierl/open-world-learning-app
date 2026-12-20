@@ -20,6 +20,16 @@ const OHNE_ANMELDUNG = new Set(['/api/gesund', '/api/anmelden', '/api/abmelden']
 const MAX_ERGEBNISSE = 200; // so viele Ergebnisse merkt sich das Spiel im Browser
 const MAX_UEBERNAHME = 20000;
 
+// Angezogene Artikel-Ids -> { hut, oberteil, haustier } (Issue #25)
+function aussehenAus(ids = []) {
+  const aussehen = { hut: null, oberteil: null, haustier: null };
+  for (const id of ids) {
+    const art = KIOSK.get(id)?.art;
+    if (art in aussehen) aussehen[art] = id;
+  }
+  return aussehen;
+}
+
 const fehler = (antwort, code, text, meldung) => antwort.code(code).send({ fehler: text, ...(meldung && { meldung }) });
 
 export function erzeugeServer({ speicher, spielOrdner = null, logger = false, hinterProxy = false, anmeldeVersuche = 10 }) {
@@ -110,7 +120,33 @@ export function erzeugeServer({ speicher, spielOrdner = null, logger = false, hi
 
   app.get('/api/spielstand', async (anfrage) => {
     const stand = await speicher.spielstand(anfrage.konto.id);
-    return { muenzen: stand.muenzen, level: stand.level, inventar: stand.inventar };
+    return { muenzen: stand.muenzen, level: stand.level, inventar: stand.inventar, aussehen: aussehenAus(stand.angezogen) };
+  });
+
+  // Was Lia trägt (Issue #25): je Art ein gekaufter Artikel oder null
+  const artikelOderNull = { type: ['string', 'null'], maxLength: 60 };
+  app.put('/api/aussehen', {
+    schema: {
+      body: {
+        type: 'object',
+        required: ['hut', 'oberteil', 'haustier'],
+        additionalProperties: false,
+        properties: { hut: artikelOderNull, oberteil: artikelOderNull, haustier: artikelOderNull },
+      },
+    },
+  }, async (anfrage, antwort) => {
+    const ids = [];
+    for (const art of ['hut', 'oberteil', 'haustier']) {
+      const id = anfrage.body[art];
+      if (id === null) continue;
+      if (KIOSK.get(id)?.art !== art) return fehler(antwort, 400, 'ungueltig', `${id} ist kein Artikel der Art ${art}`);
+      ids.push(id);
+    }
+    const ergebnis = await speicher.setzeAussehen(anfrage.konto.id, ids);
+    if (!ergebnis.ok) {
+      return antwort.code(409).send({ fehler: 'nicht-gekauft', meldung: 'Nur Gekauftes kann sie anziehen', aussehen: aussehenAus(ergebnis.angezogen) });
+    }
+    return { aussehen: aussehenAus(ergebnis.angezogen) };
   });
 
   // Die letzten geschafften Level, neueste zuerst (Eltern-Seite, Issue #22)

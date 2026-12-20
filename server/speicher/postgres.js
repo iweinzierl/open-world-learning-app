@@ -122,11 +122,12 @@ export async function postgresSpeicher(url, { protokoll = () => {} } = {}) {
            FROM level_ergebnis WHERE konto_id = $1 ORDER BY welt, dungeon, sterne`,
           [kontoId],
         ),
-        pool.query('SELECT artikel FROM inventar WHERE konto_id = $1 ORDER BY gekauft_am, artikel', [kontoId]),
+        pool.query('SELECT artikel, angezogen FROM inventar WHERE konto_id = $1 ORDER BY gekauft_am, artikel', [kontoId]),
       ]);
       return {
         muenzen: stand.rows[0]?.muenzen ?? 0,
         inventar: inventar.rows.map((r) => r.artikel),
+        angezogen: inventar.rows.filter((r) => r.angezogen).map((r) => r.artikel),
         level: level.rows.map((r) => ({
           welt: r.welt,
           dungeon: r.dungeon,
@@ -181,6 +182,18 @@ export async function postgresSpeicher(url, { protokoll = () => {} } = {}) {
           `UPDATE spielstand SET muenzen = muenzen - $2, aktualisiert_am = now() WHERE konto_id = $1 RETURNING muenzen`,
           [kontoId, preis])).rows[0].muenzen;
         return { grund: 'gekauft', muenzen, inventar: await ids() };
+      });
+    },
+
+    // Was Lia trägt (Issue #25): genau diese Artikel angezogen, alle anderen aus. Nur Gekauftes.
+    async setzeAussehen(kontoId, ids) {
+      return inTransaktion(async (v) => {
+        const angezogen = async () => (await v.query(
+          'SELECT artikel FROM inventar WHERE konto_id = $1 AND angezogen ORDER BY artikel', [kontoId])).rows.map((r) => r.artikel);
+        const gekauft = await v.query('SELECT 1 FROM inventar WHERE konto_id = $1 AND artikel = ANY($2) FOR UPDATE', [kontoId, ids]);
+        if (gekauft.rowCount !== ids.length) return { ok: false, angezogen: await angezogen() };
+        await v.query('UPDATE inventar SET angezogen = (artikel = ANY($2)) WHERE konto_id = $1', [kontoId, ids]);
+        return { ok: true, angezogen: await angezogen() };
       });
     },
 

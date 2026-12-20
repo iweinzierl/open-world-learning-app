@@ -4,7 +4,7 @@ import { erzeugeLevel, zehnerWeg } from '../aufgaben/aufgaben.js';
 import { Level } from '../dungeon/level.js';
 import { erzeugeKnopf, FARBEN } from '../ui/knopf.js';
 import { LESESCHRIFT } from '../ui/schrift.js';
-import { erzeugeFigur } from '../figur.js';
+import { erzeugeLia, getragenesHaustier, haustierBild } from '../ui/lia.js';
 import { zwanzigerfeld } from '../dungeon/zwanzigerfeld.js';
 import { erzeugeMuenzzaehler, MUENZ_TEXTUR } from '../ui/muenzzaehler.js';
 import { geschaffteSterne } from '../spielstand/sterne.js';
@@ -93,8 +93,10 @@ export class DungeonSzene extends Phaser.Scene {
     this.spielstand = this.registry.get('spielstand');
     this.muenzzaehler = erzeugeMuenzzaehler(this, this.spielstand.muenzen);
 
-    // Lia steht unten links und freut sich mit
-    this.lia = erzeugeFigur(this, 18, 222, INHALTE.figur).setScale(2).setDepth(5);
+    // Lia steht unten links und freut sich mit, so angezogen wie auf der Karte; ihr Haustier sitzt daneben (Issue #25)
+    this.lia = erzeugeLia(this, 18, 222, this.spielstand.aussehen).setScale(2).setDepth(5);
+    const tier = getragenesHaustier(this.spielstand.aussehen);
+    this.haustier = tier ? haustierBild(this, 44, 238, tier).setOrigin(0.5, 1).setScale(1.25).setDepth(5) : null;
 
     this.erzeugeVorleseKnopf();
     this.zeigeSternwahl();
@@ -140,6 +142,11 @@ export class DungeonSzene extends Phaser.Scene {
     this.tweens.killTweensOf(this.lia);
     this.lia.setY(222).setAngle(0);
     this.tweens.add({ targets: this.lia, y: 212, duration: 130, yoyo: true, repeat: 1, ease: 'Quad.easeOut' });
+    if (this.haustier) {
+      this.tweens.killTweensOf(this.haustier);
+      this.haustier.setY(238);
+      this.tweens.add({ targets: this.haustier, y: 230, delay: 90, duration: 120, yoyo: true, repeat: 1, ease: 'Quad.easeOut' });
+    }
   }
 
   liaKopfSchief() {

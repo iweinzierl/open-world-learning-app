@@ -168,6 +168,36 @@ for (const a of speicherArten()) {
       });
     });
 
+    test('Aussehen: nur Gekauftes der passenden Art, zweites Gerät sieht es (Issue #25)', async () => {
+      await mitServer({}, async (client, app) => {
+        const setze = (payload, wer = client) => wer.inject({ method: 'PUT', url: '/api/aussehen', payload });
+        const ohne = { hut: null, oberteil: null, haustier: null };
+        assert.deepEqual((await client.inject('/api/spielstand')).json().aussehen, ohne);
+        for (const sterne of [1, 2, 3]) await melde(client, `welt-1/lesen/${sterne}`, meldung()); // 21
+        await client.inject({ method: 'POST', url: '/api/kauf', payload: { artikel: 'hut-orange' } });
+
+        // Nicht gekauft: 409, nichts ändert sich
+        const nichtGekauft = await setze({ ...ohne, oberteil: 'hemd-gruen' });
+        assert.equal(nichtGekauft.statusCode, 409);
+        assert.equal(nichtGekauft.json().fehler, 'nicht-gekauft');
+        assert.deepEqual(nichtGekauft.json().aussehen, ohne);
+        // Falsche Art, unbekannt, fehlende oder zusätzliche Felder: 400
+        assert.equal((await setze({ ...ohne, oberteil: 'hut-orange' })).statusCode, 400);
+        assert.equal((await setze({ ...ohne, hut: 'goldkrone' })).statusCode, 400);
+        assert.equal((await setze({ hut: 'hut-orange' })).statusCode, 400);
+        assert.equal((await setze({ ...ohne, schuhe: null })).statusCode, 400);
+        assert.equal((await setze(ohne, app)).statusCode, 401);
+
+        const an = await setze({ ...ohne, hut: 'hut-orange' });
+        assert.equal(an.statusCode, 200, an.body);
+        assert.deepEqual(an.json().aussehen, { ...ohne, hut: 'hut-orange' });
+        assert.deepEqual((await client.inject('/api/spielstand')).json().aussehen, { ...ohne, hut: 'hut-orange' });
+        // Wieder ausziehen
+        assert.deepEqual((await setze(ohne)).json().aussehen, ohne);
+        assert.deepEqual((await client.inject('/api/spielstand')).json().aussehen, ohne);
+      });
+    });
+
     test('dieselbe Meldung zweimal zählt nur einmal', async () => {
       await mitServer({}, async (app) => {
         const m = meldung();

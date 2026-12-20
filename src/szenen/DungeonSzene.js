@@ -10,6 +10,7 @@ import { erzeugeMuenzzaehler, MUENZ_TEXTUR } from '../ui/muenzzaehler.js';
 import { geschaffteSterne } from '../spielstand/sterne.js';
 import { silbenWoerter, silbenFarbe, zeilenUmbruch } from '../dungeon/silben.js';
 import { vorleser, ansage, loesungsAnsage, sprechbar, automatischAn } from '../ui/vorlesen.js';
+import { klang } from '../ui/klang.js';
 
 // Dungeons, die schon spielbar sind
 export const SPIELBARE_DUNGEONS = new Set(['rechnen', 'lesen', 'schreiben']);
@@ -98,6 +99,9 @@ export class DungeonSzene extends Phaser.Scene {
     const tier = getragenesHaustier(this.spielstand.aussehen);
     this.haustier = tier ? haustierBild(this, 44, 238, tier).setOrigin(0.5, 1).setScale(1.25).setDepth(5) : null;
 
+    // Im Dungeon keine Musik, damit sie sich konzentrieren kann (Issue #29)
+    klang().musik(false);
+    this.serie = 0;
     this.erzeugeVorleseKnopf();
     this.zeigeSternwahl();
   }
@@ -163,11 +167,74 @@ export class DungeonSzene extends Phaser.Scene {
     this.sageAutomatisch([{ text: wort }, ...nachher]);
     const lob = this.add.text(x, y, wort, {
       fontFamily: SCHRIFT, fontSize: '22px', fontStyle: 'bold', color: '#3e7d2a',
-    }).setOrigin(0.5).setDepth(10).setScale(0.5);
-    this.tweens.add({ targets: lob, scale: 1, duration: 200, ease: 'Back.easeOut' });
+    }).setOrigin(0.5).setDepth(10).setScale(0.4);
+    // springt groß auf, wackelt kurz und steigt dann auf (Issue #29)
+    this.tweens.add({ targets: lob, scale: 1.25, duration: 220, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: lob, angle: { from: -7, to: 7 }, duration: 90, yoyo: true, repeat: 2, delay: 200, onComplete: () => lob.setAngle(0) });
     this.tweens.add({
-      targets: lob, y: y - 26, alpha: 0, delay: 350, duration: 450, onComplete: () => lob.destroy(),
+      targets: lob, y: y - 26, alpha: 0, delay: 600, duration: 450, onComplete: () => lob.destroy(),
     });
+  }
+
+  // ---------- Klang und Serie (Issue #29) ----------
+
+  // Richtig: Ton, und alle 3 richtigen Antworten in Folge ein größerer Jubel
+  richtigGeloest(x, y) {
+    klang().spiele('richtig');
+    this.serie += 1;
+    if (this.serie % 3 === 0) this.time.delayedCall(260, () => this.serienJubel(x, y));
+  }
+
+  // Falsch: weicher Ton; die Serie fängt still von vorn an
+  falschGetippt() {
+    klang().spiele('falsch');
+    this.serie = 0;
+  }
+
+  // Sterne in Regenbogenfarben, Lia springt mit einer Drehung
+  serienJubel(x, y) {
+    klang().spiele('serie');
+    const farben = ['#e8453c', '#f59a23', '#f2c300', '#4caf50', '#2f8fdc', '#8e5bd6'];
+    for (let i = 0; i < 18; i++) {
+      const winkel = (i / 18) * Math.PI * 2;
+      const stern = this.add.text(x, y, STERN, { fontFamily: SCHRIFT, fontSize: '18px', color: farben[i % farben.length] })
+        .setOrigin(0.5).setDepth(11).setScale(0.6);
+      this.tweens.add({
+        targets: stern, x: x + Math.cos(winkel) * 120, y: y + Math.sin(winkel) * 80, alpha: 0, angle: 180, scale: 1.2,
+        duration: 800, ease: 'Quad.easeOut', onComplete: () => stern.destroy(),
+      });
+    }
+    this.tweens.killTweensOf(this.lia);
+    this.lia.setY(222).setAngle(0);
+    this.tweens.add({ targets: this.lia, y: 198, duration: 220, yoyo: true, ease: 'Quad.easeOut' });
+    this.tweens.add({ targets: this.lia, angle: 360, duration: 440, ease: 'Sine.easeInOut', onComplete: () => this.lia.setAngle(0) });
+  }
+
+  // Konfetti fällt über den ganzen Bildschirm
+  konfetti() {
+    const { width, height } = this.scale;
+    const farben = [0xe8453c, 0xf59a23, 0xf2c300, 0x4caf50, 0x2f8fdc, 0x8e5bd6, 0xff7ab8];
+    for (let i = 0; i < 60; i++) {
+      const x = Phaser.Math.Between(4, width - 4);
+      const stueck = this.merke(this.add.rectangle(x, -8, 3, 5, farben[i % farben.length]).setDepth(9));
+      this.tweens.add({
+        targets: stueck, y: height + 8, x: x + Phaser.Math.Between(-30, 30), angle: Phaser.Math.Between(-360, 360),
+        delay: Phaser.Math.Between(0, 1200), duration: Phaser.Math.Between(1800, 2800), ease: 'Sine.easeIn',
+      });
+    }
+  }
+
+  // Drei Sterne: Lia tanzt, ihr Haustier hüpft mit
+  liaTanzt() {
+    this.tweens.killTweensOf(this.lia);
+    this.lia.setY(222).setAngle(0);
+    this.tweens.add({ targets: this.lia, angle: { from: -14, to: 14 }, duration: 180, yoyo: true, repeat: 3, ease: 'Sine.easeInOut', onComplete: () => this.lia.setAngle(0) });
+    this.tweens.add({ targets: this.lia, y: 214, duration: 180, yoyo: true, repeat: 3, ease: 'Quad.easeOut' });
+    if (this.haustier) {
+      this.tweens.killTweensOf(this.haustier);
+      this.haustier.setY(238);
+      this.tweens.add({ targets: this.haustier, y: 228, delay: 90, duration: 180, yoyo: true, repeat: 3, ease: 'Quad.easeOut' });
+    }
   }
 
   // Kleine Sterne sprühen aus dem Knopf
@@ -358,6 +425,7 @@ export class DungeonSzene extends Phaser.Scene {
         },
       });
       this.liaKopfSchief();
+      this.falschGetippt();
       if (ergebnis === 'falsch') this.zeigeErmutigung();
       else this.zeigeHinweis();
       return;
@@ -376,6 +444,7 @@ export class DungeonSzene extends Phaser.Scene {
     this.zeigeLob(knopf.x, knopf.y - 42, loesungsAnsage(aufgabe));
     this.sternenFunken(knopf.x, knopf.y);
     this.liaHuepft();
+    this.richtigGeloest(knopf.x, knopf.y);
     this.aktuellerPunkt.setFillStyle(0xf5b800);
     this.tweens.add({ targets: this.aktuellerPunkt, scale: 1.5, duration: 150, yoyo: true });
     this.time.delayedCall(PAUSE_RICHTIG_MS, () => (ergebnis === 'fertig' ? this.zeigeGeschafft() : this.zeigeAufgabe()));
@@ -462,10 +531,12 @@ export class DungeonSzene extends Phaser.Scene {
       const x = knopf.x;
       this.tweens.add({ targets: knopf, x: x + 4, duration: 50, yoyo: true, repeat: 3, onComplete: () => knopf.setX(x) });
       this.liaKopfSchief();
+      this.falschGetippt();
       if (ergebnis === 'falsch') this.zeigeErmutigung();
       else this.zeigeHinweis();
       return;
     }
+    klang().spiele('klick');
     // Richtiger Buchstabe: fliegt ins nächste Kästchen und bekommt dort die Silbenfarbe
     knopf.sperre();
     this.tweens.killTweensOf(knopf);
@@ -494,6 +565,7 @@ export class DungeonSzene extends Phaser.Scene {
       this.zeigeLob(this.scale.width / 2, SCHREIBEN.wortY - 30);
       this.sternenFunken(this.scale.width / 2, SCHREIBEN.wortY);
       this.liaHuepft();
+      this.richtigGeloest(this.scale.width / 2, SCHREIBEN.wortY);
       this.aktuellerPunkt.setFillStyle(0xf5b800);
       this.tweens.add({ targets: this.aktuellerPunkt, scale: 1.5, duration: 150, yoyo: true });
     });
@@ -647,7 +719,10 @@ export class DungeonSzene extends Phaser.Scene {
     this.tweens.add({ targets: titel, scale: 1, duration: 400, ease: 'Back.easeOut' });
     this.text(mitte, 100, STERN.repeat(this.level.sterne), 22, GOLD);
     this.sternenRegen();
+    this.konfetti();
+    klang().spiele('fanfare');
     this.liaHuepft();
+    if (this.level.sterne === 3) this.time.delayedCall(600, () => { if (this.ansicht === 'geschafft') this.liaTanzt(); });
 
     // Münzreihe: erst eine Münze je Aufgabe, nach einer Lücke der Bonus mit Stern
     const abstand = 22;
@@ -676,7 +751,7 @@ export class DungeonSzene extends Phaser.Scene {
     muenzen.forEach((muenze, i) => {
       this.tweens.add({
         targets: muenze, x: ziel.x, y: ziel.y, scale: 1.5, delay: 1500 + anzahl * 90 + i * 150, duration: 420,
-        ease: 'Quad.easeIn', onComplete: () => { muenze.setVisible(false); this.muenzzaehler.plus(1); },
+        ease: 'Quad.easeIn', onComplete: () => { muenze.setVisible(false); this.muenzzaehler.plus(1); klang().spiele('muenze'); },
       });
     });
 

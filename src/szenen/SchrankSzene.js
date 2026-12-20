@@ -4,6 +4,7 @@ import { erzeugeKnopf, FARBEN } from '../ui/knopf.js';
 import { figurenBild, FIGUREN_TEXTUR } from '../figur.js';
 import { erzeugeLia, kleideLia, getragenesHaustier, haustierBild } from '../ui/lia.js';
 import { vorleser, automatischAn } from '../ui/vorlesen.js';
+import { klang } from '../ui/klang.js';
 
 // Der Kleiderschrank (Issue #25): umziehen mit allem, was sie gekauft hat. Reiter wie im Kiosk.
 // Ein Tipp zieht an, ein zweiter Tipp auf dasselbe zieht wieder aus; "Ohne" steht immer vorn.
@@ -42,6 +43,7 @@ export class SchrankSzene extends Phaser.Scene {
 
     this.lia = erzeugeLia(this, LAGE.liaX, LAGE.liaY, this.spielstand.aussehen).setScale(4).setDepth(12);
     this.zeigeHaustier();
+    klang().musik(true); // Issue #29
     this.erzeugeVorleseKnopf();
     this.zeigeReiter();
     this.zeigeFach();
@@ -146,6 +148,7 @@ export class SchrankSzene extends Phaser.Scene {
     this.spielstand.zieheAn(art, ausziehen ? null : artikel.id);
     kleideLia(this, this.lia, this.spielstand.aussehen);
     this.zeigeHaustier();
+    klang().spiele('wusch');
     this.tweens.add({ targets: this.lia, y: LAGE.liaY - 8, duration: 120, yoyo: true });
     this.zeigeFach();
     this.sage(ausziehen ? `${getragen.name} ${this.texte.ausgezogen}` : `${artikel.name} ${this.texte.angezogen}`);

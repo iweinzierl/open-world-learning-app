@@ -4,6 +4,7 @@ import { Spielstand, browserSpeicher, SPEICHER_SCHLUESSEL } from './spielstand/s
 import { SERVER_SCHLUESSEL, WARTESCHLANGE_SCHLUESSEL, KONTO_SCHLUESSEL, ServerSpielstand, abmelden } from './spielstand/server.js';
 import welt1 from '../content/welten/welt-1.json';
 import { automatischAn, setzeAutomatisch } from './ui/vorlesen.js';
+import { geraeuscheAn, musikAn, setzeGeraeusche, setzeMusik } from './ui/klang.js';
 import { uebersicht, zelleText, levelSummen } from './spielstand/uebersicht.js';
 
 const DUNGEON_NAMEN = Object.fromEntries(welt1.orte.filter((o) => o.lernbereich).map((o) => [o.lernbereich, o.name]));
@@ -196,6 +197,13 @@ if (typeof document !== 'undefined') {
   const vorlesen = document.getElementById('automatisch-vorlesen');
   vorlesen.checked = automatischAn(localStorage);
   vorlesen.addEventListener('change', () => setzeAutomatisch(localStorage, vorlesen.checked));
+  // Geräusche und Musik (Issue #29), ebenfalls nur für dieses Gerät
+  const geraeusche = document.getElementById('geraeusche');
+  geraeusche.checked = geraeuscheAn(localStorage);
+  geraeusche.addEventListener('change', () => setzeGeraeusche(localStorage, geraeusche.checked));
+  const musik = document.getElementById('musik');
+  musik.checked = musikAn(localStorage);
+  musik.addEventListener('change', () => setzeMusik(localStorage, musik.checked));
   zeigeKonto();
   zeige();
 }

@@ -24,6 +24,7 @@
     .konto button { margin: 0 0 0 .5rem; border-color: #3e7d2a; color: #3e7d2a; }
     .konto .hinweis { margin: .5rem 0 0; }
     .vorlesen { display: block; margin-bottom: 1.5rem; }
+    .vorlesen.schalter { margin-bottom: .6rem; }
     h2 { font-size: 1.15rem; margin: 1.5rem 0 .5rem; }
     #uebersicht td.geschafft { background: #f3f9ec; }
     #uebersicht td { font-size: .9rem; }
@@ -35,7 +36,9 @@
   <p class="hinweis">Zeigt, was gespielt wurde. <span id="quelle"></span> <a href="./">Zum Spiel</a></p>
   <div class="konto"><span id="konto"></span> <button id="abmelden" type="button" hidden>Dieses Tablet abmelden</button>
     <p id="konto-meldung" class="hinweis" role="status"></p></div>
-  <label class="vorlesen"><input type="checkbox" id="automatisch-vorlesen" checked> Automatisch vorlesen (Lob, Hinweise und die erste Aufgabe). Der Lautsprecher-Knopf im Spiel geht immer.</label>
+  <label class="vorlesen schalter"><input type="checkbox" id="automatisch-vorlesen" checked> Automatisch vorlesen (Lob, Hinweise und die erste Aufgabe). Der Lautsprecher-Knopf im Spiel geht immer.</label>
+  <label class="vorlesen schalter"><input type="checkbox" id="geraeusche" checked> Geräusche (richtig, falsch, Münzen, Knöpfe)</label>
+  <label class="vorlesen"><input type="checkbox" id="musik" checked> Musik auf der Karte, im Kiosk und im Kleiderschrank (in den Dungeons ist sie immer aus)</label>
   <p id="wartend" class="hinweis" role="status"></p>
   <div class="summen" id="summen"></div>
   <div id="uebersicht"></div>

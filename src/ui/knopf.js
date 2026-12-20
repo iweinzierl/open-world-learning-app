@@ -1,6 +1,8 @@
 // Großer, runder Knopf zum Antippen: abgerundetes Rechteck mit Text in der Mitte.
 // knopf.setFarben({ fuellung, rand, text }) färbt ihn um, knopf.sperre() macht ihn untätig.
 
+import { klang } from './klang.js';
+
 export const FARBEN = {
   normal: { fuellung: 0xfff6dc, rand: 0x6b4a2b, text: '#3b2a1a' },
   richtig: { fuellung: 0x8fd16a, rand: 0x3e7d2a, text: '#1f3d14' },
@@ -32,6 +34,7 @@ export function erzeugeKnopf(szene, x, y, breite, hoehe, beschriftung, beiAntipp
   knopf.on('pointerdown', () => {
     if (!knopf.aktiv) return;
     szene.tweens.add({ targets: knopf, scale: 0.94, duration: 60, yoyo: true });
+    klang().spiele('tick');
     beiAntippen(knopf);
   });
   knopf.aktiv = true;

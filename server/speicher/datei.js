@@ -17,6 +17,8 @@
 //   spielstand liefert dazu inventar: [ids]
 //   setzeAussehen(kontoId, [ids])              -> { ok, angezogen: [ids] }  (ok=false, wenn etwas nicht gekauft ist; Issue #25)
 //   spielstand liefert dazu angezogen: [ids]
+//   verbinde(elternId, kindId)                 -> Eltern sehen den Fortschritt des Kindes (Issue #30)
+//   kinderVon(elternId)                        -> [{ id, name }]
 //
 // Achtung: Der Server hält die Datei im Arbeitsspeicher. Konten per server/konto.js nur anlegen,
 // während der Server nicht läuft, sonst überschreibt er sie beim nächsten Speichern.
@@ -40,6 +42,7 @@ export async function dateiSpeicher(pfad) {
     if (fehler.code !== 'ENOENT') throw new Error(`Spielstand-Datei ${pfad} ist nicht lesbar: ${fehler.message}`);
   }
   daten.sitzungen ??= {};
+  daten.elternKind ??= []; // [[elternId, kindId], ...] (Issue #30)
 
   // Schreiben nacheinander und über eine Zwischendatei, damit die Datei nie halb geschrieben ist
   let warteschlange = Promise.resolve();
@@ -100,6 +103,19 @@ export async function dateiSpeicher(pfad) {
     async passwortSetzen(kontoId, passwortHash) {
       konto(kontoId).passwortHash = passwortHash;
       await speichere();
+    },
+
+    async verbinde(elternId, kindId) {
+      if (!daten.elternKind.some(([e, k]) => e === elternId && k === kindId)) daten.elternKind.push([elternId, kindId]);
+      await speichere();
+    },
+
+    async kinderVon(elternId) {
+      return daten.elternKind
+        .filter(([e]) => e === elternId)
+        .map(([, k]) => ({ id: k, name: daten.konten[String(k)]?.name }))
+        .filter((k) => k.name)
+        .sort((a, b) => a.name.localeCompare(b.name, 'de'));
     },
 
     async konten() {

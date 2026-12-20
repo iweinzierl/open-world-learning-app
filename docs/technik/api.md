@@ -1,6 +1,6 @@
 # API
 
-Erste Fassung aus Issue #5, umgesetzt in Issue #11 (`server/`), Login seit #13. Alle Pfade liegen unter `https://learning.die-weinzierls.com/api`, Antworten sind JSON. Außer `anmelden`, `abmelden` und `gesund` verlangen alle Endpunkte das Cookie `sitzung`; ohne gültige Sitzung kommt `401 { "fehler": "anmeldung" }`.
+Erste Fassung aus Issue #5, umgesetzt in Issue #11 (`server/`), Login seit #13. Alle Pfade liegen unter `https://learning.die-weinzierls.com/api`, Antworten sind JSON. Außer `anmelden`, `abmelden` und `gesund` verlangen alle Endpunkte das Cookie `sitzung` (unter `/api/eltern/` stattdessen `eltern-sitzung`, siehe unten); ohne gültige Sitzung kommt `401 { "fehler": "anmeldung" }`.
 
 | Methode und Pfad | Zweck |
 | --- | --- |
@@ -13,6 +13,10 @@ Erste Fassung aus Issue #5, umgesetzt in Issue #11 (`server/`), Login seit #13. 
 | `POST /api/kauf` | Im Kiosk kaufen (Issue #23) |
 | `PUT /api/aussehen` | Was Lia trägt (Issue #25) |
 | `GET /api/verlauf` | Die letzten geschafften Level, neueste zuerst (Eltern-Seite) |
+| `POST /api/eltern/anmelden` | Anmelden mit einem Eltern-Konto, setzt das Cookie `eltern-sitzung` (Issue #30) |
+| `POST /api/eltern/abmelden` | Eltern-Sitzung beenden; das Tablet bleibt angemeldet |
+| `GET /api/eltern/kinder` | Eigener Name und die verbundenen Kinder |
+| `GET /api/eltern/kind/:id/fortschritt` | Fortschritt eines verbundenen Kindes je Lernbereich |
 | `GET /api/gesund` | Health-Check (prüft auch die Datenbank) |
 
 ## POST /api/anmelden
@@ -162,6 +166,32 @@ Ungültige Werte (unbekannte Welt oder unbekannter Dungeon, Sterne außerhalb 1 
 - Die Eltern-Seite zeigt den Stand vom Server: Tabelle Dungeon × Sterne aus `level`, die letzten Level aus `GET /api/verlauf`, dazu, wie viele Ergebnisse auf diesem Gerät noch warten. Antwortet der Server nicht, zeigt sie wie früher den Stand dieses Geräts.
 
 ![Eltern-Seite mit Stand vom Server](eltern-server-stand.png)
+
+## Elternbereich (Issue #30)
+
+- Eltern haben ein eigenes Konto (`rolle = 'eltern'`) und melden sich auf `/eltern.html` an: `POST /api/eltern/anmelden` nimmt wie `/api/anmelden` Name, Passwort und Gerät, lässt aber nur Eltern-Konten herein (ein Kind-Konto bekommt `401`). Das Cookie heißt `eltern-sitzung`, so bleibt das Tablet als Kind angemeldet.
+- Alles unter `/api/eltern/` zählt nur mit `eltern-sitzung` und Rolle `eltern`, sonst `401`. Das Tablet-Cookie des Kindes reicht dort nicht.
+- Welche Kinder ein Eltern-Konto sieht, steht in `eltern_kind` (gibt es seit Migration 001). Verbunden wird auf dem Server mit `node server/konto.js verbinde <eltern> <kind>`.
+- `GET /api/eltern/kinder` → `{ "ich": { "id": 2, "name": "Mama" }, "kinder": [{ "id": 1, "name": "Lia" }] }`
+- `GET /api/eltern/kind/:id/fortschritt` → `403 { "fehler": "verboten" }`, wenn das Kind nicht verbunden ist. Sonst (gerechnet in `server/fortschritt.js`, Tage in Europe/Berlin):
+
+```json
+{
+  "kind": { "id": 1, "name": "Lia" },
+  "muenzen": 120,
+  "bereiche": [{
+    "dungeon": "lesen", "geschafft": [1, 2], "uebt": 3,
+    "gespielt": 7, "gespieltWoche": 4,
+    "ohneFehler": 86, "ohneFehlerLevel": 7, "vorher": null, "trend": null,
+    "mitHinweis": 4, "zuletzt": "2026-12-19T18:17:00.000Z"
+  }],
+  "tage": [{ "tag": "2026-12-07", "lesen": 0, "schreiben": 0, "rechnen": 0 }],
+  "level": [],
+  "verlauf": []
+}
+```
+
+- `ohneFehler`: Anteil der Aufgaben ohne Fehler in den letzten 10 Level des Bereichs; `vorher` dasselbe für die 10 davor (erst ab 3 Level), `trend` ist `hoch`/`runter` ab 5 Prozentpunkten Unterschied, sonst `gleich`. `tage` sind die letzten 14 Tage, `level` die besten Ergebnisse je Stufe, `verlauf` die letzten 30 Level.
 
 ## Speicher (Issue #12)
 

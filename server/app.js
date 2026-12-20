@@ -9,13 +9,16 @@ import { createHash, randomBytes } from 'node:crypto';
 import { muenzenFuer } from '../src/spielstand/muenzen.js';
 import { WELTEN, KIOSK, aufgabenProLevel } from './regeln.js';
 import { pruefePasswort, PASSWORT_MAX } from './passwort.js';
+import { fortschritt } from './fortschritt.js';
 
 // Angemeldet bleiben (Issue #13): zufälliges Token im Cookie, in der Datenbank nur sein SHA-256-Hash
 export const COOKIE = 'sitzung';
+// Eltern melden sich auf der Eltern-Seite mit eigenem Cookie an (Issue #30): das Tablet bleibt als Kind angemeldet
+export const ELTERN_COOKIE = 'eltern-sitzung';
 const GUELTIG_MS = 365 * 24 * 60 * 60 * 1000; // 1 Jahr, bei Nutzung verlängert
 const VERLAENGERN_NACH_MS = 24 * 60 * 60 * 1000; // höchstens einmal am Tag in die Datenbank schreiben
 export const tokenHash = (token) => createHash('sha256').update(token).digest();
-const OHNE_ANMELDUNG = new Set(['/api/gesund', '/api/anmelden', '/api/abmelden']);
+const OHNE_ANMELDUNG = new Set(['/api/gesund', '/api/anmelden', '/api/abmelden', '/api/eltern/anmelden', '/api/eltern/abmelden']);
 
 const MAX_ERGEBNISSE = 200; // so viele Ergebnisse merkt sich das Spiel im Browser
 const MAX_UEBERNAHME = 20000;
@@ -46,7 +49,7 @@ export function erzeugeServer({ speicher, spielOrdner = null, logger = false, hi
   app.register(fastifyCookie);
   app.register(fastifyRateLimit, { global: false });
 
-  const setzeCookie = (anfrage, antwort, token, ablauf) => antwort.setCookie(COOKIE, token, {
+  const setzeCookie = (anfrage, antwort, token, ablauf, name = COOKIE) => antwort.setCookie(name, token, {
     httpOnly: true,
     sameSite: 'lax',
     secure: anfrage.protocol === 'https',
@@ -58,21 +61,24 @@ export function erzeugeServer({ speicher, spielOrdner = null, logger = false, hi
   app.addHook('preHandler', async (anfrage, antwort) => {
     const pfad = anfrage.url.split('?')[0];
     if (!pfad.startsWith('/api/') || OHNE_ANMELDUNG.has(pfad)) return;
-    const token = anfrage.cookies[COOKIE];
+    // Unter /api/eltern/ gilt nur die Eltern-Sitzung, und nur für Konten mit Rolle eltern
+    const fuerEltern = pfad.startsWith('/api/eltern/');
+    const name = fuerEltern ? ELTERN_COOKIE : COOKIE;
+    const token = anfrage.cookies[name];
     const sitzung = token && await speicher.sitzungFinden(tokenHash(token));
-    if (!sitzung) return fehler(antwort, 401, 'anmeldung');
+    if (!sitzung || (fuerEltern && sitzung.konto.rolle !== 'eltern')) return fehler(antwort, 401, 'anmeldung');
     anfrage.konto = sitzung.konto;
     // Bei Nutzung verlängern, damit das Tablet angemeldet bleibt
     if (Date.now() - sitzung.zuletztGenutzt.getTime() > VERLAENGERN_NACH_MS) {
       const ablauf = new Date(Date.now() + GUELTIG_MS);
       await speicher.sitzungVerlaengern(tokenHash(token), ablauf);
-      setzeCookie(anfrage, antwort, token, ablauf);
+      setzeCookie(anfrage, antwort, token, ablauf, name);
     }
   });
 
   // In einem eigenen Bereich, damit der Raten-Schutz schon geladen ist, wenn die Route entsteht
   app.register(async (bereich) => {
-    bereich.post('/api/anmelden', {
+    const anmeldeSchema = {
       config: { rateLimit: { max: anmeldeVersuche, timeWindow: '1 minute' } },
       schema: {
         body: {
@@ -86,24 +92,52 @@ export function erzeugeServer({ speicher, spielOrdner = null, logger = false, hi
           },
         },
       },
-    }, async (anfrage, antwort) => {
+    };
+    const melde = (cookie, nurEltern) => async (anfrage, antwort) => {
       const { name, passwort, geraet = null } = anfrage.body;
       const konto = await speicher.kontoNachName(name.trim());
-      // Falscher Name und falsches Passwort sehen gleich aus
-      if (!(await pruefePasswort(konto?.passwortHash, passwort))) return fehler(antwort, 401, 'anmeldung');
+      // Falscher Name, falsches Passwort und (auf der Eltern-Seite) ein Kind-Konto sehen gleich aus
+      const passt = await pruefePasswort(konto?.passwortHash, passwort);
+      if (!passt || (nurEltern && konto.rolle !== 'eltern')) return fehler(antwort, 401, 'anmeldung');
       const token = randomBytes(32).toString('base64url');
       const ablauf = new Date(Date.now() + GUELTIG_MS);
       await speicher.sitzungAnlegen(konto.id, tokenHash(token), ablauf, geraet);
-      setzeCookie(anfrage, antwort, token, ablauf);
+      setzeCookie(anfrage, antwort, token, ablauf, cookie);
       return { id: konto.id, name: konto.name, rolle: konto.rolle };
-    });
+    };
+    bereich.post('/api/anmelden', anmeldeSchema, melde(COOKIE, false));
+    bereich.post('/api/eltern/anmelden', anmeldeSchema, melde(ELTERN_COOKIE, true));
   });
 
-  app.post('/api/abmelden', async (anfrage, antwort) => {
-    const token = anfrage.cookies[COOKIE];
-    if (token) await speicher.sitzungLoeschen(tokenHash(token));
-    antwort.clearCookie(COOKIE, { path: '/' });
-    return { ok: true };
+  for (const [pfad, cookie] of [['/api/abmelden', COOKIE], ['/api/eltern/abmelden', ELTERN_COOKIE]]) {
+    app.post(pfad, async (anfrage, antwort) => {
+      const token = anfrage.cookies[cookie];
+      if (token) await speicher.sitzungLoeschen(tokenHash(token));
+      antwort.clearCookie(cookie, { path: '/' });
+      return { ok: true };
+    });
+  }
+
+  // ---------- Eltern (Issue #30) ----------
+  app.get('/api/eltern/kinder', async (anfrage) => ({
+    ich: { id: anfrage.konto.id, name: anfrage.konto.name },
+    kinder: await speicher.kinderVon(anfrage.konto.id),
+  }));
+
+  app.get('/api/eltern/kind/:id/fortschritt', {
+    schema: { params: { type: 'object', required: ['id'], properties: { id: { type: 'integer', minimum: 1 } } } },
+  }, async (anfrage, antwort) => {
+    const kind = (await speicher.kinderVon(anfrage.konto.id)).find((k) => k.id === anfrage.params.id);
+    if (!kind) return fehler(antwort, 403, 'verboten', 'Dieses Kind ist nicht mit deinem Konto verbunden');
+    const [stand, verlauf] = await Promise.all([speicher.spielstand(kind.id), speicher.verlauf(kind.id, 100)]);
+    const dungeons = [...WELTEN.get('welt-1')];
+    return {
+      kind,
+      muenzen: stand.muenzen,
+      ...fortschritt(stand.level, verlauf, { dungeons }),
+      level: stand.level,
+      verlauf: verlauf.slice(0, 30),
+    };
   });
 
   // ---------- Endpunkte ----------

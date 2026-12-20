@@ -4,6 +4,7 @@
 //   npm run konto -- anlegen <name> [--rolle kind|eltern]   Passwort wird abgefragt
 //   npm run konto -- passwort <name>                        neues Passwort, meldet alle Geräte ab
 //   npm run konto -- abmelden <name>                        meldet alle Geräte dieses Kontos ab
+//   npm run konto -- verbinde <eltern> <kind>               Eltern-Konto sieht den Fortschritt des Kindes (Issue #30)
 //   npm run konto -- liste
 //
 // Speicher wie beim Server: DATABASE_URL oder BLUMENTAL_DATEN. Mit der Datei den Server vorher anhalten.
@@ -16,6 +17,7 @@ const HILFE = `Aufruf:
   npm run konto -- anlegen <name> [--rolle kind|eltern]
   npm run konto -- passwort <name>
   npm run konto -- abmelden <name>
+  npm run konto -- verbinde <eltern> <kind>
   npm run konto -- liste`;
 
 function frage(text, verdeckt) {
@@ -89,6 +91,15 @@ async function main(argumente) {
       await speicher.passwortSetzen(konto.id, await hashePasswort(await neuesPasswort()));
       const ab = await speicher.sitzungenLoeschen(konto.id);
       console.log(`Neues Passwort für ${konto.name} gesetzt, ${ab} Gerät(e) abgemeldet.`);
+      return 0;
+    }
+    if (befehl === 'verbinde') {
+      const kind = rest[0] && await speicher.kontoNachName(rest[0].trim());
+      if (!kind) throw new Error(`Konto ${rest[0] ?? '(fehlt)'} gibt es nicht.`);
+      if (konto.rolle !== 'eltern') throw new Error(`${konto.name} ist kein Eltern-Konto (anlegen mit --rolle eltern).`);
+      if (kind.rolle !== 'kind') throw new Error(`${kind.name} ist kein Kind-Konto.`);
+      await speicher.verbinde(konto.id, kind.id);
+      console.log(`${konto.name} sieht jetzt den Fortschritt von ${kind.name}.`);
       return 0;
     }
     if (befehl === 'abmelden') {

@@ -197,6 +197,18 @@ export async function postgresSpeicher(url, { protokoll = () => {} } = {}) {
       });
     },
 
+    // Eltern sehen den Fortschritt ihrer Kinder (Issue #30; Tabelle eltern_kind gibt es seit Migration 001)
+    async verbinde(elternId, kindId) {
+      await pool.query('INSERT INTO eltern_kind (eltern_id, kind_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [elternId, kindId]);
+    },
+
+    async kinderVon(elternId) {
+      const { rows } = await pool.query(
+        `SELECT k.id, k.name FROM eltern_kind ek JOIN konto k ON k.id = ek.kind_id
+         WHERE ek.eltern_id = $1 ORDER BY k.name`, [elternId]);
+      return rows.map((r) => ({ id: Number(r.id), name: r.name }));
+    },
+
     // Die letzten Meldungen, neueste zuerst (Eltern-Seite, Issue #22)
     async verlauf(kontoId, anzahl) {
       const { rows } = await pool.query(

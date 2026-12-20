@@ -27,3 +27,24 @@ export function levelSummen(level) {
     stufen: level.length,
   };
 }
+
+// ---------- Fortschritt je Lernbereich (Issue #30) ----------
+
+// Pfeil zum Trend aus GET /api/eltern/kind/:id/fortschritt
+export function trendText(bereich) {
+  if (bereich.ohneFehler === null) return 'noch nicht gespielt';
+  const pfeil = { hoch: ' ↑', runter: ' ↓', gleich: ' →' }[bereich.trend] ?? '';
+  return `${bereich.ohneFehler} % ohne Fehler${pfeil}`;
+}
+
+// "heute", "gestern", "vor 3 Tagen", nach deutschen Kalendertagen (tag: 'YYYY-MM-DD')
+export function wannText(tag, heute) {
+  if (!tag) return 'noch nie';
+  const tage = Math.round((Date.parse(heute) - Date.parse(tag)) / 86400000);
+  if (tage <= 0) return 'heute';
+  if (tage === 1) return 'gestern';
+  return `vor ${tage} Tagen`;
+}
+
+// ★★☆ für die geschafften Stufen
+export const stufenSterne = (geschafft) => [1, 2, 3].map((s) => (geschafft.includes(s) ? '★' : '☆')).join('');

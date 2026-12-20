@@ -17,6 +17,10 @@
 //   'richtig' | 'fertig' -> Auftrag erledigt (ohne Zählen gleich beim Ablegen)
 //   'falsch' | 'hinweis' -> falsches Ding oder falsches Ziel, das Ding springt zurück
 // level.fertigGetippt() prüft bei Anzahl-Aufträgen die Zahl; falsch: alle abgelegten Dinge kommen zurück.
+//
+// Diktat im Baumhaus (Issue #73): level.tippe('h') statt antworte, Buchstabe für Buchstabe.
+//   'buchstabe' -> richtig, das Wort ist noch nicht fertig; 'richtig' | 'fertig' beim letzten Buchstaben
+//   'falsch' | 'hinweis' -> falscher Buchstabe; Fehler zählen wie beim Kachellegen für das ganze Wort
 import { passt } from '../aufgaben/auftraege.js';
 
 // Ab so vielen Fehlversuchen bei einer Aufgabe gibt es einen Hinweis
@@ -38,7 +42,7 @@ export class Level {
   neueAufgabe() {
     this.falschGewaehlt = new Set(); // falsche Antworten der aktuellen Aufgabe
     this.kachelFehler = 0;           // falsch angetippte Kacheln im aktuellen Wort
-    this.gelegt = [];                // Kacheln, die schon im Wort liegen (Nummern, in Reihenfolge)
+    this.gelegt = [];                // Kacheln, die schon im Wort liegen (Nummern, in Reihenfolge; beim Diktat die Buchstaben)
     this.abgelegt = [];              // Dinge, die beim Auftrag schon am Ziel liegen (Nummern)
     this.auftragFehler = 0;
   }
@@ -57,6 +61,7 @@ export class Level {
     const aufgabe = this.aufgabe;
     if (aufgabe.art === 'kacheln') return this.legeKachel(index);
     if (aufgabe.art === 'auftrag') throw new Error('Aufträge gehen mit lege(ding, ziel).');
+    if (aufgabe.art === 'diktat') throw new Error('Diktat geht mit tippe(buchstabe).');
     if (!Number.isInteger(index) || index < 0 || index >= aufgabe.antworten.length) {
       throw new Error('Ungültige Antwort: ' + index);
     }
@@ -79,6 +84,18 @@ export class Level {
       return this.kachelFehler === FEHLER_BIS_HINWEIS ? 'hinweis' : 'falsch';
     }
     this.gelegt.push(index);
+    return this.gelegt.length < aufgabe.buchstaben.length ? 'buchstabe' : this.geloest();
+  }
+
+  tippe(buchstabe) {
+    const aufgabe = this.aufgabe;
+    if (aufgabe?.art !== 'diktat') throw new Error('tippe() gibt es nur beim Diktat.');
+    if (typeof buchstabe !== 'string' || buchstabe.length !== 1) throw new Error('Ungültiger Buchstabe: ' + buchstabe);
+    if (buchstabe.toLowerCase() !== this.naechsterBuchstabe) {
+      this.kachelFehler++;
+      return this.kachelFehler === FEHLER_BIS_HINWEIS ? 'hinweis' : 'falsch';
+    }
+    this.gelegt.push(buchstabe.toLowerCase());
     return this.gelegt.length < aufgabe.buchstaben.length ? 'buchstabe' : this.geloest();
   }
 
@@ -112,16 +129,16 @@ export class Level {
     return aufgabe.dinge.map((d, i) => i).filter((i) => !this.abgelegt.includes(i) && passt(aufgabe.dinge[i], aufgabe.soll));
   }
 
-  // Der Buchstabe, der im Wort als Nächstes fehlt (nur bei Kachel-Aufgaben)
+  // Der Buchstabe, der im Wort als Nächstes fehlt (Kachel-Aufgaben und Diktat)
   get naechsterBuchstabe() {
     const aufgabe = this.aufgabe;
-    return aufgabe?.art === 'kacheln' ? aufgabe.buchstaben[this.gelegt.length] ?? null : null;
+    return aufgabe?.art === 'kacheln' || aufgabe?.art === 'diktat' ? aufgabe.buchstaben[this.gelegt.length] ?? null : null;
   }
 
   // Eine freie Kachel mit dem nächsten Buchstaben (für den Hinweis)
   get naechsteKachel() {
     const buchstabe = this.naechsterBuchstabe;
-    if (buchstabe === null) return -1;
+    if (buchstabe === null || this.aufgabe.art !== 'kacheln') return -1;
     return this.aufgabe.kacheln.findIndex((k, i) => k === buchstabe && !this.gelegt.includes(i));
   }
 

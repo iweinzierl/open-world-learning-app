@@ -22,6 +22,7 @@ const BEISPIELE = {
   lesen: { 1: 'Oma', 2: 'Haus', 3: 'Die Maus' },
   schreiben: { 1: 'H_se', 2: '_ose', 3: 'F i s c h' },
   auftrag: { 1: '🍄 ➜ 🧺', 2: '🍎🍎', 3: '🍁 ➜ 🦊' }, // Pilz-Höhle im Pilzwald (Issue #34)
+  diktat: { 1: '🔊 Hut', 2: '🔊 Maus', 3: '🔊 Ball' }, // Baumhaus im Pilzwald (Issue #73)
 };
 
 // Pause nach einer richtigen Antwort, bevor die nächste Aufgabe kommt
@@ -39,6 +40,13 @@ const TURM = [
   [kachel(31, 23), kachel(32, 23), kachel(33, 23)],
   [[STEINWAND, kachel(41, 1)], [STEINWAND, kachel(33, 2)], [STEINWAND, kachel(41, 1)]],
 ];
+// Das Baumhaus wie auf der Karte von Welt 2: Laubkrone, braunes Dach, Holzwand mit Tür
+const BAUMHAUS = [
+  [kachel(15, 9), kachel(15, 9), kachel(15, 9)],
+  [kachel(24, 21), kachel(25, 21), kachel(26, 21)],
+  [kachel(24, 23), kachel(25, 23), kachel(26, 23)],
+  [[HOLZWAND, kachel(42, 1)], [HOLZWAND, kachel(32, 0)], [HOLZWAND, kachel(42, 1)]],
+];
 const HOEHLE = [[kachel(54, 21), kachel(55, 21), kachel(56, 21)], [kachel(55, 22), kachel(36, 1), kachel(56, 22)]];
 
 // Jeder Dungeon sieht innen aus wie sein Gebäude auf der Karte
@@ -48,6 +56,17 @@ const HINTERGRUND = {
   schreiben: { farbe: 0xe4e0d6, wand: STEINWAND, bild: TURM },
   // Pilz-Höhle: bemooste Felsen wie auf der Karte von Welt 2, Waldboden unten (Issue #34)
   auftrag: { farbe: 0xe3ead6, wand: kachel(11, 11), bild: [[kachel(54, 20), kachel(55, 20), kachel(56, 20)], [kachel(55, 22), kachel(36, 1), kachel(56, 22)]] },
+  // Baumhaus: warmes Holz innen (Issue #73)
+  diktat: { farbe: 0xeedfc2, wand: HOLZWAND, bild: BAUMHAUS },
+};
+
+// Baumhaus (Issue #73): Bild und Hör-Knopf oben, Kästchen für das Wort, unten die Tastatur.
+// Die Tastatur steht etwas rechts, damit Lia und ihr Haustier unten links Platz haben.
+const DIKTAT = {
+  bildY: 80, bildGroesse: 36, hoerX: 34, // Hör-Knopf rechts neben dem Bild
+  wortY: 122, feld: 28, feldAbstand: 32, wortGroesse: 24,
+  hinweisY: 148,
+  tasteY: [172, 204, 236], taste: 36, tasteHoehe: 28, tasteAbstand: 40, tastaturMitteX: 214,
 };
 
 // Pilz-Höhle (Issue #34): Auftrag oben, Ziele in der Mitte, Dinge unten zum Ziehen
@@ -84,6 +103,7 @@ const SCHRIFT = 'Verdana, sans-serif';
 // Lob, Lia als Begleiterin und Hinweis mit Zwanzigerfeld nach 2 Fehlern (Issue #8).
 // Lese-Höhle mit farbigen Silben, Bildern als Antworten und Silbenbögen als Hinweis (Issue #17).
 // Vorlese-Knopf 🔊 und automatisches Vorlesen von Hinweisen und Lob (Issue #21).
+// Pilz-Höhle mit Ziehen (Issue #34), Baumhaus mit Buchstaben-Tastatur (Issue #73).
 export class DungeonSzene extends Phaser.Scene {
   constructor() {
     super('DungeonSzene');
@@ -355,7 +375,8 @@ export class DungeonSzene extends Phaser.Scene {
     this.leere();
     this.ansicht = 'aufgabe';
     // Die erste Aufgabe eines Levels wird von selbst vorgelesen, danach nur mit dem Knopf
-    if (this.level.nummer === 0) this.sageAutomatisch(ansage(this.level.aufgabe, INHALTE.vorlesen));
+    // (Im Baumhaus sagt zeigeDiktat das Wort bei jeder Aufgabe)
+    if (this.level.nummer === 0 && this.level.aufgabe.art !== 'diktat') this.sageAutomatisch(ansage(this.level.aufgabe, INHALTE.vorlesen));
     const { width } = this.scale;
     const mitte = width / 2;
     const level = this.level;
@@ -383,6 +404,7 @@ export class DungeonSzene extends Phaser.Scene {
 
     if (aufgabe.art === 'luecke') return this.zeigeLuecke(aufgabe);
     if (aufgabe.art === 'auftrag') return this.zeigeAuftrag(aufgabe);
+    if (aufgabe.art === 'diktat') return this.zeigeDiktat(aufgabe);
     if (aufgabe.art === 'kacheln') return this.zeigeKacheln(aufgabe);
 
     // Lese-Höhle: Wort oder Satz mit farbigen Silben, darunter drei Bilder zum Antippen
@@ -615,7 +637,7 @@ export class DungeonSzene extends Phaser.Scene {
   // Erster Fehler: freundlicher Satz in Orange
   zeigeErmutigung() {
     this.ermutigung?.destroy();
-    const y = this.spiel === 'auftrag' ? AUFTRAG.hinweisY : this.dungeon === 'schreiben' ? 156 : 136;
+    const y = this.spiel === 'auftrag' ? AUFTRAG.hinweisY : this.spiel === 'diktat' ? DIKTAT.hinweisY : this.dungeon === 'schreiben' ? 156 : 136;
     const satz = zufaellig(INHALTE.feedback.erster_fehler);
     this.sageAutomatisch({ text: satz });
     this.ermutigung = this.text(this.scale.width / 2, y, satz, 13, ORANGE);
@@ -629,6 +651,7 @@ export class DungeonSzene extends Phaser.Scene {
     this.sageAutomatisch(this.hinweisAnsage(aufgabe));
     if (aufgabe.art === 'kacheln') return this.zeigeKachelHinweis();
     if (aufgabe.art === 'auftrag') return this.zeigeAuftragsHinweis();
+    if (aufgabe.art === 'diktat') return this.zeigeDiktatHinweis();
     if (aufgabe.art === 'rechnen') this.zeigeZwanzigerfeld(aufgabe);
     else if (aufgabe.art === 'luecke') this.hinweisText = this.text(this.scale.width / 2, 156, INHALTE.feedback.hinweis_schreiben, 13, ORANGE);
     else this.zeigeSilbenboegen();
@@ -646,6 +669,7 @@ export class DungeonSzene extends Phaser.Scene {
     }
     if (aufgabe.art === 'luecke' || aufgabe.art === 'kacheln') return [{ text: feedback.hinweis_schreiben }];
     if (aufgabe.art === 'auftrag') return [{ text: feedback.hinweis_auftrag }, { text: aufgabe.text }];
+    if (aufgabe.art === 'diktat') return [{ text: feedback.hinweis_schreiben }, { text: aufgabe.wort, langsam: true }];
     return [{ text: feedback.hinweis_lesen }];
   }
 
@@ -719,6 +743,128 @@ export class DungeonSzene extends Phaser.Scene {
       teil.setAlpha(0);
       this.tweens.add({ targets: teil, alpha: ziel, duration: 250 });
     }
+  }
+
+  // ---------- Baumhaus: Hör zu und schreib (Issue #73) ----------
+
+  zeigeDiktat(aufgabe) {
+    const mitte = this.scale.width / 2;
+    const level = this.level;
+    // Das Wort ist die Aufgabe: es wird jedes Mal gesagt, auch wenn das automatische Vorlesen aus ist
+    const sageWort = () => this.vorleser.sage([{ text: aufgabe.wort, langsam: true }]);
+    if (level.nummer === 0) this.vorleser.sage(ansage(aufgabe, INHALTE.vorlesen));
+    else sageWort();
+
+    this.merke(this.add.text(mitte - 18, DIKTAT.bildY, aufgabe.bild, {
+      fontFamily: SCHRIFT, fontSize: DIKTAT.bildGroesse + 'px',
+    }).setOrigin(0.5));
+    const hoeren = this.merke(erzeugeKnopf(this, mitte + DIKTAT.hoerX, DIKTAT.bildY, 40, 34, '🔊', sageWort, {
+      schrift: 18, farben: FARBEN.aktion,
+    }));
+    hoeren.setVisible(this.vorleser.verfuegbar);
+
+    // Ein Kästchen je Buchstabe
+    const n = aufgabe.buchstaben.length;
+    this.diktatFelder = aufgabe.buchstaben.map((_, i) => {
+      const x = mitte + (i - (n - 1) / 2) * DIKTAT.feldAbstand;
+      this.merke(this.add.rectangle(x, DIKTAT.wortY, DIKTAT.feld, DIKTAT.feld * 1.25, 0xfffaf0).setStrokeStyle(2, 0x8a6a4a));
+      return { x, y: DIKTAT.wortY };
+    });
+    this.diktatHinweis = false;
+    this.blasserBuchstabe = null;
+    // Merken: nach dem letzten Buchstaben ist level.aufgabe schon das nächste Wort (oder null)
+    this.diktatAufgabe = aufgabe;
+
+    // Tastatur: das ABC ohne X und Y, in drei Reihen
+    const { taste, tasteHoehe, tasteAbstand, tastaturMitteX } = DIKTAT;
+    this.antwortKnoepfe = INHALTE.aufgaben.diktat.tastatur.flatMap((reihe, r) => reihe.map((b, i) => this.merke(erzeugeKnopf(
+      this, tastaturMitteX + (i - (reihe.length - 1) / 2) * tasteAbstand, DIKTAT.tasteY[r], taste, tasteHoehe, b,
+      (knopf) => this.tippeBuchstabe(b, knopf), { schrift: 20, schriftart: LESESCHRIFT },
+    ))));
+  }
+
+  // Buchstabe so, wie er im Wort steht: der erste groß (Nomen), die anderen klein
+  diktatZeichen(stelle) {
+    const b = this.diktatAufgabe.wort[stelle];
+    return stelle === 0 ? b.toUpperCase() : b.toLowerCase();
+  }
+
+  diktatText(stelle, farbe) {
+    const feld = this.diktatFelder[stelle];
+    return this.merke(this.add.text(feld.x, feld.y, this.diktatZeichen(stelle), {
+      fontFamily: LESESCHRIFT, fontSize: DIKTAT.wortGroesse + 'px', fontStyle: 'bold', color: farbe,
+    }).setOrigin(0.5).setDepth(6));
+  }
+
+  tippeBuchstabe(buchstabe, knopf) {
+    const level = this.level;
+    const aufgabe = level.aufgabe;
+    if (aufgabe?.art !== 'diktat' || aufgabe !== this.diktatAufgabe) return;
+    const stelle = level.gelegt.length;
+    const ergebnis = level.tippe(buchstabe);
+    if (ergebnis === 'falsch' || ergebnis === 'hinweis') {
+      // Der falsche Buchstabe erscheint kurz im Kästchen, wackelt und fällt heraus
+      const feld = this.diktatFelder[stelle];
+      const falsch = this.merke(this.add.text(feld.x, feld.y, stelle === 0 ? buchstabe.toUpperCase() : buchstabe, {
+        fontFamily: LESESCHRIFT, fontSize: DIKTAT.wortGroesse + 'px', fontStyle: 'bold', color: '#c0392b',
+      }).setOrigin(0.5).setDepth(7));
+      this.blasserBuchstabe?.setVisible(false);
+      this.tweens.add({
+        targets: falsch, x: feld.x + 3, duration: 50, yoyo: true, repeat: 3,
+        onComplete: () => this.tweens.add({
+          targets: falsch, y: feld.y + 34, angle: 40, alpha: 0, duration: 380, ease: 'Quad.easeIn',
+          onComplete: () => { falsch.destroy(); this.blasserBuchstabe?.setVisible(true); },
+        }),
+      });
+      const x = knopf.x;
+      this.tweens.add({ targets: knopf, x: x + 3, duration: 50, yoyo: true, repeat: 3, onComplete: () => knopf.setX(x) });
+      this.liaKopfSchief();
+      this.falschGetippt();
+      if (ergebnis === 'falsch') this.zeigeErmutigung();
+      else this.zeigeHinweis();
+      return;
+    }
+    // Richtig: der Buchstabe steht im Kästchen
+    klang().spiele('klick');
+    this.blasserBuchstabe?.destroy();
+    this.blasserBuchstabe = null;
+    const text = this.diktatText(stelle, '#3b2a1a').setScale(0.4);
+    this.tweens.add({ targets: text, scale: 1, duration: 160, ease: 'Back.easeOut' });
+    this.ermutigung?.destroy();
+    this.ermutigung = null;
+    if (ergebnis === 'buchstabe') {
+      if (this.diktatHinweis) this.zeigeBlassenBuchstaben();
+      return;
+    }
+    // Wort fertig: alle Buchstaben werden grün
+    for (const k of this.antwortKnoepfe) k.sperre();
+    this.hinweisText?.destroy();
+    const mitte = this.scale.width / 2;
+    this.time.delayedCall(180, () => {
+      this.diktatFelder.forEach((_, i) => this.diktatText(i, '#2e6b1f'));
+      this.zeigeLob(mitte, DIKTAT.wortY - 30, [{ text: aufgabe.wort }]);
+      this.sternenFunken(mitte, DIKTAT.wortY);
+      this.liaHuepft();
+      this.richtigGeloest(mitte, DIKTAT.wortY);
+      this.aktuellerPunkt.setFillStyle(0xf5b800);
+      this.tweens.add({ targets: this.aktuellerPunkt, scale: 1.5, duration: 150, yoyo: true });
+    });
+    this.time.delayedCall(180 + PAUSE_RICHTIG_MS + 300, () => (ergebnis === 'fertig' ? this.zeigeGeschafft() : this.zeigeAufgabe()));
+  }
+
+  // 2. Fehler: "Sprich das Wort langsam!", und der nächste richtige Buchstabe steht blass im Kästchen,
+  // bis das Wort fertig ist
+  zeigeDiktatHinweis() {
+    this.diktatHinweis = true;
+    this.hinweisText?.destroy();
+    this.hinweisText = this.text(this.scale.width / 2, DIKTAT.hinweisY, INHALTE.feedback.hinweis_schreiben, 13, ORANGE);
+    this.zeigeBlassenBuchstaben();
+  }
+
+  zeigeBlassenBuchstaben() {
+    this.blasserBuchstabe?.destroy();
+    const stelle = this.level.gelegt.length;
+    this.blasserBuchstabe = this.level.naechsterBuchstabe ? this.diktatText(stelle, '#9a8a78').setAlpha(0.45).setDepth(5) : null;
   }
 
   // ---------- Pilz-Höhle: Lies und tu es (Issue #34) ----------

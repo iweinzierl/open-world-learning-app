@@ -17,6 +17,11 @@ const BILDER = {
   haustiere: kacheln('assets/grafik/eigene/haustiere.png'),
 };
 const gruppen = new Set(kiosk.gruppen.map((g) => g.id));
+// Preisstufen (Issue #26): ganze Münzen, von klein nach groß steigend
+const stufen = Object.values(kiosk.preisstufen ?? {});
+pruefe(stufen.length >= 2, 'preisstufen fehlen');
+pruefe(stufen.every((p, i) => Number.isInteger(p) && p > 0 && p <= 500 && (i === 0 || p > stufen[i - 1])),
+  `Preisstufen müssen ganze Zahlen sein und steigen: ${stufen.join(', ')}`);
 const grafiken = new Set();
 const ids = new Set();
 for (const a of kiosk.artikel) {
@@ -36,7 +41,7 @@ for (const a of kiosk.artikel) {
   grafiken.add(schluessel);
   // Lias eigenes Oberteil zu verkaufen wäre seltsam
   pruefe(!(a.art in figur.ebenen) || JSON.stringify(figur.ebenen[a.art]) !== JSON.stringify(a.grafik), `${a.id}: trägt Lia schon`);
-  pruefe(Number.isInteger(a.preis) && a.preis > 0 && a.preis <= 500, `${a.id}: Preis ${a.preis}`);
+  pruefe(stufen.includes(a.preis), `${a.id}: Preis ${a.preis} ist keine der Preisstufen (${stufen.join(', ')})`);
   pruefe(Number.isInteger(a.grafik?.spalte) && Number.isInteger(a.grafik?.zeile), `${a.id}: Grafik fehlt`);
 }
 pruefe(kiosk.artikel.length >= 10 && kiosk.artikel.length <= 15, `10 bis 15 Artikel (Issue #24), es sind ${kiosk.artikel.length}`);
@@ -60,5 +65,9 @@ if (fehler.length) {
   console.error(`${fehler.length} Fehler in content/kiosk.json:`);
   for (const f of fehler) console.error('  - ' + f);
   process.exit(1);
+}
+// Jede Stufe wird genutzt, sonst ist sie überflüssig
+for (const [name, preis] of Object.entries(kiosk.preisstufen ?? {})) {
+  pruefe(kiosk.artikel.some((a) => a.preis === preis), `Preisstufe ${name} (${preis}) hat keinen Artikel`);
 }
 console.log(`Kiosk: ${kiosk.artikel.length} Artikel, alles in Ordnung.`);

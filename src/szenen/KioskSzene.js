@@ -146,6 +146,10 @@ export class KioskSzene extends Phaser.Scene {
           fontFamily: SCHRIFT, fontSize: '11px', fontStyle: 'bold', color: DUNKEL,
         }).setOrigin(0, 0.5);
         const muenze = this.add.image(-5, 15, MUENZ_TEXTUR).setScale(1);
+        // Münze und Preis zusammen mittig, auch bei dreistelligen Preisen (Issue #26)
+        const breite = muenze.displayWidth + 2 + preis.width;
+        muenze.setX(-breite / 2 + muenze.displayWidth / 2);
+        preis.setX(muenze.x + muenze.displayWidth / 2 + 2);
         karte.add([muenze, preis]);
       }
       this.karten.set(a.id, karte);

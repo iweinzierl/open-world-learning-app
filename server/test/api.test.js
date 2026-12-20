@@ -135,26 +135,26 @@ for (const a of speicherArten()) {
     test('Kiosk: kaufen zieht den Preis vom Server ab, zweimal kostet nichts, zu wenig gibt 409 (Issue #23)', async () => {
       await mitServer({}, async (app) => {
         const kauf = (artikel) => app.inject({ method: 'POST', url: '/api/kauf', payload: { artikel } });
-        // 3 Level = 21 Münzen
-        for (const sterne of [1, 2, 3]) await melde(app, `welt-1/lesen/${sterne}`, meldung());
+        // 5 Level mit 3 Sternen = 40 Münzen
+        for (let i = 0; i < 5; i++) await melde(app, 'welt-1/lesen/3', meldung());
         assert.deepEqual((await app.inject('/api/spielstand')).json().inventar, []);
 
-        const zuTeuer = await kauf('hut-gruen'); // 30
+        const zuTeuer = await kauf('hut-gruen'); // 100
         assert.equal(zuTeuer.statusCode, 409);
         assert.equal(zuTeuer.json().fehler, 'zu-wenig');
-        assert.equal(zuTeuer.json().muenzen, 21);
+        assert.equal(zuTeuer.json().muenzen, 40);
 
-        const r = await kauf('hut-orange'); // 15
+        const r = await kauf('hut-orange'); // 40
         assert.equal(r.statusCode, 200, r.body);
-        assert.deepEqual(r.json(), { gekauft: true, muenzen: 6, inventar: ['hut-orange'] });
+        assert.deepEqual(r.json(), { gekauft: true, muenzen: 0, inventar: ['hut-orange'] });
         const nochmal = await kauf('hut-orange');
-        assert.deepEqual(nochmal.json(), { gekauft: false, muenzen: 6, inventar: ['hut-orange'] });
+        assert.deepEqual(nochmal.json(), { gekauft: false, muenzen: 0, inventar: ['hut-orange'] });
 
         const stand = (await app.inject('/api/spielstand')).json();
-        assert.equal(stand.muenzen, 6);
+        assert.equal(stand.muenzen, 0);
         assert.deepEqual(stand.inventar, ['hut-orange']);
         // Weiterspielen zählt wieder hoch
-        assert.equal((await melde(app, 'welt-1/rechnen/1', meldung())).json().muenzen, 12);
+        assert.equal((await melde(app, 'welt-1/rechnen/1', meldung())).json().muenzen, 6);
       });
     });
 
@@ -173,7 +173,7 @@ for (const a of speicherArten()) {
         const setze = (payload, wer = client) => wer.inject({ method: 'PUT', url: '/api/aussehen', payload });
         const ohne = { hut: null, oberteil: null, haustier: null };
         assert.deepEqual((await client.inject('/api/spielstand')).json().aussehen, ohne);
-        for (const sterne of [1, 2, 3]) await melde(client, `welt-1/lesen/${sterne}`, meldung()); // 21
+        for (let i = 0; i < 5; i++) await melde(client, 'welt-1/lesen/3', meldung()); // 40
         await client.inject({ method: 'POST', url: '/api/kauf', payload: { artikel: 'hut-orange' } });
 
         // Nicht gekauft: 409, nichts ändert sich

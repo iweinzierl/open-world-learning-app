@@ -5,7 +5,7 @@ import { erzeugeFigur, setzeEbene, figurenBild, FIGUREN_TEXTUR } from '../figur.
 import { erzeugeMuenzzaehler, MUENZ_TEXTUR } from '../ui/muenzzaehler.js';
 import { vorleser, automatischAn } from '../ui/vorlesen.js';
 
-// Der Kiosk (Issue #23): Artikel ansehen, an Lia anprobieren und mit Münzen kaufen.
+// Der Kiosk (Issue #23): Artikel ansehen, an Lia anprobieren und mit Münzen kaufen. Reiter je Gruppe (Issue #24).
 // Kaufen ist ein zweiter Schritt (erst antippen und anprobieren, dann "Kaufen"), damit nichts aus Versehen passiert.
 // Mit Server geht Kaufen nur online; ohne Verbindung hat der Kiosk zu (Ingos Wahl).
 
@@ -14,11 +14,13 @@ const DUNKEL = '#3b2a1a';
 const ORANGE = '#d9730d';
 const GRUEN = '#2e6b1f';
 
+// Reiter oben, darunter das Regal mit höchstens 2 Reihen à 4 Karten (Issue #24)
 const LAGE = {
-  karteY: 98, karteBreite: 64, karteHoehe: 72, karteAbstand: 72, karteMitte: 212,
-  nameY: 150, knopfY: 190, balkenY: 198,
-  liaX: 50, liaY: 188, verkaeuferinX: 352, verkaeuferinY: 196,
-  thekeY: 214, kasseX: 322,
+  reiterY: 72, reiterBreite: 70, reiterAbstand: 76,
+  karteY: 108, karteBreite: 52, karteHoehe: 46, karteAbstand: 58, reihenAbstand: 50, proReihe: 4, karteMitte: 212,
+  nameY: 190, knopfY: 213, balkenY: 216,
+  liaX: 50, liaY: 194, tierX: 92, verkaeuferinX: 352, verkaeuferinY: 212,
+  thekeY: 230, kasseX: 322,
 };
 
 export class KioskSzene extends Phaser.Scene {
@@ -32,6 +34,7 @@ export class KioskSzene extends Phaser.Scene {
     this.kiosk = INHALTE.kiosk;
     this.spielstand = this.registry.get('spielstand');
     this.gewaehlt = null;
+    this.gruppe = this.kiosk.gruppen[0].id;
     this.detail = [];
     this.geschlossen = false;
 
@@ -48,6 +51,7 @@ export class KioskSzene extends Phaser.Scene {
     this.verkaeuferin = erzeugeFigur(this, LAGE.verkaeuferinX, LAGE.verkaeuferinY, verkaeuferin).setScale(3).setDepth(4);
 
     this.erzeugeVorleseKnopf();
+    this.zeigeReiter();
     this.zeigeRegal();
     this.sageAutomatisch(this.kiosk.texte.begruessung);
 
@@ -61,6 +65,30 @@ export class KioskSzene extends Phaser.Scene {
         this.zeigeDetail();
       });
     }
+  }
+
+  // ---------- Reiter: Hüte, Kleidung, Tiere ----------
+
+  zeigeReiter() {
+    for (const teil of this.reiter ?? []) teil.destroy();
+    const gruppen = this.kiosk.gruppen;
+    this.reiter = gruppen.map((g, i) => {
+      const x = LAGE.karteMitte + (i - (gruppen.length - 1) / 2) * LAGE.reiterAbstand;
+      return erzeugeKnopf(this, x, LAGE.reiterY, LAGE.reiterBreite, 22, `${g.zeichen} ${g.name}`, () => this.waehleGruppe(g), {
+        schrift: 11, farben: g.id === this.gruppe ? FARBEN.aktion : FARBEN.normal, radius: 6,
+      }).setDepth(9);
+    });
+  }
+
+  waehleGruppe(gruppe) {
+    if (gruppe.id === this.gruppe) return;
+    this.gruppe = gruppe.id;
+    this.gewaehlt = null;
+    this.probiereAn(null);
+    this.zeigeReiter();
+    this.zeigeRegal();
+    this.zeigeDetail();
+    this.sageAutomatisch(gruppe.name);
   }
 
   // ---------- Laden ----------
@@ -92,23 +120,29 @@ export class KioskSzene extends Phaser.Scene {
     for (const teil of this.regal ?? []) teil.destroy();
     this.regal = [];
     this.karten = new Map();
-    const artikel = this.kiosk.artikel;
+    const artikel = this.kiosk.artikel.filter((a) => a.gruppe === this.gruppe);
     artikel.forEach((a, i) => {
-      const x = LAGE.karteMitte + (i - (artikel.length - 1) / 2) * LAGE.karteAbstand;
-      const karte = erzeugeKnopf(this, x, LAGE.karteY, LAGE.karteBreite, LAGE.karteHoehe, '', () => this.waehle(a), {
+      // Volle Reihen zu 4, die letzte Reihe mittig
+      const reihe = Math.floor(i / LAGE.proReihe);
+      const inReihe = Math.min(LAGE.proReihe, artikel.length - reihe * LAGE.proReihe);
+      const spalte = i % LAGE.proReihe;
+      const x = LAGE.karteMitte + (spalte - (inReihe - 1) / 2) * LAGE.karteAbstand;
+      const y = LAGE.karteY + reihe * LAGE.reihenAbstand;
+      const karte = erzeugeKnopf(this, x, y, LAGE.karteBreite, LAGE.karteHoehe, '', () => this.waehle(a), {
         farben: a.id === this.gewaehlt?.id ? FARBEN.aktion : FARBEN.normal,
       });
-      const bild = this.add.image(0, 4, FIGUREN_TEXTUR, figurenBild(this, INHALTE.figur, a.grafik)).setScale(3);
-      karte.add(bild);
+      // Hüte sitzen oben in ihrer Kachel, Tiere füllen sie ganz: so stehen alle mittig über dem Preis
+      const versatz = { hut: 12, haustier: -6 }[a.art] ?? -8;
+      karte.add(this.artikelBild(a, 0, versatz).setScale(a.art === 'haustier' ? 2 : 2.5));
       if (this.spielstand.hat(a.id)) {
-        const haken = this.add.circle(24, -28, 9, 0x8fd16a).setStrokeStyle(1.5, 0x3e7d2a);
-        const zeichen = this.add.text(24, -28, '✓', { fontFamily: SCHRIFT, fontSize: '12px', fontStyle: 'bold', color: '#1f3d14' }).setOrigin(0.5);
+        const haken = this.add.circle(19, -16, 7, 0x8fd16a).setStrokeStyle(1.5, 0x3e7d2a);
+        const zeichen = this.add.text(19, -16, '✓', { fontFamily: SCHRIFT, fontSize: '10px', fontStyle: 'bold', color: '#1f3d14' }).setOrigin(0.5);
         karte.add([haken, zeichen]);
       } else {
-        const preis = this.add.text(4, 22, String(a.preis), {
-          fontFamily: SCHRIFT, fontSize: '14px', fontStyle: 'bold', color: DUNKEL,
+        const preis = this.add.text(3, 15, String(a.preis), {
+          fontFamily: SCHRIFT, fontSize: '11px', fontStyle: 'bold', color: DUNKEL,
         }).setOrigin(0, 0.5);
-        const muenze = this.add.image(-6, 22, MUENZ_TEXTUR).setScale(1.2);
+        const muenze = this.add.image(-5, 15, MUENZ_TEXTUR).setScale(1);
         karte.add([muenze, preis]);
       }
       this.karten.set(a.id, karte);
@@ -116,10 +150,30 @@ export class KioskSzene extends Phaser.Scene {
     });
   }
 
+  // Bild eines Artikels: Haustiere aus dem eigenen Bild, alles andere aus dem Figuren-Spritesheet
+  artikelBild(artikel, x, y) {
+    if (artikel.art === 'haustier') return this.add.image(x, y, 'haustiere', artikel.grafik.spalte);
+    return this.add.image(x, y, FIGUREN_TEXTUR, figurenBild(this, INHALTE.figur, artikel.grafik));
+  }
+
+  // Anprobieren: Lia trägt nur den gewählten Artikel; ein Haustier sitzt neben ihr. null = wie immer.
+  probiereAn(artikel) {
+    const figur = INHALTE.figur;
+    for (const ebene of ['hut', 'oberteil']) setzeEbene(this, this.lia, figur, ebene, figur.ebenen[ebene]);
+    this.haustier?.destroy();
+    this.haustier = null;
+    if (!artikel) return;
+    if (artikel.art === 'haustier') {
+      this.haustier = this.artikelBild(artikel, LAGE.tierX, LAGE.liaY + 16).setOrigin(0.5, 1).setScale(3).setDepth(12);
+      this.tweens.add({ targets: this.haustier, angle: { from: -5, to: 5 }, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    } else {
+      setzeEbene(this, this.lia, figur, artikel.art, artikel.grafik);
+    }
+  }
+
   waehle(artikel) {
     this.gewaehlt = artikel;
-    // Anprobieren: Lia trägt den Artikel, solange er ausgewählt ist
-    setzeEbene(this, this.lia, INHALTE.figur, artikel.art, artikel.grafik);
+    this.probiereAn(artikel);
     this.tweens.add({ targets: this.lia, y: LAGE.liaY - 6, duration: 120, yoyo: true });
     this.zeigeRegal();
     this.zeigeDetail();
@@ -151,28 +205,28 @@ export class KioskSzene extends Phaser.Scene {
       wordWrap: { width: 210 },
     }).setOrigin(0.5).setDepth(8));
 
-    text(LAGE.nameY, a.name, 16);
+    text(LAGE.nameY, a.name, 14);
     if (this.spielstand.hat(a.id)) {
-      text(LAGE.knopfY - 8, t.gehoert_dir + ' ✓', 16, GRUEN);
+      text(LAGE.knopfY, t.gehoert_dir + ' ✓', 14, GRUEN);
       return;
     }
     if (this.geschlossen) {
-      text(LAGE.knopfY - 8, t.zu, 11, ORANGE);
+      text(LAGE.knopfY, t.zu, 10, ORANGE);
       return;
     }
     const fehlt = a.preis - this.spielstand.muenzen;
     if (fehlt > 0) {
       // Spar-Balken: so viel hat sie schon
-      text(LAGE.knopfY - 14, t.noch.replace('{anzahl}', fehlt), 14, ORANGE);
-      const breite = 140;
+      text(LAGE.knopfY - 6, t.noch.replace('{anzahl}', fehlt), 11, ORANGE);
+      const breite = 120;
       const anteil = Math.max(0, this.spielstand.muenzen) / a.preis;
-      this.merke(this.add.rectangle(mitte, LAGE.balkenY, breite, 12, 0xfff6dc).setStrokeStyle(1.5, 0x8a5a00).setDepth(8));
-      this.merke(this.add.rectangle(mitte - breite / 2 + 1, LAGE.balkenY, (breite - 2) * anteil, 10, 0xf5b800).setOrigin(0, 0.5).setDepth(8));
-      text(LAGE.balkenY + 0.5, `${this.spielstand.muenzen} von ${a.preis}`, 9);
+      this.merke(this.add.rectangle(mitte, LAGE.balkenY + 4, breite, 10, 0xfff6dc).setStrokeStyle(1.5, 0x8a5a00).setDepth(8));
+      this.merke(this.add.rectangle(mitte - breite / 2 + 1, LAGE.balkenY + 4, (breite - 2) * anteil, 8, 0xf5b800).setOrigin(0, 0.5).setDepth(8));
+      text(LAGE.balkenY + 4.5, `${this.spielstand.muenzen} von ${a.preis}`, 7);
       return;
     }
-    this.kaufKnopf = this.merke(erzeugeKnopf(this, mitte, LAGE.knopfY, 130, 34, t.kaufen, (knopf) => this.kaufe(a, knopf), {
-      schrift: 18, farben: FARBEN.richtig,
+    this.kaufKnopf = this.merke(erzeugeKnopf(this, mitte, LAGE.knopfY, 110, 26, t.kaufen, (knopf) => this.kaufe(a, knopf), {
+      schrift: 15, farben: FARBEN.richtig,
     }).setDepth(8));
     this.tweens.add({ targets: this.kaufKnopf, scale: 1.06, duration: 450, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
   }

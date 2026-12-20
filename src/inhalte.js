@@ -11,6 +11,7 @@ import schreiben from '../content/aufgaben/schreiben.json';
 import rechnen from '../content/aufgaben/rechnen.json';
 import figurenBild from '../assets/grafik/kenney-roguelike-characters/roguelikeChar_transparent.png';
 import weltBild from '../assets/grafik/kenney-roguelike-base/roguelikeSheet_transparent.png';
+import haustiereBild from '../assets/grafik/eigene/haustiere.png';
 
 export const INHALTE = {
   figur,
@@ -24,4 +25,5 @@ export const INHALTE = {
 export const BILDER = {
   figuren: figurenBild,
   welt: weltBild,
+  haustiere: haustiereBild, // selbst gezeichnet, tools/grafik/zeichne-haustiere.py (Issue #24)
 };

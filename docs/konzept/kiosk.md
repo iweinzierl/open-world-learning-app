@@ -23,8 +23,22 @@ Zwei Schritte (anprobieren, dann kaufen), damit sie nichts aus Versehen kauft. I
 - Zweimal kaufen kostet nichts; zwei Tablets gleichzeitig können dieselben Münzen nicht zweimal ausgeben.
 - „Nie abziehen“ (Issue #9) gilt weiter für Fehler im Dungeon. Abgezogen wird nur, was sie selbst ausgibt.
 
+## Artikel (Issue #24)
+
+14 Artikel in drei Reitern (🎩 Hüte, 👕 Kleidung, 🐾 Tiere), Ingos OK vom 2026-12-20:
+
+- Hüte (7): Oranger, Türkiser, Lila und Grüner Hut, Lila und Türkises Stirnband, Hörnerhelm
+- Kleidung (4): Grünes Hemd, Türkiser Pulli, Ritterrüstung, Schwarzes Hemd (ersetzen Lias Oberteil)
+- Haustiere (3): Katze, Hund, Hase; beim Anprobieren sitzen sie neben Lia
+
+![Hüte](kiosk-huete.png)
+![Haustiere](kiosk-tiere.png)
+
+Hüte und Kleidung kommen aus dem Kenney-Paket. Die Haustiere sind selbst gezeichnet (16×16 Pixel):
+`python3 tools/grafik/zeichne-haustiere.py` schreibt `assets/grafik/eigene/haustiere.png`. Ein neues Tier: Zeilen in `TIERE` ergänzen, Skript laufen lassen, Artikel in `content/kiosk.json` mit `"grafik": { "bild": "haustiere", "spalte": N, "zeile": 0 }`.
+
 ## Inhalte
 
-`content/kiosk.json`: Artikel (Id, Name, Art = Ebene der Figur, Grafik im Figuren-Spritesheet, Preis), Texte und die Verkäuferin.
-Für den Anfang 3 Hüte mit Platzhalter-Preisen. Mehr Artikel kommen mit #24, Preise mit #26, Tragen auf der Karte und Inventar mit #25.
-Prüfung: `node tools/kiosk/pruefe-kiosk.mjs` (Teil von `npm test`).
+`content/kiosk.json`: Gruppen (Reiter), Artikel (Id, Name, Gruppe, Art = Ebene der Figur oder `haustier`, Grafik, Preis), Texte und die Verkäuferin.
+Preise sind Platzhalter bis #26. Tragen auf der Karte, Inventar und das Haustier, das Lia folgt, kommen mit #25.
+Prüfung: `node tools/kiosk/pruefe-kiosk.mjs` (Teil von `npm test`): 10 bis 15 Artikel, jede Gruppe 1 bis 8, Grafik liegt im Bild und ist nicht doppelt, keine X und Y.

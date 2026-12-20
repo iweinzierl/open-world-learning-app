@@ -22,6 +22,7 @@ export class LadeSzene extends Phaser.Scene {
       frameWidth: figur.kachel, frameHeight: figur.kachel, spacing: figur.abstand,
     });
     this.load.image('welt-kacheln', BILDER.welt);
+    this.load.spritesheet('haustiere', BILDER.haustiere, { frameWidth: 16, frameHeight: 16, spacing: 1 });
     // Dieselben Kacheln einzeln, für Bilder außerhalb der Karte (z. B. im Dungeon)
     this.load.spritesheet('welt-einzeln', BILDER.welt, { frameWidth: 16, frameHeight: 16, spacing: 1 });
     for (const [id, { karte }] of Object.entries(INHALTE.welten)) {

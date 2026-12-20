@@ -333,12 +333,15 @@ export class DungeonSzene extends Phaser.Scene {
   }
 
   antworte(index, knopf) {
-    if (this.level.aufgabe.art === 'kacheln') return this.legeKachel(index, knopf);
+    // Merken, bevor das Level weiterspringt: danach ist level.aufgabe schon die nächste
+    // Aufgabe oder nach der letzten null (dann ging es nicht mehr weiter zu "Geschafft!")
+    const aufgabe = this.level.aufgabe;
+    if (aufgabe.art === 'kacheln') return this.legeKachel(index, knopf);
     const ergebnis = this.level.antworte(index);
     if (ergebnis === 'schon-gewaehlt') return;
     if (ergebnis === 'falsch' || ergebnis === 'hinweis') {
       knopf.sperre();
-      const istBild = this.level.aufgabe.art !== 'rechnen';
+      const istBild = aufgabe.art !== 'rechnen';
       this.tweens.add({
         targets: knopf, x: knopf.x + 4, duration: 50, yoyo: true, repeat: 3,
         onComplete: () => {
@@ -363,7 +366,7 @@ export class DungeonSzene extends Phaser.Scene {
     knopf.setFarben(FARBEN.richtig);
     this.ermutigung?.destroy();
     this.hinweisText?.destroy();
-    this.zeigeLob(knopf.x, knopf.y - 42, loesungsAnsage(this.level.aufgabe));
+    this.zeigeLob(knopf.x, knopf.y - 42, loesungsAnsage(aufgabe));
     this.sternenFunken(knopf.x, knopf.y);
     this.liaHuepft();
     this.aktuellerPunkt.setFillStyle(0xf5b800);

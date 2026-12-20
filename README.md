@@ -145,7 +145,7 @@ Ziel: Neue Herausforderung, wenn Welt 1 zu leicht wird. Seit dem 20.12.2026 blei
 - [x] Neue Karte mit eigenem Thema: Pilzwald, ein Herbstwald ([Karte](docs/konzept/karte-welt-2.md))
 - [x] Pilz-Höhle: Lies und tu es, Aufträge lesen und Dinge ziehen ([Pilz-Höhle](docs/konzept/dungeon-pilz-hoehle.md))
 - [x] Baumhaus: Hör zu und schreib, Wörter frei schreiben auf einer Buchstaben-Tastatur
-- [ ] Biber-Damm: Zahlenmauern bis 20
+- [x] Biber-Damm: Zahlenmauern bis 20
 - [ ] Neue Kiosk-Artikel
 
 Ergebnis: Zwei Welten, Fortschritt zwischen ihnen bleibt erhalten.

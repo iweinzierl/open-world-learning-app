@@ -27,6 +27,8 @@ export function ansage(aufgabe, texte) {
       return [{ text: texte.schreiben_luecke }, { text: aufgabe.wort, langsam: true }];
     case 'kacheln':
       return [{ text: texte.schreiben_kacheln }, { text: aufgabe.loesung, langsam: true }];
+    case 'mauer':
+      return [{ text: texte.rechnen_mauer }];
     case 'diktat':
       return [{ text: texte.schreiben_diktat }, { text: aufgabe.wort, langsam: true }];
     case 'wort-bild':

@@ -23,6 +23,7 @@ const BEISPIELE = {
   schreiben: { 1: 'H_se', 2: '_ose', 3: 'F i s c h' },
   auftrag: { 1: '🍄 ➜ 🧺', 2: '🍎🍎', 3: '🍁 ➜ 🦊' }, // Pilz-Höhle im Pilzwald (Issue #34)
   diktat: { 1: '🔊 Hut', 2: '🔊 Maus', 3: '🔊 Ball' }, // Baumhaus im Pilzwald (Issue #73)
+  mauer: { 1: '🧱 bis 10', 2: '🧱 bis 20', 3: '🧱 über 10' }, // Biber-Damm im Pilzwald (Issue #74)
 };
 
 // Pause nach einer richtigen Antwort, bevor die nächste Aufgabe kommt
@@ -47,6 +48,11 @@ const BAUMHAUS = [
   [kachel(24, 23), kachel(25, 23), kachel(26, 23)],
   [[HOLZWAND, kachel(42, 1)], [HOLZWAND, kachel(32, 0)], [HOLZWAND, kachel(42, 1)]],
 ];
+// Die Biberhütte wie auf der Karte von Welt 2
+const BIBERHUETTE = [
+  [kachel(24, 23), kachel(25, 23), kachel(26, 23)],
+  [[HOLZWAND, kachel(42, 1)], [HOLZWAND, kachel(32, 0)], [HOLZWAND, kachel(42, 1)]],
+];
 const HOEHLE = [[kachel(54, 21), kachel(55, 21), kachel(56, 21)], [kachel(55, 22), kachel(36, 1), kachel(56, 22)]];
 
 // Jeder Dungeon sieht innen aus wie sein Gebäude auf der Karte
@@ -58,6 +64,16 @@ const HINTERGRUND = {
   auftrag: { farbe: 0xe3ead6, wand: kachel(11, 11), bild: [[kachel(54, 20), kachel(55, 20), kachel(56, 20)], [kachel(55, 22), kachel(36, 1), kachel(56, 22)]] },
   // Baumhaus: warmes Holz innen (Issue #73)
   diktat: { farbe: 0xeedfc2, wand: HOLZWAND, bild: BAUMHAUS },
+  // Biber-Damm: Wasserblau, unten Steine im Fluss (Issue #74)
+  mauer: { farbe: 0xdcebea, wand: kachel(55, 21), bild: BIBERHUETTE },
+};
+
+// Biber-Damm (Issue #74): Mauer links, Hinweis rechts daneben, Holzstücke unten
+const MAUER = {
+  mitteX: 140, reiheY: [148, 116, 84], stein: 50, steinHoehe: 28, steinAbstand: 54, schrift: 18,
+  hinweisX: 300, wegY: 76, feldOben: 100, hinweisY: 136,
+  ermutigungY: 172,
+  holzY: 210, holzBreite: 44, holzHoehe: 30, holzAbstand: 54, holzMitteX: 214,
 };
 
 // Baumhaus (Issue #73): Bild und Hör-Knopf oben, Kästchen für das Wort, unten die Tastatur.
@@ -103,7 +119,7 @@ const SCHRIFT = 'Verdana, sans-serif';
 // Lob, Lia als Begleiterin und Hinweis mit Zwanzigerfeld nach 2 Fehlern (Issue #8).
 // Lese-Höhle mit farbigen Silben, Bildern als Antworten und Silbenbögen als Hinweis (Issue #17).
 // Vorlese-Knopf 🔊 und automatisches Vorlesen von Hinweisen und Lob (Issue #21).
-// Pilz-Höhle mit Ziehen (Issue #34), Baumhaus mit Buchstaben-Tastatur (Issue #73).
+// Pilz-Höhle mit Ziehen (Issue #34), Baumhaus mit Buchstaben-Tastatur (Issue #73), Biber-Damm mit Zahlenmauern (Issue #74).
 export class DungeonSzene extends Phaser.Scene {
   constructor() {
     super('DungeonSzene');
@@ -405,6 +421,7 @@ export class DungeonSzene extends Phaser.Scene {
     if (aufgabe.art === 'luecke') return this.zeigeLuecke(aufgabe);
     if (aufgabe.art === 'auftrag') return this.zeigeAuftrag(aufgabe);
     if (aufgabe.art === 'diktat') return this.zeigeDiktat(aufgabe);
+    if (aufgabe.art === 'mauer') return this.zeigeMauer(aufgabe);
     if (aufgabe.art === 'kacheln') return this.zeigeKacheln(aufgabe);
 
     // Lese-Höhle: Wort oder Satz mit farbigen Silben, darunter drei Bilder zum Antippen
@@ -637,7 +654,7 @@ export class DungeonSzene extends Phaser.Scene {
   // Erster Fehler: freundlicher Satz in Orange
   zeigeErmutigung() {
     this.ermutigung?.destroy();
-    const y = this.spiel === 'auftrag' ? AUFTRAG.hinweisY : this.spiel === 'diktat' ? DIKTAT.hinweisY : this.dungeon === 'schreiben' ? 156 : 136;
+    const y = this.spiel === 'auftrag' ? AUFTRAG.hinweisY : this.spiel === 'mauer' ? MAUER.ermutigungY : this.spiel === 'diktat' ? DIKTAT.hinweisY : this.dungeon === 'schreiben' ? 156 : 136;
     const satz = zufaellig(INHALTE.feedback.erster_fehler);
     this.sageAutomatisch({ text: satz });
     this.ermutigung = this.text(this.scale.width / 2, y, satz, 13, ORANGE);
@@ -652,6 +669,7 @@ export class DungeonSzene extends Phaser.Scene {
     if (aufgabe.art === 'kacheln') return this.zeigeKachelHinweis();
     if (aufgabe.art === 'auftrag') return this.zeigeAuftragsHinweis();
     if (aufgabe.art === 'diktat') return this.zeigeDiktatHinweis();
+    if (aufgabe.art === 'mauer') return this.zeigeMauerHinweis();
     if (aufgabe.art === 'rechnen') this.zeigeZwanzigerfeld(aufgabe);
     else if (aufgabe.art === 'luecke') this.hinweisText = this.text(this.scale.width / 2, 156, INHALTE.feedback.hinweis_schreiben, 13, ORANGE);
     else this.zeigeSilbenboegen();
@@ -670,6 +688,10 @@ export class DungeonSzene extends Phaser.Scene {
     if (aufgabe.art === 'luecke' || aufgabe.art === 'kacheln') return [{ text: feedback.hinweis_schreiben }];
     if (aufgabe.art === 'auftrag') return [{ text: feedback.hinweis_auftrag }, { text: aufgabe.text }];
     if (aufgabe.art === 'diktat') return [{ text: feedback.hinweis_schreiben }, { text: aufgabe.wort, langsam: true }];
+    if (aufgabe.art === 'mauer') {
+      const weg = this.level.rechenweg;
+      return [{ text: feedback.hinweis_mauer }, ...(weg ? [{ text: sprechbar(weg.text.replace('?', '_')) }] : [])];
+    }
     return [{ text: feedback.hinweis_lesen }];
   }
 
@@ -717,11 +739,15 @@ export class DungeonSzene extends Phaser.Scene {
     const weg = this.level.sterne === 3 ? zehnerWeg(aufgabe.a, aufgabe.b, aufgabe.op) : null;
     const feld = zwanzigerfeld(aufgabe.a, aufgabe.b, aufgabe.op, { zehnerWeg: Boolean(weg) });
     if (weg) this.hinweisText = this.text(mitte, 142, `Erst bis 10: ${weg.text}`, 13, ORANGE);
+    this.zeichnePunktefeld(mitte, weg ? 114 : 120, feld);
+  }
+
+  // Die 20 Punkte in zwei Reihen mit Rahmen, sanft eingeblendet; gibt alle Teile zurück
+  zeichnePunktefeld(mitte, oben, feld) {
     const abstand = 11;
     const luecke = 4; // zwischen dem 5. und 6. Punkt, wie im Heft
     const breite = 9 * abstand + luecke;
     const links = mitte - breite / 2;
-    const oben = weg ? 114 : 120;
     const rahmen = this.merke(this.add.rectangle(mitte, oben + abstand / 2, breite + 14, 2 * abstand + 10, 0xffffff)
       .setStrokeStyle(1.5, 0x6b4a2b));
     const punkte = feld.map((art, i) => {
@@ -743,6 +769,128 @@ export class DungeonSzene extends Phaser.Scene {
       teil.setAlpha(0);
       this.tweens.add({ targets: teil, alpha: ziel, duration: 250 });
     }
+    return [rahmen, ...punkte];
+  }
+
+  // ---------- Biber-Damm: Zahlenmauern (Issue #74) ----------
+
+  steinLage(i) {
+    const { mitteX, reiheY, steinAbstand } = MAUER;
+    if (i < 3) return { x: mitteX + (i - 1) * steinAbstand, y: reiheY[0] };
+    if (i < 5) return { x: mitteX + (i === 3 ? -0.5 : 0.5) * steinAbstand, y: reiheY[1] };
+    return { x: mitteX, y: reiheY[2] };
+  }
+
+  zeigeMauer(aufgabe) {
+    this.mauerAufgabe = aufgabe;
+    this.mauerHinweis = false;
+    this.mauerHinweisTeile = [];
+    // Steine: volle mit Zahl, leere hell mit gestricheltem Rand
+    this.mauerSteine = [0, 1, 2, 3, 4, 5].map((i) => {
+      const { x, y } = this.steinLage(i);
+      const leer = aufgabe.leer.includes(i);
+      const stein = this.merke(this.add.rectangle(x, y, MAUER.stein, MAUER.steinHoehe, leer ? 0xfffaf0 : 0xb7a99a)
+        .setStrokeStyle(2, leer ? 0xa08a6a : 0x6b5a4a));
+      if (!leer) {
+        this.merke(this.add.text(x, y, String(aufgabe.werte[i]), {
+          fontFamily: SCHRIFT, fontSize: MAUER.schrift + 'px', fontStyle: 'bold', color: '#2b2118',
+        }).setOrigin(0.5));
+      }
+      return { stein, x, y, leer };
+    });
+
+    // Holzstücke zum Ziehen
+    const n = aufgabe.holz.length;
+    this.mauerHolz = aufgabe.holz.map((zahl, i) => {
+      const x = MAUER.holzMitteX + (i - (n - 1) / 2) * MAUER.holzAbstand;
+      const { holzBreite: b, holzHoehe: h } = MAUER;
+      const grafik = this.add.graphics();
+      grafik.fillStyle(0x7a4a24, 1).fillRoundedRect(-b / 2, -h / 2 + 2, b, h, 10);
+      grafik.fillStyle(0xc68a52, 1).fillRoundedRect(-b / 2, -h / 2, b, h - 1, 10);
+      grafik.lineStyle(1, 0x9a6232, 1).lineBetween(-b / 2 + 8, -4, b / 2 - 8, -4).lineBetween(-b / 2 + 10, 5, b / 2 - 12, 5);
+      const text = this.add.text(0, 0, String(zahl), {
+        fontFamily: SCHRIFT, fontSize: MAUER.schrift + 'px', fontStyle: 'bold', color: '#fffaf0', stroke: '#5a3418', strokeThickness: 3,
+      }).setOrigin(0.5);
+      const holz = this.merke(this.add.container(x, MAUER.holzY, [grafik, text]).setSize(b, h).setDepth(6));
+      holz.zahl = zahl;
+      macheZiehbar(this, holz, () => this.holzAbgelegt(holz));
+      return holz;
+    });
+  }
+
+  holzAbgelegt(holz) {
+    const level = this.level;
+    const aufgabe = level.aufgabe;
+    if (aufgabe?.art !== 'mauer' || aufgabe !== this.mauerAufgabe) return false;
+    // Auf welchem leeren Stein liegt es? (etwas großzügig, für kleine Finger)
+    const stein = this.mauerSteine.findIndex((s, i) => s.leer && !level.gefuellt.includes(i)
+      && Math.abs(holz.x - s.x) <= MAUER.stein / 2 + 8 && Math.abs(holz.y - s.y) <= MAUER.steinHoehe / 2 + 10);
+    if (stein < 0) return false;
+    const ergebnis = level.setze(stein, holz.zahl);
+    if (ergebnis === 'schon-gewaehlt') return false;
+    if (ergebnis === 'falsch' || ergebnis === 'hinweis') {
+      this.liaKopfSchief();
+      this.falschGetippt();
+      if (ergebnis === 'falsch') this.zeigeErmutigung();
+      else this.zeigeHinweis();
+      return false;
+    }
+    // Passt: das Holz rutscht in den Stein
+    klang().spiele('klick');
+    festlegen(this, holz);
+    const ziel = this.mauerSteine[stein];
+    this.tweens.add({ targets: holz, x: ziel.x, y: ziel.y, scale: 1.05, duration: 160, ease: 'Quad.easeOut' });
+    ziel.stein.setStrokeStyle(2, 0x3e7d2a);
+    this.ermutigung?.destroy();
+    this.ermutigung = null;
+    if (ergebnis === 'stein') {
+      if (this.mauerHinweis) this.zeigeMauerHinweis({ still: true });
+      return true;
+    }
+    // Mauer voll
+    for (const h of this.mauerHolz) if (h.input?.enabled) festlegen(this, h);
+    this.leereMauerHinweis();
+    this.hinweisText?.destroy();
+    this.time.delayedCall(200, () => {
+      this.zeigeLob(MAUER.mitteX, MAUER.reiheY[2] - 24);
+      this.sternenFunken(MAUER.mitteX, MAUER.reiheY[1]);
+      this.liaHuepft();
+      this.richtigGeloest(MAUER.mitteX, MAUER.reiheY[1]);
+      this.aktuellerPunkt.setFillStyle(0xf5b800);
+      this.tweens.add({ targets: this.aktuellerPunkt, scale: 1.5, duration: 150, yoyo: true });
+    });
+    this.time.delayedCall(200 + PAUSE_RICHTIG_MS + 300, () => (ergebnis === 'fertig' ? this.zeigeGeschafft() : this.zeigeAufgabe()));
+    return true;
+  }
+
+  leereMauerHinweis() {
+    for (const teil of this.mauerHinweisTeile ?? []) teil.destroy();
+    this.mauerHinweisTeile = [];
+    (this.mauerSteine ?? []).forEach((s, i) => {
+      this.tweens.killTweensOf(s.stein);
+      s.stein.setScale(1);
+      if (s.leer && !this.level.gefuellt.includes(i)) s.stein.setStrokeStyle(2, 0xa08a6a);
+    });
+  }
+
+  // 2. Fehler: rechts steht eine Rechnung für einen Stein, den sie gerade ausrechnen kann,
+  // mit Zwanzigerfeld; der Stein wackelt. Bleibt bis zum Ende der Mauer und geht mit.
+  zeigeMauerHinweis({ still = false } = {}) {
+    this.mauerHinweis = true;
+    this.leereMauerHinweis();
+    const weg = this.level.rechenweg;
+    if (!weg) return;
+    if (still) this.sageAutomatisch([{ text: sprechbar(weg.text.replace('?', '_')) }]);
+    const { hinweisX } = MAUER;
+    const teile = [
+      this.text(hinweisX, MAUER.wegY, weg.text, 18, ORANGE),
+      ...this.zeichnePunktefeld(hinweisX, MAUER.feldOben, zwanzigerfeld(weg.a, weg.b, '+')),
+      this.text(hinweisX, MAUER.hinweisY, INHALTE.feedback.hinweis_mauer, 12, ORANGE),
+    ];
+    this.mauerHinweisTeile = teile;
+    const stein = this.mauerSteine[weg.stein].stein;
+    stein.setStrokeStyle(2.5, 0xd9730d);
+    this.tweens.add({ targets: stein, scale: 1.12, duration: 450, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
   }
 
   // ---------- Baumhaus: Hör zu und schreib (Issue #73) ----------

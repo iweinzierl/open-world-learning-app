@@ -8,6 +8,8 @@ import { browserSpeicher } from './spielstand/spielstand.js';
 import { erzeugeSpielstand } from './spielstand/server.js';
 import { zeigeAnmeldung } from './anmeldung.js';
 import { ladeLeseschrift } from './ui/schrift.js';
+import { klang } from './ui/klang.js';
+import { INHALTE } from './inhalte.js';
 
 // Die Spielfläche ist so groß wie die Karte (24 x 16 Kacheln à 16 Pixel)
 // und wird auf den Bildschirm hochskaliert, mit scharfen Pixeln.
@@ -33,6 +35,11 @@ const [spielstand] = await Promise.all([
   erzeugeSpielstand(browserSpeicher(), { anmeldung: zeigeAnmeldung }),
   ladeLeseschrift(), // Andika für die Lese-Höhle (Issue #17)
 ]);
+
+// Geräusche und Musik (Issue #29): Tablets spielen Ton erst nach einer Berührung
+klang(INHALTE.klang);
+document.addEventListener('pointerdown', () => klang().entsperre(), { capture: true });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') klang().pausiere(); });
 
 const spiel = new Phaser.Game(config);
 spiel.registry.set('spielstand', spielstand);
@@ -68,4 +75,7 @@ const vollbild = () => {
 if (!import.meta.env.DEV) document.addEventListener('pointerup', vollbild, { once: true });
 
 // Zum Ausprobieren in der Browser-Konsole
-if (import.meta.env.DEV) window.spiel = spiel;
+if (import.meta.env.DEV) {
+  window.spiel = spiel;
+  window.klang = klang();
+}

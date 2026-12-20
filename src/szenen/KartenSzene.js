@@ -7,6 +7,7 @@ import { SPIELBARE_DUNGEONS } from './DungeonSzene.js';
 import { erzeugeKnopf, FARBEN } from '../ui/knopf.js';
 import { erzeugeMuenzzaehler } from '../ui/muenzzaehler.js';
 import { geschaffteSterne } from '../spielstand/sterne.js';
+import { klang } from '../ui/klang.js';
 
 // So schnell läuft Lia: Millisekunden pro Feld (4 Felder pro Sekunde).
 const SCHRITT_MS = 250;
@@ -81,6 +82,7 @@ export class KartenSzene extends Phaser.Scene {
     this.game.events.on('spielstand-neu', neuerStand);
     this.events.once('shutdown', () => this.game.events.off('spielstand-neu', neuerStand));
     this.cameras.main.setBounds(0, 0, karte.widthInPixels, karte.heightInPixels);
+    klang().musik(true); // Issue #29
   }
 
   feldMitte(feld) {
@@ -241,6 +243,7 @@ export class KartenSzene extends Phaser.Scene {
     stern.setColor(STERN_GRAU);
     this.time.delayedCall(500, () => {
       stern.setColor(STERN_GOLD).setScale(0.2);
+      klang().spiele('stern');
       this.tweens.add({ targets: stern, scale: 2.2, duration: 260, ease: 'Back.easeOut', yoyo: true, hold: 350 });
       for (let i = 0; i < 6; i++) {
         const winkel = (i / 6) * Math.PI * 2;

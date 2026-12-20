@@ -5,6 +5,7 @@ import { erzeugeFigur, setzeEbene, figurenBild, FIGUREN_TEXTUR } from '../figur.
 import { erzeugeLia, kleideLia, getragenesHaustier, haustierBild } from '../ui/lia.js';
 import { erzeugeMuenzzaehler, MUENZ_TEXTUR } from '../ui/muenzzaehler.js';
 import { vorleser, automatischAn } from '../ui/vorlesen.js';
+import { klang } from '../ui/klang.js';
 
 // Der Kiosk (Issue #23): Artikel ansehen, an Lia anprobieren und mit Münzen kaufen. Reiter je Gruppe (Issue #24).
 // Kaufen ist ein zweiter Schritt (erst antippen und anprobieren, dann "Kaufen"), damit nichts aus Versehen passiert.
@@ -52,6 +53,7 @@ export class KioskSzene extends Phaser.Scene {
     const verkaeuferin = { ...INHALTE.figur, name: 'Verkäuferin', ebenen: this.kiosk.verkaeuferin };
     this.verkaeuferin = erzeugeFigur(this, LAGE.verkaeuferinX, LAGE.verkaeuferinY, verkaeuferin).setScale(3).setDepth(4);
 
+    klang().musik(true); // Issue #29
     this.erzeugeVorleseKnopf();
     this.zeigeReiter();
     this.zeigeRegal();
@@ -180,6 +182,7 @@ export class KioskSzene extends Phaser.Scene {
   waehle(artikel) {
     this.gewaehlt = artikel;
     this.probiereAn(artikel);
+    klang().spiele('wusch');
     this.tweens.add({ targets: this.lia, y: LAGE.liaY - 6, duration: 120, yoyo: true });
     this.zeigeRegal();
     this.zeigeDetail();
@@ -259,6 +262,7 @@ export class KioskSzene extends Phaser.Scene {
     }
     // Gekauftes gleich anziehen (Issue #25, Ingos Wahl)
     if (!ergebnis.schon) this.spielstand.zieheAn(artikel.art, artikel.id);
+    klang().spiele('kasse');
     this.bezahlt(vorher, this.spielstand.muenzen);
     this.zeigeRegal();
     this.zeigeDetail();

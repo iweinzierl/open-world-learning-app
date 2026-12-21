@@ -1,6 +1,6 @@
 # Roadmap: Lernspiel-Abenteuer
 
-_Stand: 18.12.2026_
+_Stand: 21.12.2026_
 
 ## Vision und Ziele
 
@@ -58,11 +58,15 @@ flowchart TD
 
     classDef main stroke-width:3px;
     classDef optional stroke-dasharray: 5 4;
+    classDef fertig fill:#caecc8,stroke:#3e7d2a;
     class P2 main;
     class P6 optional;
+    class P0,P1,P1b,P2,P3,P5 fertig;
 ```
 
 Phase 2 ist der wichtigste Meilenstein: Danach ist Welt 1 komplett spielbar. Feste Termine gibt es bewusst nicht, das Tempo richtet sich nach der verfügbaren Freizeit.
+
+**Wo wir stehen (21.12.2026):** Die Phasen 0 bis 3 und Phase 5 sind fertig. Das Spiel läuft seit dem 19.12.2026 auf learning.die-weinzierls.com, mit Blumental und dem Pilzwald, beide mit Kiosk. In Phase 4 fehlen noch der zweiwöchige Test mit ihr und die Anpassungen danach. Das Datenbank-Backup ist bewusst zurückgestellt (#15).
 
 ## Phasen im Detail
 
@@ -70,11 +74,11 @@ Phase 2 ist der wichtigste Meilenstein: Danach ist Welt 1 komplett spielbar. Fes
 
 Ziel: Klarheit über Figur, Welt und Aufgabentypen, bevor Code entsteht.
 
-- [ ] Mit der Tochter Figur und Namen der Welt aussuchen (sie zeichnet oder wählt aus)
-- [ ] Karte von Welt 1 skizzieren: Start, 3 Dungeons, Kiosk, Tor zu Welt 2
-- [ ] Aufgabenkatalog Welt 1 festlegen: 50 bis 100 Lesewörter, Rechenaufgaben bis 20, Schreibwörter
-- [ ] Grafikpaket wählen und Projektordner mit Phaser aufsetzen
-- [ ] Technik skizzieren: Frontend (Phaser), Backend-API, Datenbank, Deployment im Cluster
+- [x] Mit der Tochter Figur und Namen der Welt aussuchen (sie zeichnet oder wählt aus)
+- [x] Karte von Welt 1 skizzieren: Start, 3 Dungeons, Kiosk, Tor zu Welt 2
+- [x] Aufgabenkatalog Welt 1 festlegen: 50 bis 100 Lesewörter, Rechenaufgaben bis 20, Schreibwörter
+- [x] Grafikpaket wählen und Projektordner mit Phaser aufsetzen
+- [x] Technik skizzieren: Frontend (Phaser), Backend-API, Datenbank, Deployment im Cluster
 
 Ergebnis: Skizze der Karte, Aufgabenliste, lauffähiges leeres Projekt.
 
@@ -82,11 +86,11 @@ Ergebnis: Skizze der Karte, Aufgabenliste, lauffähiges leeres Projekt.
 
 Ziel: Der Kern fühlt sich gut an, bevor Breite dazukommt.
 
-- [ ] Weltkarte mit Figur, die per Antippen läuft
-- [ ] Ein Dungeon „Rechnen“ mit 5 Aufgaben pro Level und Auswahl aus 3 Antworten
-- [ ] Feedback: Lob und Animation bei richtig, Hinweis bei falsch
-- [ ] Erste Münzen als Belohnung, Anzeige oben im Bild
-- [ ] Prototyp läuft lokal im Browser, noch ohne Server und Login, damit der Spaß-Test schnell geht
+- [x] Weltkarte mit Figur, die per Antippen läuft
+- [x] Ein Dungeon „Rechnen“ mit 5 Aufgaben pro Level und Auswahl aus 3 Antworten
+- [x] Feedback: Lob und Animation bei richtig, Hinweis bei falsch
+- [x] Erste Münzen als Belohnung, Anzeige oben im Bild
+- [x] Prototyp läuft lokal im Browser, noch ohne Server und Login, damit der Spaß-Test schnell geht
 
 Ergebnis: Sie kann von der Karte in ein Level gehen, es lösen und mit Münzen zurückkehren.
 
@@ -94,11 +98,12 @@ Ergebnis: Sie kann von der Karte in ein Level gehen, es lösen und mit Münzen z
 
 Ziel: Die Infrastruktur steht, bevor Welt 1 in die Breite wächst.
 
-- [ ] Backend mit API für Login, Spielstand und Münzen
-- [ ] Datenbank auf dem Host anbinden, Tabellen für Benutzer und Fortschritt
-- [ ] Login mit Benutzer und Passwort, Tablet der Tochter bleibt angemeldet
-- [ ] Deployment im Kubernetes Cluster auf dem VPS, mit HTTPS
-- [ ] Tägliches Datenbank-Backup außerhalb des VPS
+- [x] Backend mit API für Login, Spielstand und Münzen
+- [x] Datenbank auf dem Host anbinden, Tabellen für Benutzer und Fortschritt
+- [x] Login mit Benutzer und Passwort, Tablet der Tochter bleibt angemeldet
+- [x] Deployment im Kubernetes Cluster auf dem VPS, mit HTTPS
+- [x] Einfaches Monitoring: Prüfung alle 6 Stunden, Issue bei Ausfall (#16)
+- [ ] Tägliches Datenbank-Backup außerhalb des VPS (zurückgestellt, #15)
 
 Ergebnis: Der Prototyp läuft über den Server, sie meldet sich einmal an und ihre Münzen bleiben erhalten.
 
@@ -119,10 +124,10 @@ Ergebnis: Welt 1 ist komplett durchspielbar und ist auf dem Server gespeichert.
 
 Ziel: Münzen bekommen einen sichtbaren Sinn.
 
-- [ ] Kiosk-Gebäude auf der Karte mit Verkaufsfenster
-- [ ] 10 bis 15 Artikel: Hüte, Kleidung, ein Haustier, das der Figur folgt
-- [ ] Gekaufte Dinge an der Figur sichtbar, Inventar zum Wechseln
-- [ ] Preise in Stufen: das erste Teil nach etwa einem Spieltag (40 Münzen), ein Haustier nach etwa 21 Leveln (150 Münzen)
+- [x] Kiosk-Gebäude auf der Karte mit Verkaufsfenster
+- [x] 10 bis 15 Artikel: Hüte, Kleidung, ein Haustier, das der Figur folgt
+- [x] Gekaufte Dinge an der Figur sichtbar, Inventar zum Wechseln
+- [x] Preise in Stufen: das erste Teil nach etwa einem Spieltag (40 Münzen), ein Haustier nach etwa 21 Leveln (150 Münzen)
 
 Ergebnis: Sie spart gezielt auf Dinge und zeigt ihre Figur gern her.
 
@@ -132,8 +137,10 @@ Ziel: Das Spiel passt zu ihr, nicht zur Vorstellung der Erwachsenen.
 
 - [ ] Zwei Wochen gemeinsam spielen und beobachten: Wo hängt sie, was überspringt sie?
 - [ ] Aufgaben, Schwierigkeit und Preise anpassen
-- [ ] Geräusche, Musik und Lob-Animationen ergänzen
+- [x] Geräusche, Musik und Lob-Animationen ergänzen
 - [x] Elternbereich (eigenes Eltern-Konto): Fortschritt je Lernbereich ansehen
+- [x] Mehr Wörter für Lese-Höhle und Schreib-Turm (121 statt 73), damit sie sich seltener wiederholen
+- [ ] ~~Pausenhinweis nach etwa 15 Minuten~~ (vorerst gestrichen, #31)
 
 Ergebnis: Stabile Version 1.0 von Welt 1.
 
@@ -144,9 +151,9 @@ Ziel: Neue Herausforderung, wenn Welt 1 zu leicht wird. Seit dem 20.12.2026 blei
 - [x] Tor zu Welt 2 öffnet sich bei 80 % der Sterne in Welt 1 ([Tor](docs/konzept/tor-welt-2.md))
 - [x] Neue Karte mit eigenem Thema: Pilzwald, ein Herbstwald ([Karte](docs/konzept/karte-welt-2.md))
 - [x] Pilz-Höhle: Lies und tu es, Aufträge lesen und Dinge ziehen ([Pilz-Höhle](docs/konzept/dungeon-pilz-hoehle.md))
-- [x] Baumhaus: Hör zu und schreib, Wörter frei schreiben auf einer Buchstaben-Tastatur
-- [x] Biber-Damm: Zahlenmauern bis 20
-- [x] Neue Kiosk-Artikel: eigenes Angebot im Pilzwald mit Pilzhut, Eichhörnchen, Igel und Eule
+- [x] Baumhaus: Hör zu und schreib, Wörter frei schreiben auf einer Buchstaben-Tastatur ([Baumhaus](docs/konzept/dungeon-baumhaus.md))
+- [x] Biber-Damm: Zahlenmauern bis 20 ([Biber-Damm](docs/konzept/dungeon-biber-damm.md))
+- [x] Neue Kiosk-Artikel: eigenes Angebot im Pilzwald mit Pilzhut, Eichhörnchen, Igel und Eule ([Kiosk](docs/konzept/kiosk.md))
 
 Ergebnis: Zwei Welten, Fortschritt zwischen ihnen bleibt erhalten.
 
@@ -154,7 +161,7 @@ Ergebnis: Zwei Welten, Fortschritt zwischen ihnen bleibt erhalten.
 
 Ziel: Das Spiel lebendig halten, wenn sie es lange nutzt.
 
-- [ ] Weitere Welten für spätere Klassenstufen
+- [ ] Weitere Welten für spätere Klassenstufen, mit dem Stoff der 2. Klasse (#36)
 - [ ] Aufgaben-Editor für Eltern (eigene Wörter aus der Schule eintragen), Aufgaben dafür in die Datenbank verlagern
 - [ ] Ideen aus dem Abschnitt [Ideen für später](#ideen-für-später)
 
@@ -186,11 +193,10 @@ Ziel: Das Spiel lebendig halten, wenn sie es lange nutzt.
 
 ## Nächste Schritte
 
-- [ ] Figur und Welt-Thema mit der Tochter aussuchen
-- [ ] Karte von Welt 1 auf Papier skizzieren
-- [ ] Erste Liste mit 30 Lesewörtern und passenden Bildern sammeln
-- [ ] Projekt mit Phaser aufsetzen und Figur auf der Karte laufen lassen
-- [ ] Festlegen, wie Backend und Datenbank im Cluster auf dem VPS laufen
+- [ ] Zwei Wochen gemeinsam spielen und beobachten (#27), dabei Vorlesen und Klang auf dem iPad prüfen
+- [ ] Danach Aufgaben, Schwierigkeit und Preise anpassen (#28)
+- [ ] Datenbank-Backup wieder aufgreifen (#15)
+- [ ] Nächste Welt mit Aufgaben der 2. Klasse planen (#36)
 
 ## Entwicklung
 

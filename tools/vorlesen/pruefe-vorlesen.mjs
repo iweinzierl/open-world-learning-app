@@ -122,6 +122,47 @@ pruefe('Vorleser: nur mit deutscher Stimme, bricht ab und spricht langsam', () =
   assert.equal(gesagt.length, 3);
 });
 
+// Fehler 2026-12-21: Beim zweiten Fehler lief "Fast! Probier es nochmal." oft noch. Direkt nach cancel()
+// verschlucken Safari und Chrome die neue Ansage, und der Hinweis blieb stumm.
+pruefe('Vorleser: läuft noch etwas, kommt die neue Ansage nach einer kurzen Pause', () => {
+  const gesagt = [];
+  let abgebrochen = 0;
+  const uhren = [];
+  const synth = {
+    speaking: false, getVoices: () => [{ lang: 'de-DE' }],
+    speak: (u) => { gesagt.push(u.text); synth.speaking = true; },
+    cancel: () => { abgebrochen++; synth.speaking = false; },
+  };
+  class U { constructor(text) { this.text = text; } }
+  const v = new Vorleser(synth, U, {
+    warte: (f, ms) => { uhren.push({ f, ms }); return uhren.length; },
+    halt: (nr) => { uhren[nr - 1].f = null; },
+  });
+
+  v.sage({ text: 'Fast! Probier es nochmal.' });
+  assert.deepEqual(gesagt, ['Fast! Probier es nochmal.'], 'still: sofort sprechen');
+  assert.equal(uhren.length, 0);
+
+  v.sage([{ text: 'Zähl die Punkte!' }]);
+  v.haengeAn({ text: 'Erst bis 10: 8 plus 2' });
+  assert.equal(abgebrochen, 2);
+  assert.deepEqual(gesagt, ['Fast! Probier es nochmal.'], 'noch nicht direkt nach cancel()');
+  assert.ok(uhren[0].ms > 0);
+  uhren[0].f();
+  assert.deepEqual(gesagt.slice(1), ['Zähl die Punkte!', 'Erst bis 10: 8 plus 2']);
+
+  // Schnell hintereinander: nur die letzte Ansage, und stopp() verwirft, was noch wartet
+  v.sage({ text: 'Eins' });
+  v.sage({ text: 'Zwei' });
+  assert.equal(uhren[1].f, null);
+  uhren[2].f();
+  assert.deepEqual(gesagt.slice(3), ['Zwei']);
+  v.sage({ text: 'Drei' });
+  v.stopp();
+  assert.equal(uhren[3].f, null);
+  assert.deepEqual(gesagt.slice(4), []);
+});
+
 if (fehler) {
   console.log(`\n${fehler} Prüfung(en) fehlgeschlagen.`);
   process.exit(1);

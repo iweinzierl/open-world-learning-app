@@ -2,3 +2,7 @@ node_modules/
 dist/
 .DS_Store
 daten/
+
+# Umgebungsdateien mit Zugangsdaten nie einchecken (Review #82).
+.env
+.env.*

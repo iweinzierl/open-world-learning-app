@@ -36,6 +36,12 @@ Ein Sandweg führt vom Start zu jedem Ort. Bis zum Kiosk sind es 10 Felder, bis 
 | `details` | Türen und Fenster |
 | `kollision` | Unsichtbar: alle Felder, auf die Lia nicht laufen darf (für Issue #6) |
 | `orte` | Ein Punkt je Ort vor der Tür, mit Id, Titel, Lage der Tür und Bereich des Gebäudes (`links_x`, `oben_y`, `breite`, `hoehe`) |
+| `winter-boden` | Unsichtbar, nur im Winter an: Schnee, liegt direkt über `boden` und unter `wege` (Issue #82) |
+| `winter-objekte` | Unsichtbar, im Winter statt `objekte`: dieselben Dinge, im Schnee sind Laubbäume Tannen |
+| `winter-kollision` | Unsichtbar: wie `kollision`, dazu Schneemann und Geschenk |
+| `winter` | Ein Punkt `schneemann` und ein Punkt `geschenk` mit `geschenk` (Id aus `welt-1.json`), `eingang_x` und `eingang_y` |
+
+In der Liste stehen die Winter-Ebenen gleich hinter ihrer Sommer-Ebene, weil Phaser in dieser Reihenfolge zeichnet. Welt 2 hat noch keine Winter-Ebenen.
 
 ## Karte ändern
 
@@ -44,6 +50,17 @@ Ein Sandweg führt vom Start zu jedem Ort. Bis zum Kiosk sind es 10 Felder, bis 
 3. Vorschau ansehen: `python3 -m http.server 8000` und `http://localhost:8000/tools/karte-vorschau.html` öffnen. Mit `?kollision` hinter der Adresse sind die gesperrten Felder gleich rot markiert.
 
 Gebäude stehen als Blöcke aus Großbuchstaben in der Skizze und müssen ihre feste Größe haben (zum Beispiel `H` 3 × 3). Verschieben geht, indem der ganze Block an eine andere Stelle kommt.
+
+## Winter (Issue #82)
+
+Zur Weihnachtszeit liegt rechts vom Bach Schnee. Die Laubbäume dort sind Tannen, und auf der Wiese steht ein Schneemann, um den Lia herumläuft. Links von Lias Haus liegt ein Geschenk auf der Wiese.
+
+- **Zeitraum:** `winter.von` und `winter.bis` in [`content/welten/welt-1.json`](../../content/welten/welt-1.json), als `MM-TT` und einschließlich, jetzt `12-01` bis `01-06`. Ist `von` größer als `bis`, geht der Zeitraum über den Jahreswechsel. Es zählt das Datum des Tablets. Nach dem 6. Januar ist der Winter von selbst weg, ohne dass jemand Code ändert.
+- **Ausprobieren:** `?winter` in der Adresse schaltet den Winter an, `?winter=0` aus (wie `?welt=2`).
+- **Schnee:** [`content/welten/welt-1-winter.txt`](../../content/welten/welt-1-winter.txt) ist eine zweite Skizze im selben Raster, mit Legende: `.` kein Schnee, `*` Schnee, `s` Schneemann, `g` Geschenk. Der Generator erzeugt daraus die Winter-Ebenen und bricht ab, wenn Schnee auf Bach, Brücke oder einem Gebäude liegt, wenn Schneemann oder Geschenk nicht auf Wiese oder Blumen stehen oder vor einer Tür, wenn neben dem Schneemann kein Schnee liegt, wenn unter dem Geschenk kein begehbares Feld ist, oder wenn im Winter ein Ort oder das Geschenk nicht erreichbar ist. Der Schnee ist der helle 3 × 3-Satz aus dem Kenney-Blatt (Spalten 44 bis 46, Zeilen 25 bis 27).
+- **Geschenk:** Die Tochter tippt das Geschenk an, und Lia läuft auf das Feld darunter. Das Geschenk wackelt, springt mit einer Fanfare auf, und die Weihnachtsmann-Mütze fliegt Lia auf den Kopf. Ein Schild zeigt Name und Satz aus `winter.geschenk`. Mit automatischem Vorlesen wird beides vorgelesen. Danach liegt dort ein offenes, leeres Geschenk. Antwortet der Server nicht, bleibt es zu, und das Schild sagt `winter.geschenk.spaeter`. Die Mütze liegt danach im Kleiderschrank, siehe [kleiderschrank.md](kleiderschrank.md) und `POST /api/geschenk` in [api.md](../technik/api.md).
+- **Bilder:** Schneemann, Geschenk und offenes Geschenk stehen in `assets/grafik/eigene/haustiere.png`. Die Spalten nennt `winter.grafik`.
+- **Prüfung:** `npm test` prüft mit `tools/karte/pruefe-winter.mjs` Zeitraum, Texte, Ebenen, Schneemann und Geschenk. `tools/karte/pruefe-wegsuche.mjs` tippt jedes Feld auch im Winter einmal an.
 
 ## Laufen per Antippen (Issue #6)
 

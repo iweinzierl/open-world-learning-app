@@ -40,6 +40,7 @@ Hüte und Kleidung kommen aus dem Kenney-Paket. Die Haustiere sind selbst gezeic
 ## Inhalte
 
 `content/kiosk.json`: Gruppen (Reiter), Artikel (Id, Name, Gruppe, Art = Ebene der Figur oder `haustier`, Grafik, Preis), Texte und die Verkäuferin.
+Ein Artikel mit `geschenk: true` (die Weihnachtsmann-Mütze, Issue #82) hat keinen Preis und keine Welt. Er steht in keinem Kiosk und kommt nur aus dem Geschenk einer Welt (`winter.geschenk`, siehe [karte-welt-1.md](karte-welt-1.md)). `POST /api/kauf` lehnt ihn ab.
 Tragen, Kleiderschrank und das Haustier, das Lia folgt: siehe [kleiderschrank.md](kleiderschrank.md) (#25).
 
 ## Preise (Issue #26)
@@ -56,7 +57,7 @@ Ein Level bringt 6 bis 8 Münzen, im Mittel 7; bei etwa 5 Leveln am Tag rund 35 
 Alles zusammen kostet 1170 Münzen, etwa 167 Level.
 
 ![Kiosk mit den neuen Preisen](kiosk-preise.png) Schon Gekauftes bleibt gekauft; ändert sich ein Preis, wird nichts erstattet oder nachberechnet.
-Prüfung: `node tools/kiosk/pruefe-kiosk.mjs` (Teil von `npm test`): je Welt 8 bis 15 Artikel, jede Gruppe 1 bis 8, im Kleiderschrank höchstens 11 je Gruppe, Grafik liegt im Bild und ist nicht doppelt, keine X und Y.
+Prüfung: `node tools/kiosk/pruefe-kiosk.mjs` (Teil von `npm test`): je Welt 8 bis 15 Artikel, jede Gruppe 1 bis 8, im Kleiderschrank höchstens 17 je Gruppe (mit „Ohne“ 3 Reihen zu 6), Geschenke ohne Preis und Welt, Grafik liegt im Bild und ist nicht doppelt, keine X und Y.
 
 ## Kiosk im Pilzwald (Issue #35)
 

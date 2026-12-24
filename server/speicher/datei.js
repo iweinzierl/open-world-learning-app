@@ -14,6 +14,7 @@
 //   verlauf(kontoId, anzahl)                   -> die letzten Meldungen, neueste zuerst (Issue #22)
 //   uebernahme(kontoId, muenzen, ergebnisse)   -> { muenzen, neu }  (neu=false, wenn schon übernommen)
 //   kaufe(kontoId, artikel, preis)             -> { grund: 'gekauft'|'schon'|'zu-wenig', muenzen, inventar: [ids] } (Issue #23)
+//                                                 Geschenke (Issue #82) kommen mit kaufe(kontoId, artikel, 0) ins Inventar
 //   spielstand liefert dazu inventar: [ids]
 //   setzeAussehen(kontoId, [ids])              -> { ok, angezogen: [ids] }  (ok=false, wenn etwas nicht gekauft ist; Issue #25)
 //   spielstand liefert dazu angezogen: [ids]

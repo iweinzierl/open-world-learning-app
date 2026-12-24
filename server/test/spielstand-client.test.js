@@ -261,6 +261,40 @@ for (const art of speicherArten()) {
 }
 
 for (const art of speicherArten()) {
+  test(`Geschenk: öffnen geht über den Server, einmal, ohne Netz nicht (Issue #82, ${art.name})`, async () => {
+    await mitServer(art, async (app, token) => {
+      const netz = netzZu(app, token);
+      const speicher = speicherImArbeitsspeicher();
+      const stand = await erzeugeSpielstand(speicher, { abrufen: netz.abrufen });
+      const geschenk = { id: 'geschenk-welt-1', artikel: 'weihnachtsmuetze' };
+      stand.levelGeschafft(ergebnis(3)); // 8
+      await stand.sende();
+
+      // WLAN weg: das Geschenk bleibt zu, das Inventar bleibt, wie es war
+      netz.an = false;
+      assert.deepEqual(await stand.oeffneGeschenk(geschenk), { ok: false, grund: 'offline' });
+      assert.deepEqual(stand.inventar, []);
+
+      netz.an = true;
+      assert.deepEqual(await stand.oeffneGeschenk(geschenk), { ok: true, schon: false });
+      assert.deepEqual(stand.inventar, ['weihnachtsmuetze']);
+      assert.equal(stand.muenzen, 8);
+      assert.deepEqual(await stand.oeffneGeschenk(geschenk), { ok: true, schon: true });
+      assert.equal(stand.zieheAn('hut', 'weihnachtsmuetze'), true);
+      await stand.sende();
+      const server = await standAufServer(app, token);
+      assert.equal(server.muenzen, 8);
+      assert.deepEqual(server.inventar, ['weihnachtsmuetze']);
+      assert.equal(server.aussehen.hut, 'weihnachtsmuetze');
+
+      // Ein anderes Gerät hat die Mütze auch, das Geschenk dort ist schon offen
+      const anderes = await erzeugeSpielstand(speicherImArbeitsspeicher(), { abrufen: netzZu(app, token).abrufen });
+      assert.deepEqual(anderes.inventar, ['weihnachtsmuetze']);
+      assert.equal(anderes.aussehen.hut, 'weihnachtsmuetze');
+      assert.deepEqual(await anderes.oeffneGeschenk(geschenk), { ok: true, schon: true });
+    });
+  });
+
   test(`Kiosk: kaufen geht über den Server, ohne Netz nicht (Issue #23, ${art.name})`, async () => {
     await mitServer(art, async (app, token) => {
       const netz = netzZu(app, token);

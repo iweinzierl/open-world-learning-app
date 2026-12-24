@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Prüft Wegsuche und Zielwahl auf den Karten von Welt 1 (Issue #6) und Welt 2 (Issue #33).
+// Prüft Wegsuche und Zielwahl auf den Karten von Welt 1 (Issue #6) und Welt 2 (Issue #33),
+// Welt 1 auch im Winter mit Schneemann und Geschenk im Weg (Issue #82).
 // Aufruf im Repo-Ordner:  node tools/karte/pruefe-wegsuche.mjs
 
 import { readFileSync } from 'node:fs';
@@ -7,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { rasterAusTiled, erzeugeRaster, findeWeg, erreichbareFelder } from '../../src/karte/wegsuche.js';
 import { orteAusTiled, bestimmeZiel } from '../../src/karte/ziel.js';
+import { winterAusTiled } from '../../src/karte/winter.js';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const lade = (pfad) => JSON.parse(readFileSync(join(REPO, pfad), 'utf8'));
@@ -27,13 +29,20 @@ function pruefeWeg(raster, weg, von, beschreibung) {
   }
 }
 
-function pruefeWelt(weltId) {
+function pruefeWelt(weltId, { winter = false } = {}) {
   const tiled = lade(`content/welten/${weltId}-karte.json`);
   const welt = lade(`content/welten/${weltId}.json`);
-  const raster = rasterAusTiled(tiled);
+  const raster = rasterAusTiled(tiled, { winter });
   const orte = orteAusTiled(tiled);
   const start = orte.find((o) => o.id === 'start').eingang;
-  pruefe(tiled.properties?.find((p) => p.name === 'welt')?.value === weltId, `${weltId}: Karte gehört zu einer anderen Welt`);
+  // Wie KartenSzene: im Winter ist das Geschenk ein weiteres Ziel beim Antippen, aber kein Ort
+  const geschenk = winter ? winterAusTiled(tiled).geschenk : null;
+  pruefe(!winter || geschenk, `${weltId}: im Winter fehlt das Geschenk`);
+  const ziele = geschenk
+    ? [...orte, { id: 'geschenk', eingang: geschenk.eingang, bereich: { links: geschenk.feld.x, oben: geschenk.feld.y, breite: 1, hoehe: 1 } }]
+    : orte;
+  if (winter) weltId = `${weltId} (Winter)`;
+  pruefe(tiled.properties?.find((p) => p.name === 'welt')?.value === welt.id, `${weltId}: Karte gehört zu einer anderen Welt`);
   // Jedes Tor nennt eine Welt und einen Ort dort, an dem Lia ankommt
   for (const tor of welt.orte.filter((o) => o.art === 'tor')) {
     const ziel = lade(`content/welten/${tor.ziel}.json`);
@@ -52,11 +61,13 @@ function pruefeWelt(weltId) {
       pruefeWeg(raster, weg, start, `Weg zu ${ort.id}`);
       console.log(`  ${weltId} ${ort.titel.padEnd(14)} ${String(weg.length).padStart(2)} Schritte`);
     }
-    // Jedes Feld des Gebäudes führt zur Tür
+  }
+  // Jedes Feld eines Gebäudes (und das Geschenk) führt zu seinem Eingang
+  for (const ort of ziele) {
     const b = ort.bereich;
     for (let y = b.oben; y < b.oben + b.hoehe; y++) {
       for (let x = b.links; x < b.links + b.breite; x++) {
-        const z = bestimmeZiel(raster, orte, start, { x, y });
+        const z = bestimmeZiel(raster, ziele, start, { x, y });
         pruefe(z.ort?.id === ort.id && gleich(z.ziel, ort.eingang),
           `${weltId}: Antippen von ${text({ x, y })} sollte zu ${ort.id} führen`);
       }
@@ -68,7 +79,7 @@ function pruefeWelt(weltId) {
   let umgeleitet = 0;
   for (let y = 0; y < raster.hoehe; y++) {
     for (let x = 0; x < raster.breite; x++) {
-      const z = bestimmeZiel(raster, orte, start, { x, y });
+      const z = bestimmeZiel(raster, ziele, start, { x, y });
       const beschreibung = `${weltId}: Antippen ${text({ x, y })}`;
       pruefe(z.weg !== null, `${beschreibung}: kein Weg`);
       pruefeWeg(raster, z.weg, start, beschreibung);
@@ -89,6 +100,7 @@ function pruefeWelt(weltId) {
 }
 
 const { raster, orte, start } = pruefeWelt('welt-1');
+pruefeWelt('welt-1', { winter: true });
 pruefeWelt('welt-2');
 
 // ---------- Einzelfälle ----------

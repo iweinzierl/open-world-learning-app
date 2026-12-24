@@ -4,8 +4,10 @@
 const RICHTUNGEN = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
 // Baut aus der Tiled-Karte ein Raster: blockiert ist jedes Feld der Ebene "kollision" mit Kachel.
-export function rasterAusTiled(tiled) {
-  const ebene = tiled.layers.find((l) => l.name === 'kollision');
+// Im Winter (Issue #82) gilt "winter-kollision", dort sind zusätzlich Schneemann und Geschenk im Weg.
+export function rasterAusTiled(tiled, { winter = false } = {}) {
+  const winterEbene = winter ? tiled.layers.find((l) => l.name === 'winter-kollision') : null;
+  const ebene = winterEbene ?? tiled.layers.find((l) => l.name === 'kollision');
   if (!ebene) throw new Error('Die Karte hat keine Ebene "kollision".');
   return erzeugeRaster(tiled.width, tiled.height, ebene.data.map((gid) => gid !== 0));
 }

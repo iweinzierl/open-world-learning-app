@@ -9,6 +9,8 @@
 //   await stand.kaufe(artikel)         -> { ok: true } oder { ok: false, grund: 'zu-wenig' | 'offline' }
 //   stand.aussehen                     -> { hut, oberteil, haustier }, was Lia trägt (Issue #25)
 //   stand.zieheAn(art, id | null)      -> zieht an oder aus, auch ohne Netz
+//   await stand.oeffneGeschenk(g)      -> { ok: true, schon? } oder { ok: false, grund: 'offline' }; g aus winter.geschenk
+//                                         einer Welt, der Artikel kommt ohne Münzen ins Inventar (Issue #82)
 
 import { muenzenFuer } from './muenzen.js';
 import { ARTEN, leeresAussehen, bereinigeAussehen } from '../aussehen.js';
@@ -107,6 +109,15 @@ export class Spielstand {
     if (this.daten.muenzen < artikel.preis) return { ok: false, grund: 'zu-wenig' };
     this.daten.muenzen -= artikel.preis;
     this.daten.inventar.push(artikel.id);
+    this.speichere();
+    return { ok: true };
+  }
+
+  // Ein Geschenk öffnen (Issue #82): der Artikel kommt einmal ins Inventar, Münzen bleiben gleich.
+  // Ohne Server nur auf diesem Gerät; ServerSpielstand fragt den Server.
+  async oeffneGeschenk(geschenk) {
+    if (this.hat(geschenk.artikel)) return { ok: true, schon: true };
+    this.daten.inventar.push(geschenk.artikel);
     this.speichere();
     return { ok: true };
   }

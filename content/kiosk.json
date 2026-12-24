@@ -1,5 +1,5 @@
 {
-  "_hinweis": "Artikel im Kiosk (Issue #23, #24). welt: in welchem Kiosk es den Artikel gibt (Issue #35, jeder Kiosk hat sein eigenes Angebot); gekauft ist gekauft, anziehen geht in allen Welten. gruppe: Reiter im Kiosk (hut, kleidung, tier). art: Ebene der Figur (content/figur.json) oder 'haustier'. grafik: Spalte und Zeile im Figuren-Spritesheet, bei Haustieren und dem Pilzhut in assets/grafik/eigene/haustiere.png (bild: 'haustiere', nur die Spalte zählt). preis: eine der preisstufen (Issue #26, Ingos Wahl: klein 40 ≈ 6 Level, mittel 60 ≈ 9, groß 100 ≈ 14, Haustiere 150 ≈ 21). Der Server nimmt die Preise nur aus dieser Datei. schrank: Texte im Kleiderschrank (Issue #25).",
+  "_hinweis": "Artikel im Kiosk (Issue #23, #24). welt: in welchem Kiosk es den Artikel gibt (Issue #35, jeder Kiosk hat sein eigenes Angebot); gekauft ist gekauft, anziehen geht in allen Welten. gruppe: Reiter im Kiosk (hut, kleidung, tier). art: Ebene der Figur (content/figur.json) oder 'haustier'. grafik: Spalte und Zeile im Figuren-Spritesheet, bei Haustieren und dem Pilzhut in assets/grafik/eigene/haustiere.png (bild: 'haustiere', nur die Spalte zählt). preis: eine der preisstufen (Issue #26, Ingos Wahl: klein 40 ≈ 6 Level, mittel 60 ≈ 9, groß 100 ≈ 14, Haustiere 150 ≈ 21). Der Server nimmt die Preise nur aus dieser Datei. schrank: Texte im Kleiderschrank (Issue #25). geschenk: true heißt, der Artikel kommt nur aus einem Geschenk (winter.geschenk einer Welt, Issue #82), nie aus dem Kiosk; er hat darum weder welt noch preis.",
   "gruppen": [
     {
       "id": "hut",
@@ -349,6 +349,18 @@
         "zeile": 0
       },
       "preis": 150
+    },
+    {
+      "id": "weihnachtsmuetze",
+      "name": "Weihnachtsmann-Mütze",
+      "geschenk": true,
+      "gruppe": "hut",
+      "art": "hut",
+      "grafik": {
+        "bild": "haustiere",
+        "spalte": 7,
+        "zeile": 0
+      }
     }
   ],
   "schrank": {

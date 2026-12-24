@@ -4,6 +4,8 @@
 
 - **Roguelike Characters** und **Roguelike Base Pack** von [Kenney](https://www.kenney.nl), Lizenz [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Die Lizenzdateien liegen unter `assets/grafik/`.
 - **Haustiere** im Kiosk (`assets/grafik/eigene/haustiere.png`) sind selbst gezeichnet, im Stil des Kenney-Pakets (`tools/grafik/zeichne-haustiere.py`).
+  Im selben Bild und mit demselben Skript selbst gezeichnet: Pilzhut, Weihnachtsmann-Mütze, Schneemann und Geschenk (Issue #82).
+- **Schnee** auf der Winterkarte von Blumental ist eine Kachel aus dem Kenney Roguelike Base Pack (CC0 1.0), wie die übrige Karte.
 - **Geräusche und Musik** entstehen im Spiel selbst (`src/ui/klang.js`, `content/klang.json`), ohne fremde Audiodateien.
 
 ## Schrift

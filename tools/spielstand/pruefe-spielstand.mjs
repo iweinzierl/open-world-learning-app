@@ -103,6 +103,26 @@ pruefe(wannText('2026-11-30', '2026-12-20') === 'vor 20 Tagen', 'vor Tagen');
 pruefe(wannText(null, '2026-12-20') === 'noch nie', 'noch nie');
 pruefe(stufenSterne([1, 3]) === '★☆★', 'Sterne');
 
+// ---------- Geschenk (Issue #82) ----------
+{
+  const geschenk = { id: 'geschenk-welt-1', artikel: 'weihnachtsmuetze' };
+  const gSpeicher = speicherImArbeitsspeicher();
+  const g = new Spielstand(gSpeicher);
+  g.levelGeschafft(ergebnis(3));
+  const vorher = g.muenzen;
+  const erstes = await g.oeffneGeschenk(geschenk);
+  pruefe(erstes.ok === true && !erstes.schon, `Geschenk: erstes Öffnen ${JSON.stringify(erstes)}`);
+  pruefe(g.hat('weihnachtsmuetze'), 'Geschenk: Mütze sollte im Inventar sein');
+  pruefe(g.muenzen === vorher, `Geschenk: Münzen sollten gleich bleiben (${vorher} -> ${g.muenzen})`);
+  const zweites = await g.oeffneGeschenk(geschenk);
+  pruefe(zweites.ok === true && zweites.schon === true, `Geschenk: zweites Öffnen ${JSON.stringify(zweites)}`);
+  pruefe(g.inventar.filter((i) => i === 'weihnachtsmuetze').length === 1, 'Geschenk: Mütze nur einmal im Inventar');
+  pruefe(g.zieheAn('hut', 'weihnachtsmuetze') && g.aussehen.hut === 'weihnachtsmuetze', 'Geschenk: Mütze lässt sich aufsetzen');
+  const wieder = bereinige(JSON.parse(gSpeicher.lesen(SPEICHER_SCHLUESSEL)));
+  pruefe(wieder.inventar.includes('weihnachtsmuetze') && wieder.aussehen.hut === 'weihnachtsmuetze',
+    'Geschenk: nach bereinige sind Mütze und Aussehen noch da');
+}
+
 if (fehler.length) {
   console.error(`${fehler.length} Fehler:`);
   for (const f of fehler) console.error('  - ' + f);

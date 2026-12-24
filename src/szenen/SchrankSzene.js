@@ -22,6 +22,9 @@ const LAGE = {
 };
 // Mehr als 8 Karten (Sachen aus beiden Kiosken, Issue #35): kleinere Karten, 6 pro Reihe
 const KOMPAKT = { karteBreite: 42, karteHoehe: 40, karteAbstand: 46, reihenAbstand: 46, proReihe: 6, bild: 2, haken: [15, -14] };
+// Mehr als 12 Karten (dazu die Mütze aus dem Geschenk, Issue #82): 3 Reihen zu 6. Die unterste Reihe
+// endet bei y 192, vor dem Namen (nameY 210); 6 Karten reichen von x 121 bis 347, in der Schranktür (120 bis 348).
+const KLEIN = { karteBreite: 36, karteHoehe: 32, karteAbstand: 38, reihenAbstand: 34, proReihe: 6, bild: 1.8, haken: [13, -11] };
 const NORMAL = { karteBreite: LAGE.karteBreite, karteHoehe: LAGE.karteHoehe, karteAbstand: LAGE.karteAbstand, reihenAbstand: LAGE.reihenAbstand, proReihe: LAGE.proReihe, bild: 2.5, haken: [19, -16] };
 
 export class SchrankSzene extends Phaser.Scene {
@@ -109,7 +112,7 @@ export class SchrankSzene extends Phaser.Scene {
     }
 
     const karten = [null, ...gekauft]; // null = "Ohne"
-    const L = karten.length > 8 ? KOMPAKT : NORMAL;
+    const L = karten.length > 12 ? KLEIN : karten.length > 8 ? KOMPAKT : NORMAL;
     karten.forEach((a, i) => {
       const reihe = Math.floor(i / L.proReihe);
       const inReihe = Math.min(L.proReihe, karten.length - reihe * L.proReihe);

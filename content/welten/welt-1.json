@@ -73,5 +73,22 @@
       "zielOrt": "tor-welt-1",
       "sterneProzent": 80
     }
-  ]
+  ],
+  "winter": {
+    "von": "12-01",
+    "bis": "01-06",
+    "grafik": {
+      "schneemann": 8,
+      "geschenk": 9,
+      "geschenkOffen": 10
+    },
+    "geschenk": {
+      "id": "geschenk-welt-1",
+      "artikel": "weihnachtsmuetze",
+      "name": "Geschenk",
+      "satz": "Frohe Weihnachten! Die Mütze ist für dich.",
+      "spaeter": "Das Geschenk klemmt noch. Probier es später nochmal.",
+      "leer": "Das Geschenk ist leer."
+    }
+  }
 }

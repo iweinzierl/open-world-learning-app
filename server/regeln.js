@@ -16,6 +16,13 @@ const kiosk = lade('content/kiosk.json');
 // Kiosk-Artikel nach Id (Issue #23); den Preis kennt nur der Server, nie das Tablet
 export const KIOSK = new Map(kiosk.artikel.map((a) => [a.id, a]));
 
+// Geschenk-Id -> Artikel-Id (Issue #82), aus winter.geschenk der Welten. Das Tablet schickt nur die
+// Geschenk-Id, nie den Artikel: So kann es nichts anderes ohne Münzen ins Inventar holen.
+export const GESCHENKE = new Map([welt1, welt2]
+  .map((w) => w.winter?.geschenk)
+  .filter(Boolean)
+  .map((g) => [g.id, g.artikel]));
+
 
 // welt-id -> Set der Dungeons, die es dort gibt
 export const WELTEN = new Map([

@@ -133,6 +133,26 @@ export class ServerSpielstand extends Spielstand {
     }
   }
 
+  // Geschenk öffnen (Issue #82): nur mit Server, wie der Kiosk. Es geht nicht um Münzen,
+  // darum muss die Warteschlange vorher nicht raus. Der Server gibt den Artikel je Konto nur einmal.
+  async oeffneGeschenk(geschenk) {
+    try {
+      const antwort = await mitZeitlimit(this.abrufen, `${this.basis}/api/geschenk`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ geschenk: geschenk.id }),
+      });
+      if (!istJson(antwort) || !antwort.ok) return { ok: false, grund: 'offline' };
+      const daten = await antwort.json();
+      this.daten.inventar = bereinige({ inventar: daten.inventar }).inventar;
+      this.daten.aussehen = bereinigeAussehen(this.daten.aussehen, this.daten.inventar);
+      this.speichere();
+      return { ok: true, schon: !daten.geoeffnet };
+    } catch {
+      return { ok: false, grund: 'offline' };
+    }
+  }
+
   // Umziehen geht auch ohne Netz (Issue #25, Ingos Wahl): hier merken, später an den Server
   zieheAn(art, id) {
     if (!super.zieheAn(art, id)) return false;

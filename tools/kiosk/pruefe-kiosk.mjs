@@ -35,7 +35,14 @@ for (const a of kiosk.artikel) {
   // Haustiere kommen aus haustiere.png; dort steht auch der selbst gezeichnete Pilzhut (Issue #35)
   pruefe(a.art !== 'haustier' || bild === 'haustiere', `${a.id}: Haustiere kommen aus haustiere.png`);
   pruefe(a.art === 'haustier' || a.art === 'hut' || bild === 'figuren', `${a.id}: nur Hüte und Haustiere sind selbst gezeichnet`);
-  pruefe(existsSync(new URL(`../../content/welten/${a.welt}.json`, import.meta.url)), `${a.id}: unbekannte Welt ${a.welt}`);
+  // Geschenk-Artikel (Issue #82) gibt es in keinem Kiosk: ohne Welt und ohne Preis
+  if (a.geschenk) {
+    pruefe(a.geschenk === true, `${a.id}: geschenk muss true sein`);
+    pruefe(!('welt' in a) && !('preis' in a), `${a.id}: ein Geschenk hat weder welt noch preis`);
+  } else {
+    pruefe(existsSync(new URL(`../../content/welten/${a.welt}.json`, import.meta.url)), `${a.id}: unbekannte Welt ${a.welt}`);
+    pruefe(stufen.includes(a.preis), `${a.id}: Preis ${a.preis} ist keine der Preisstufen (${stufen.join(', ')})`);
+  }
   const grenzen = BILDER[bild];
   pruefe(grenzen && a.grafik.spalte >= 0 && a.grafik.spalte < grenzen.spalten && a.grafik.zeile >= 0 && a.grafik.zeile < grenzen.zeilen,
     `${a.id}: Grafik ${bild} ${a.grafik?.spalte}/${a.grafik?.zeile} liegt nicht im Bild`);
@@ -44,11 +51,10 @@ for (const a of kiosk.artikel) {
   grafiken.add(schluessel);
   // Lias eigenes Oberteil zu verkaufen wäre seltsam
   pruefe(!(a.art in figur.ebenen) || JSON.stringify(figur.ebenen[a.art]) !== JSON.stringify(a.grafik), `${a.id}: trägt Lia schon`);
-  pruefe(stufen.includes(a.preis), `${a.id}: Preis ${a.preis} ist keine der Preisstufen (${stufen.join(', ')})`);
   pruefe(Number.isInteger(a.grafik?.spalte) && Number.isInteger(a.grafik?.zeile), `${a.id}: Grafik fehlt`);
 }
 // Jeder Kiosk hat sein eigenes Angebot (Issue #35)
-const welten = [...new Set(kiosk.artikel.map((a) => a.welt))];
+const welten = [...new Set(kiosk.artikel.filter((a) => a.welt).map((a) => a.welt))];
 for (const welt of welten) {
   const angebot = kiosk.artikel.filter((a) => a.welt === welt);
   pruefe(angebot.length >= 8 && angebot.length <= 15, `${welt}: 8 bis 15 Artikel (Issue #24, #35), es sind ${angebot.length}`);
@@ -57,10 +63,10 @@ for (const welt of welten) {
     pruefe(anzahl >= 1 && anzahl <= 8, `${welt}, Gruppe ${g}: ${anzahl} Artikel, passen 1 bis 8 ins Regal`);
   }
 }
-// Im Kleiderschrank stehen die Sachen aus allen Kiosken: mit "Ohne" höchstens 12 Karten (2 Reihen zu 6)
+// Im Kleiderschrank stehen die Sachen aus allen Kiosken und Geschenken: mit "Ohne" höchstens 18 Karten (3 Reihen zu 6)
 for (const g of gruppen) {
   const anzahl = kiosk.artikel.filter((a) => a.gruppe === g).length;
-  pruefe(anzahl + 1 <= 12, `Gruppe ${g}: ${anzahl} Artikel passen nicht in den Kleiderschrank`);
+  pruefe(anzahl + 1 <= 18, `Gruppe ${g}: ${anzahl} Artikel passen nicht in den Kleiderschrank`);
 }
 // Sie kennt X und Y noch nicht
 const texte = [...Object.values(kiosk.texte), ...Object.values(kiosk.schrank ?? {}), ...kiosk.artikel.map((a) => a.name), ...kiosk.gruppen.map((g) => g.name)];

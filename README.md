@@ -1,6 +1,6 @@
 # Roadmap: Lernspiel-Abenteuer
 
-_Stand: 21.12.2026_
+_Stand: 24.12.2026_
 
 ## Vision und Ziele
 
@@ -197,6 +197,7 @@ Ziel: Das Spiel lebendig halten, wenn sie es lange nutzt.
 - [ ] Danach Aufgaben, Schwierigkeit und Preise anpassen (#28)
 - [ ] Datenbank-Backup wieder aufgreifen (#15)
 - [ ] Nächste Welt mit Aufgaben der 2. Klasse planen (#36)
+- [ ] Winter im Pilzwald mit Geschenk und Weihnachtsmann-Kleidung (#82, Teil 2)
 
 ## Entwicklung
 
@@ -220,7 +221,7 @@ npm run dev
 | `DATABASE_URL=postgres://… npm run server` | Dasselbe mit PostgreSQL; die Tabellen legt der Server beim Start selbst an (auch `npm run konto` nutzt dann PostgreSQL) |
 | `npm run build` | Spiel für den Server nach `dist/` bauen |
 | `npm run preview` | Gebautes Spiel aus `dist/` ansehen |
-| `npm test` | Aufgaben, Wegsuche, Level-Ablauf, Spielstand und Server prüfen |
+| `npm test` | Aufgaben, Wegsuche, Winter, Level-Ablauf, Spielstand und Server prüfen |
 | `BLUMENTAL_TEST_DATENBANK=postgres://… npm test` | Server-Tests zusätzlich mit PostgreSQL. **Die Datenbank wird dabei geleert**, nur eine eigene Test-Datenbank nehmen |
 | `python3 tools/karte/erzeuge-karte.py` | Karte aus der Textskizze neu erzeugen |
 | `docker build -t blumental .` | Image wie im Cluster bauen (Node 26, Nicht-root) |

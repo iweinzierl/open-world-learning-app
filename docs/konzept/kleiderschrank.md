@@ -8,6 +8,10 @@ Der Knopf 🎒 unten links auf der Karte öffnet den Kleiderschrank (unten statt
 
 ![Kleiderschrank mit Hut, Rüstung und Katze](schrank-alles-an.png)
 
+Die Weihnachtsmann-Mütze aus dem Geschenk in Blumental (Issue #82) steht wie Gekauftes unter 🎩 und lässt sich in beiden Welten ab- und wieder aufsetzen. Sie bleibt auch nach der Weihnachtszeit im Schrank.
+
+Bis 8 Karten (mit „Ohne“) gibt es 2 Reihen zu 4, bis 12 kleinere Karten in 2 Reihen zu 6, ab 13 Karten drei noch kleinere Reihen zu 6 (`KLEIN` in `src/szenen/SchrankSzene.js`).
+
 Noch nichts gekauft:
 
 ![Leerer Kleiderschrank](schrank-leer.png)
@@ -22,7 +26,7 @@ Auf der Karte läuft es ein Feld hinter Lia her, mit denselben Hüpfern. Bleibt 
 
 ## Kiosk
 
-Lia kommt so angezogen, wie sie ist. Beim Anprobieren ersetzt der Artikel nur das Teil derselben Art. Was sie kauft, zieht sie gleich an (Ingos Wahl).
+Lia kommt so angezogen, wie sie ist. Beim Anprobieren ersetzt der Artikel nur das Teil derselben Art. Was sie kauft, zieht sie gleich an (Ingos Wahl). Genauso setzt sie die Mütze aus dem Geschenk gleich auf.
 
 ## Technik
 

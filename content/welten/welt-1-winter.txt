@@ -1,0 +1,33 @@
+..................******
+..................******
+..................******
+..................******
+.......................*
+.......................*
+.......................*
+..................******
+..................******
+..................******
+..................******
+..................******
+........g.........**s***
+..................******
+..................******
+..................******
+---
+Winter in Blumental (Issue #82): wo Schnee liegt, im selben Raster wie welt-1-karte.txt
+(24 Zeichen breit, 16 Zeilen hoch, ein Zeichen pro Kachel). Zu sehen ist der Winter nur im
+Zeitraum winter.von bis winter.bis aus welt-1.json, oder mit ?winter in der Adresse.
+Nach einer Änderung im Repo-Ordner ausführen:  python3 tools/karte/erzeuge-karte.py
+
+Legende
+  .  kein Schnee
+  *  Schnee (auch unter Bäumen, Felsen und Wegen; Laubbäume werden dort Tannen)
+  s  Schneemann, steht im Schnee (genau einer)
+  g  Geschenk (genau eines); Schnee darunter nur, wenn daneben Schnee liegt
+
+Regeln (der Generator prüft sie):
+  - kein Schnee auf Bach, Brücke oder Gebäuden
+  - s und g liegen auf Wiese oder Blumen, nicht vor der Tür eines Ortes
+  - neben s liegt Schnee, unter g ist ein begehbares Feld (dort steht Lia beim Öffnen)
+  - alle Orte und das Feld unter g bleiben vom Start aus erreichbar

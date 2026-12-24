@@ -10,7 +10,7 @@
     "build": "vite build",
     "preview": "vite preview --host",
     "server": "vite build && node server/start.js",
-    "test": "node tools/aufgaben/pruefe-aufgaben.mjs && node tools/aufgaben/pruefe-auftraege.mjs && node tools/aufgaben/pruefe-diktat.mjs && node tools/aufgaben/pruefe-mauern.mjs && node tools/karte/pruefe-wegsuche.mjs && node tools/dungeon/pruefe-level.mjs && node tools/spielstand/pruefe-spielstand.mjs && node tools/spielstand/pruefe-tor.mjs && node tools/pruefung/pruefe-pruefung.mjs && node tools/vorlesen/pruefe-vorlesen.mjs && node tools/kiosk/pruefe-kiosk.mjs && node tools/klang/pruefe-klang.mjs && node --test --test-concurrency=1 'server/test/*.test.js'",
+    "test": "node tools/aufgaben/pruefe-aufgaben.mjs && node tools/aufgaben/pruefe-auftraege.mjs && node tools/aufgaben/pruefe-diktat.mjs && node tools/aufgaben/pruefe-mauern.mjs && node tools/karte/pruefe-wegsuche.mjs && node tools/karte/pruefe-winter.mjs && node tools/dungeon/pruefe-level.mjs && node tools/spielstand/pruefe-spielstand.mjs && node tools/spielstand/pruefe-tor.mjs && node tools/pruefung/pruefe-pruefung.mjs && node tools/vorlesen/pruefe-vorlesen.mjs && node tools/kiosk/pruefe-kiosk.mjs && node tools/klang/pruefe-klang.mjs && node --test --test-concurrency=1 'server/test/*.test.js'",
     "konto": "node server/konto.js"
   },
   "dependencies": {

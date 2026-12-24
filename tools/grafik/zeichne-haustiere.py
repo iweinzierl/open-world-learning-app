@@ -1,4 +1,6 @@
 # Zeichnet die Haustiere für den Kiosk (Issue #24, Waldtiere und Pilzhut #35): python3 tools/grafik/zeichne-haustiere.py
+# Dazu Weihnachtsmann-Mütze, Schneemann und Geschenk für den Winter in Blumental (Issue #82).
+# Neue Bilder immer hinten anhängen: Die Spalten stehen in content/kiosk.json und content/welten/*.json.
 # Ergebnis: assets/grafik/eigene/haustiere.png, 16x16 Pixel je Tier mit 1 Pixel Abstand wie das Kenney-Paket.
 # Selbst gezeichnet, gleiche Lizenz wie das Spiel. Zeichen: siehe FARBEN; "." ist durchsichtig.
 from pathlib import Path
@@ -132,6 +134,80 @@ TIERE = {
         '................',
         '................',
     ],
+    # Winter in Blumental (Issue #82). Die Mütze sitzt oben auf dem Kopf wie der Pilzhut, die Bommel hängt rechts.
+    'weihnachtsmuetze': [
+        '...........ww...',
+        '.........rrww...',
+        '.......rrrr.....',
+        '.....rrrrrrr....',
+        '....rrrrrrrr....',
+        '...wwwwwwwwww...',
+        '................',
+        '................',
+        '................',
+        '................',
+        '................',
+        '................',
+        '................',
+        '................',
+        '................',
+        '................',
+    ],
+    'schneemann': [
+        '................',
+        '......wwww......',
+        '.....wwwwww.....',
+        '.....wkwwkw.....',
+        '.....wwwwaaa....',
+        '......wwww......',
+        '.b..wwwwwwww..b.',
+        '..b.wwwkwwww.b..',
+        '...bwwwwwwwwb...',
+        '....wwwkwwww....',
+        '...wwwwwwwwww...',
+        '..wwwwwkwwwwww..',
+        '..wwwwwwwwwwww..',
+        '..wwwwwwwwwwww..',
+        '...wwwwwwwwww...',
+        '................',
+    ],
+    'geschenk': [
+        '................',
+        '................',
+        '................',
+        '................',
+        '....qqq..qqq....',
+        '....q.qqqq.q....',
+        '.....qqqqqq.....',
+        '..rrrrrqqrrrrr..',
+        '..rrrrrqqrrrrr..',
+        '...rrrrqqrrrr...',
+        '...rrrrqqrrrr...',
+        '...qqqqqqqqqq...',
+        '...rrrrqqrrrr...',
+        '...rrrrqqrrrr...',
+        '...rrrrqqrrrr...',
+        '................',
+    ],
+    # Offen und leer, der Deckel liegt schräg daneben
+    'geschenk-offen': [
+        '................',
+        '................',
+        '................',
+        '.............q..',
+        '...........rrqr.',
+        '.........rrrqrr.',
+        '.......rrrrqrr..',
+        '................',
+        '...rrrrqqrrrr...',
+        '...rnnnnnnnnr...',
+        '...rrrrqqrrrr...',
+        '...qqqqqqqqqq...',
+        '...rrrrqqrrrr...',
+        '...rrrrqqrrrr...',
+        '...rrrrqqrrrr...',
+        '................',
+    ],
 }
 
 FARBEN = {
@@ -147,7 +223,8 @@ FARBEN = {
     'u': (150, 105, 70, 255),   # braun (Eule)
     'c': (246, 236, 204, 255),  # creme (Augenringe)
     'a': (240, 160, 40, 255),   # orange (Schnabel, Füße)
-    'r': (215, 55, 45, 255),    # rot (Pilzhut)
+    'r': (215, 55, 45, 255),    # rot (Pilzhut, Mütze, Geschenk)
+    'q': (240, 200, 40, 255),   # gold (Schleife am Geschenk)
 }
 RAND = (90, 60, 40, 255)  # dunkler Umriss wie bei Kenney
 

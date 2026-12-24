@@ -1,7 +1,9 @@
 import Phaser from 'phaser';
 import { INHALTE } from '../inhalte.js';
-import { erzeugeLia, kleideLia, getragenesHaustier, haustierBild } from '../ui/lia.js';
+import { erzeugeLia, kleideLia, getragenesHaustier, haustierBild, HAUSTIER_TEXTUR } from '../ui/lia.js';
+import { teilBild } from '../figur.js';
 import { rasterAusTiled } from '../karte/wegsuche.js';
+import { winterAn, winterAusTiled } from '../karte/winter.js';
 import { orteAusTiled, bestimmeZiel } from '../karte/ziel.js';
 import { SPIELBARE_DUNGEONS } from './DungeonSzene.js';
 import { erzeugeKnopf, FARBEN } from '../ui/knopf.js';
@@ -31,6 +33,8 @@ const STERN_GRAU = '#b5ad9f';
 // Lia trägt, was sie angezogen hat; ihr Haustier läuft ein Feld hinter ihr (Issue #25). 🎒 öffnet den Kleiderschrank.
 // Ein offenes Tor führt in eine andere Welt (Issue #33); Dungeons mit baustelle: true sind noch zu.
 // Das Tor zu Welt 2 zeigt, wie viele Sterne noch fehlen, und geht bei 80 % auf, einmal mit Feier (Issue #32).
+// Zur Weihnachtszeit (winter in der Welt-JSON, Issue #82) liegt Schnee, ein Schneemann steht im Weg,
+// und ein Geschenk mit einer Mütze wartet darauf, dass Lia hinläuft. Zum Ausprobieren: ?winter bzw. ?winter=0.
 export class KartenSzene extends Phaser.Scene {
   constructor() {
     super('KartenSzene');
@@ -45,16 +49,22 @@ export class KartenSzene extends Phaser.Scene {
       tilesetDaten.name, 'welt-kacheln', tilesetDaten.tileWidth, tilesetDaten.tileHeight,
       tilesetDaten.tileMargin, tilesetDaten.tileSpacing,
     );
+    this.winter = winterAn(daten.welt, { suche: globalThis.location?.search });
+    const namen = new Set(karte.layers.map((ebene) => ebene.name));
     for (const ebene of karte.layers) {
       const layer = karte.createLayer(ebene.name, tileset, 0, 0);
-      if (ebene.name === 'kollision') layer.setVisible(false);
+      layer.setVisible(this.ebeneSichtbar(ebene.name, namen));
     }
     this.karte = karte;
     this.welt = daten.welt;
 
-    // Wegsuche arbeitet auf den Kartendaten, ohne Phaser
-    this.raster = rasterAusTiled(daten.karte);
+    // Wegsuche arbeitet auf den Kartendaten, ohne Phaser; im Winter stehen Schneemann und Geschenk im Weg
+    this.raster = rasterAusTiled(daten.karte, { winter: this.winter });
     this.orte = orteAusTiled(daten.karte);
+    // Ziele beim Antippen: die Orte und im Winter das Geschenk. Eigene Liste, damit Sterne und Tore es nicht sehen.
+    this.ziele = this.orte;
+    this.geschenk = null;
+    this.oeffnet = false;
 
     // Lia steht vor ihrem Haus, vor dem Ort, aus dem sie gerade kommt, oder wieder dort, wo sie den Schrank geöffnet hat
     const start = feld && this.raster.imFeld(feld.x, feld.y)
@@ -74,6 +84,7 @@ export class KartenSzene extends Phaser.Scene {
 
     this.zielMarke = this.erzeugeZielMarke();
     this.schild = null;
+    if (this.winter) this.zeigeWinter(daten.karte, spielstand);
 
     this.input.on('pointerdown', (zeiger, getroffen) => {
       if (getroffen.length === 0) this.angetippt(zeiger); // Knöpfe haben Vorrang
@@ -95,6 +106,20 @@ export class KartenSzene extends Phaser.Scene {
     klang().musik(true, this.weltId); // Issue #29, eigene Melodie je Welt (#33)
   }
 
+  // Im Winter Schnee und Tannen statt Wiese und Laubbäumen; die Kollision sieht man nie
+  ebeneSichtbar(name, namen) {
+    if (name === 'kollision' || name === 'winter-kollision') return false;
+    if (name === 'winter-boden' || name === 'winter-objekte') return this.winter;
+    if (name === 'objekte') return !(this.winter && namen.has('winter-objekte'));
+    return true;
+  }
+
+  // Lia steht vor einem Ort oder vor dem Geschenk
+  angekommen(ort) {
+    if (ort.id === 'geschenk') this.oeffneGeschenk();
+    else this.zeigeSchild(ort);
+  }
+
   feldMitte(feld) {
     return {
       x: feld.x * this.karte.tileWidth + this.karte.tileWidth / 2,
@@ -107,14 +132,14 @@ export class KartenSzene extends Phaser.Scene {
     if (!this.raster.imFeld(feld.x, feld.y)) return;
 
     // Läuft Lia gerade, plant sie ab dem Feld, auf das sie zuläuft, neu.
-    const { ziel, weg, ort } = bestimmeZiel(this.raster, this.orte, this.feld, { x: feld.x, y: feld.y });
+    const { ziel, weg, ort } = bestimmeZiel(this.raster, this.ziele, this.feld, { x: feld.x, y: feld.y });
     this.weg = weg;
     this.zielOrt = ort;
     this.versteckeSchild();
 
     if (weg.length === 0 && !this.laeuft) {
       this.zielMarke.setVisible(false);
-      if (ort) this.zeigeSchild(ort);
+      if (ort) this.angekommen(ort);
       return;
     }
     this.zeigeZielMarke(ziel);
@@ -127,7 +152,7 @@ export class KartenSzene extends Phaser.Scene {
       this.laeuft = false;
       this.haustierSetztSich();
       this.zielMarke.setVisible(false);
-      if (this.zielOrt) this.zeigeSchild(this.zielOrt);
+      if (this.zielOrt) this.angekommen(this.zielOrt);
       return;
     }
     this.laeuft = true;
@@ -286,21 +311,118 @@ export class KartenSzene extends Phaser.Scene {
       fluegel.x = x;
       this.tweens.add({ targets: fluegel, scaleX: 0.1, alpha: 0, duration: 900, ease: 'Quad.easeIn', onComplete: () => fluegel.destroy() });
     }
-    for (let i = 0; i < 12; i++) {
-      const winkel = (i / 12) * Math.PI * 2;
+    this.sternFunken(x, y, 12, 30);
+    this.time.delayedCall(500, () => this.zeigeSchild(ort, 'Das Tor ist offen!'));
+  }
+
+  // Goldene Sterne fliegen im Kreis auseinander (Tor, Geschenk)
+  sternFunken(x, y, anzahl, weite) {
+    for (let i = 0; i < anzahl; i++) {
+      const winkel = (i / anzahl) * Math.PI * 2;
       const funke = this.add.text(x, y, '★', { fontFamily: 'Verdana, sans-serif', fontSize: '8px', color: STERN_GOLD })
         .setOrigin(0.5).setDepth(21);
       this.tweens.add({
-        targets: funke, x: x + Math.cos(winkel) * 30, y: y + Math.sin(winkel) * 22, alpha: 0,
+        targets: funke, x: x + Math.cos(winkel) * weite, y: y + Math.sin(winkel) * weite * (22 / 30), alpha: 0,
         delay: 200 + (i % 3) * 80, duration: 900, ease: 'Quad.easeOut', onComplete: () => funke.destroy(),
       });
     }
-    this.time.delayedCall(500, () => this.zeigeSchild(ort, 'Das Tor ist offen!'));
+  }
+
+  // ---------- Winter (Issue #82) ----------
+
+  // Unterkante eines Feldes: Schneemann und Geschenk stehen dort mit Ursprung (0.5, 1)
+  feldBoden(feld) {
+    const mitte = this.feldMitte(feld);
+    return { x: mitte.x, y: mitte.y + this.karte.tileHeight / 2 };
+  }
+
+  zeigeWinter(tiled, spielstand) {
+    const { grafik, geschenk: inhalt } = this.welt.winter;
+    const { schneemann, geschenk } = winterAusTiled(tiled);
+    if (schneemann) {
+      const unten = this.feldBoden(schneemann);
+      this.add.image(unten.x, unten.y, HAUSTIER_TEXTUR, grafik.schneemann).setOrigin(0.5, 1).setDepth(9);
+    }
+    const artikel = INHALTE.kiosk.artikel.find((a) => a.id === inhalt?.artikel);
+    if (!geschenk || !artikel) return;
+    const offen = spielstand.hat(artikel.id);
+    const unten = this.feldBoden(geschenk.feld);
+    const bild = this.add.image(unten.x, unten.y, HAUSTIER_TEXTUR, offen ? grafik.geschenkOffen : grafik.geschenk)
+      .setOrigin(0.5, 1).setDepth(9);
+    const ziel = {
+      id: 'geschenk', titel: inhalt.name, eingang: geschenk.eingang,
+      bereich: { links: geschenk.feld.x, oben: geschenk.feld.y, breite: 1, hoehe: 1 },
+    };
+    this.geschenk = { inhalt, artikel, bild, ziel, offen };
+    this.ziele = [...this.orte, ziel];
+  }
+
+  // Schild über dem Geschenk; mit automatischem Vorlesen wird es auch gesprochen
+  geschenkSchild(titel, text) {
+    this.zeigeSchild({ ...this.geschenk.ziel, titel }, text);
+    if (automatischAn(globalThis.localStorage)) vorleser(INHALTE.vorlesen).sage({ text: `${titel}. ${text}` });
+  }
+
+  async oeffneGeschenk() {
+    const geschenk = this.geschenk;
+    if (!geschenk || this.oeffnet) return; // läuft schon: doppeltes Tippen nicht zählen
+    if (geschenk.offen) {
+      this.geschenkSchild(geschenk.inhalt.name, geschenk.inhalt.leer);
+      return;
+    }
+    this.oeffnet = true;
+    const ergebnis = await this.registry.get('spielstand').oeffneGeschenk(geschenk.inhalt);
+    // Während der Server antwortete, hat sie die Karte verlassen: dann nichts mehr zeichnen
+    if (this.geschenk !== geschenk || !this.sys.isActive()) return;
+    if (!ergebnis.ok) {
+      // Kein Netz: das Geschenk bleibt zu, ohne Fehler und ohne Strafe
+      this.oeffnet = false;
+      this.geschenkSchild(geschenk.inhalt.name, geschenk.inhalt.spaeter);
+      return;
+    }
+    geschenk.offen = true;
+    this.spieleGeschenk(geschenk, ergebnis);
+  }
+
+  // Wackeln, aufspringen, die Mütze steigt heraus und fliegt Lia auf den Kopf
+  spieleGeschenk(geschenk, ergebnis) {
+    const { bild, artikel, inhalt } = geschenk;
+    const grafik = this.welt.winter.grafik;
+    this.tweens.add({
+      targets: bild, angle: { from: -10, to: 10 }, duration: 110, yoyo: true, repeat: 2, ease: 'Sine.easeInOut',
+      onComplete: () => {
+        bild.setAngle(0).setFrame(grafik.geschenkOffen);
+        klang().spiele('fanfare');
+        const muetze = teilBild(this, INHALTE.figur, artikel.grafik, bild.x, bild.y - 8).setScale(0.4).setDepth(21);
+        this.tweens.add({
+          targets: muetze, y: bild.y - 28, scale: 1.6, duration: 500, ease: 'Back.easeOut',
+          onComplete: () => this.tweens.add({
+            // Der Hut liegt im Bild oben; an der Stelle der Figur sitzt er genau auf ihrem Kopf
+            targets: muetze, x: this.figur.x, y: this.figur.y, scale: 1, duration: 450, delay: 250, ease: 'Quad.easeIn',
+            onComplete: () => {
+              muetze.destroy();
+              const spielstand = this.registry.get('spielstand');
+              if (!ergebnis.schon) spielstand.zieheAn('hut', artikel.id);
+              kleideLia(this, this.figur, spielstand.aussehen);
+              this.sternFunken(this.figur.x, this.figur.y - 6, 10, 22);
+              klang().spiele('stern');
+              this.geschenkSchild(artikel.name, inhalt.satz);
+              this.oeffnet = false;
+            },
+          }),
+        });
+      },
+    });
   }
 
   zeigeNeuenStand() {
     this.zeigeTore();
     const spielstand = this.registry.get('spielstand');
+    // Auf einem anderen Gerät schon geöffnet: hier liegt es dann auch offen da
+    if (this.geschenk && !this.geschenk.offen && !this.oeffnet && spielstand.hat(this.geschenk.artikel.id)) {
+      this.geschenk.offen = true;
+      this.geschenk.bild.setFrame(this.welt.winter.grafik.geschenkOffen);
+    }
     this.muenzzaehler.setWert(spielstand.muenzen);
     // Auf einem anderen Gerät umgezogen
     kleideLia(this, this.figur, spielstand.aussehen);

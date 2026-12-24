@@ -7,7 +7,7 @@ import fastifyRateLimit from '@fastify/rate-limit';
 import { existsSync } from 'node:fs';
 import { createHash, randomBytes } from 'node:crypto';
 import { muenzenFuer } from '../src/spielstand/muenzen.js';
-import { WELTEN, KIOSK, aufgabenProLevel } from './regeln.js';
+import { WELTEN, KIOSK, GESCHENKE, aufgabenProLevel } from './regeln.js';
 import { pruefePasswort, PASSWORT_MAX } from './passwort.js';
 import { fortschritt } from './fortschritt.js';
 
@@ -289,12 +289,32 @@ export function erzeugeServer({ speicher, spielOrdner = null, logger = false, hi
   }, async (anfrage, antwort) => {
     const artikel = KIOSK.get(anfrage.body.artikel);
     if (!artikel) return fehler(antwort, 400, 'ungueltig', `Unbekannter Artikel: ${anfrage.body.artikel}`);
+    // Geschenk-Artikel (Issue #82) haben keinen Preis und kommen nur über /api/geschenk
+    if (artikel.geschenk) return fehler(antwort, 400, 'ungueltig', `${artikel.name} gibt es nur als Geschenk`);
     const ergebnis = await speicher.kaufe(anfrage.konto.id, artikel.id, artikel.preis);
     if (ergebnis.grund === 'zu-wenig') {
       return antwort.code(409).send({ fehler: 'zu-wenig', meldung: `${artikel.name} kostet ${artikel.preis} Münzen`, muenzen: ergebnis.muenzen, inventar: ergebnis.inventar });
     }
     // Schon gekauft (z. B. zweimal getippt oder auf einem anderen Gerät): kein Fehler, es kostet nur nichts mehr
     return { gekauft: ergebnis.grund !== 'schon', muenzen: ergebnis.muenzen, inventar: ergebnis.inventar };
+  });
+
+  // Geschenk öffnen (Issue #82): je Konto einmal der Artikel aus winter.geschenk einer Welt, ohne Münzen.
+  // Dafür reicht kaufe() mit Preis 0: Es prüft "schon im Inventar" in derselben Transaktion wie beim Kauf.
+  app.post('/api/geschenk', {
+    schema: {
+      body: {
+        type: 'object',
+        required: ['geschenk'],
+        additionalProperties: false,
+        properties: { geschenk: { type: 'string', maxLength: 60 } },
+      },
+    },
+  }, async (anfrage, antwort) => {
+    const artikel = KIOSK.get(GESCHENKE.get(anfrage.body.geschenk));
+    if (!artikel?.geschenk) return fehler(antwort, 400, 'ungueltig', `Unbekanntes Geschenk: ${anfrage.body.geschenk}`);
+    const ergebnis = await speicher.kaufe(anfrage.konto.id, artikel.id, 0);
+    return { geoeffnet: ergebnis.grund === 'gekauft', inventar: ergebnis.inventar };
   });
 
   // Unbekannte API-Pfade: JSON statt der Spielseite

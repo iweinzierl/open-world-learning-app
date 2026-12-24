@@ -11,6 +11,7 @@ Erste Fassung aus Issue #5, umgesetzt in Issue #11 (`server/`), Login seit #13. 
 | `GET /api/spielstand` | Münzen, Ergebnisse je Level, Inventar, Aussehen |
 | `PUT /api/level/:welt/:dungeon/:sterne` | Ergebnis eines gespielten Levels speichern |
 | `POST /api/kauf` | Im Kiosk kaufen (Issue #23) |
+| `POST /api/geschenk` | Ein Geschenk auf der Karte öffnen, einmal je Konto (Issue #82) |
 | `PUT /api/aussehen` | Was Lia trägt (Issue #25) |
 | `GET /api/verlauf` | Die letzten geschafften Level, neueste zuerst (Eltern-Seite) |
 | `POST /api/eltern/anmelden` | Anmelden mit einem Eltern-Konto, setzt das Cookie `eltern-sitzung` (Issue #30) |
@@ -94,8 +95,27 @@ Content-Type: application/json
 - schon gekauft: `200 { "gekauft": false, … }`, es kostet nichts
 - zu wenig Münzen: `409 { "fehler": "zu-wenig", "muenzen": …, "inventar": […] }`
 - unbekannter Artikel oder weitere Felder: `400`
+- Geschenk-Artikel (`geschenk: true`, z. B. `weihnachtsmuetze`): `400`, die gibt es nur über `POST /api/geschenk`
 
 `GET /api/spielstand` liefert in `inventar` die Ids der gekauften Artikel.
+
+## POST /api/geschenk
+
+Öffnet ein Geschenk auf der Karte (Issue #82). Das Tablet schickt nur die Geschenk-Id aus `winter.geschenk.id` einer Welt (`content/welten/*.json`), nie einen Artikel. Der Server sucht den Artikel selbst heraus (`GESCHENKE` in `server/regeln.js`) und nimmt nur Artikel mit `geschenk: true`. Er kommt über `kaufe(kontoId, artikel, 0)` des Speichers ins Inventar: Preis 0 zieht keine Münzen ab, und die Prüfung „schon im Inventar“ läuft wie beim Kauf (bei PostgreSQL in der Transaktion). Darum braucht es keine eigene Tabelle. Den Zeitraum prüft der Server nicht, das Geschenk gibt aber immer nur seinen einen Artikel, einmal je Konto.
+
+```http
+POST /api/geschenk
+Content-Type: application/json
+
+{ "geschenk": "geschenk-welt-1" }
+```
+
+- erstes Mal: `200 { "geoeffnet": true, "inventar": ["weihnachtsmuetze"] }`
+- schon offen (zweimal getippt oder auf einem anderen Gerät): `200 { "geoeffnet": false, "inventar": […] }`
+- unbekannte Geschenk-Id, fehlendes oder weiteres Feld: `400`
+- ohne Anmeldung: `401`
+
+Ohne Netz bleibt das Geschenk im Spiel zu, wie der Kiosk: „Probier es später nochmal.“ Es gibt keine Warteschlange dafür. Aufsetzen geht danach mit `PUT /api/aussehen`.
 
 ## PUT /api/aussehen
 

@@ -168,6 +168,48 @@ for (const a of speicherArten()) {
       });
     });
 
+    test('Geschenk: die Mütze genau einmal je Konto, ohne Münzen, nicht kaufbar (Issue #82)', async () => {
+      await mitServer({}, async (client, app) => {
+        const oeffne = (payload, wer = client) => wer.inject({ method: 'POST', url: '/api/geschenk', payload });
+        const setze = (hut) => client.inject({ method: 'PUT', url: '/api/aussehen', payload: { hut, oberteil: null, haustier: null } });
+        for (let i = 0; i < 2; i++) await melde(client, 'welt-1/lesen/3', meldung()); // 16
+        // Vor dem Öffnen kann sie die Mütze nicht aufsetzen
+        assert.equal((await setze('weihnachtsmuetze')).statusCode, 409);
+
+        const erstes = await oeffne({ geschenk: 'geschenk-welt-1' });
+        assert.equal(erstes.statusCode, 200, erstes.body);
+        assert.deepEqual(erstes.json(), { geoeffnet: true, inventar: ['weihnachtsmuetze'] });
+        const zweites = await oeffne({ geschenk: 'geschenk-welt-1' });
+        assert.deepEqual(zweites.json(), { geoeffnet: false, inventar: ['weihnachtsmuetze'] });
+        const stand = (await client.inject('/api/spielstand')).json();
+        assert.equal(stand.muenzen, 16);
+        assert.deepEqual(stand.inventar, ['weihnachtsmuetze']);
+
+        // Nur bekannte Geschenk-Ids, keine Artikel-Id vom Tablet, keine zusätzlichen Felder
+        assert.equal((await oeffne({ geschenk: 'geschenk-welt-9' })).statusCode, 400);
+        assert.equal((await oeffne({ geschenk: 'weihnachtsmuetze' })).statusCode, 400);
+        assert.equal((await oeffne({ geschenk: 'geschenk-welt-1', artikel: 'hut-gruen' })).statusCode, 400);
+        assert.equal((await oeffne({})).statusCode, 400);
+        assert.equal((await oeffne({ geschenk: 'geschenk-welt-1' }, app)).statusCode, 401);
+        // Im Kiosk gibt es sie nicht: ohne Preis wäre der Kauf sonst umsonst
+        const kauf = await client.inject({ method: 'POST', url: '/api/kauf', payload: { artikel: 'weihnachtsmuetze' } });
+        assert.equal(kauf.statusCode, 400);
+        assert.equal((await client.inject('/api/spielstand')).json().muenzen, 16);
+
+        const an = await setze('weihnachtsmuetze');
+        assert.equal(an.statusCode, 200, an.body);
+        assert.equal(an.json().aussehen.hut, 'weihnachtsmuetze');
+      });
+    });
+
+    test('Geschenk: ein Kauf vorher ändert nichts an den Münzen (Issue #82)', async () => {
+      await mitServer({}, async (client) => {
+        const kauf = await client.inject({ method: 'POST', url: '/api/kauf', payload: { artikel: 'weihnachtsmuetze' } });
+        assert.equal(kauf.statusCode, 400);
+        assert.deepEqual((await client.inject('/api/spielstand')).json().inventar, []);
+      });
+    });
+
     test('Aussehen: nur Gekauftes der passenden Art, zweites Gerät sieht es (Issue #25)', async () => {
       await mitServer({}, async (client, app) => {
         const setze = (payload, wer = client) => wer.inject({ method: 'PUT', url: '/api/aussehen', payload });

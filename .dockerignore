@@ -10,3 +10,6 @@ docs
 Dockerfile
 .dockerignore
 deploy
+# Umgebungsdateien mit Zugangsdaten nie ins Image (Review #82).
+.env
+.env.*
